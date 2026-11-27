@@ -323,6 +323,48 @@ void main() {
       gated = _GatedLookup(() => answer.future);
     });
 
+    test('the ISBN is in flight during the lookup, then released', () async {
+      final container = makeContainer();
+      await settle(container);
+      List<String> inFlight() =>
+          container.read(volumeLookupsInFlightProvider).toList();
+
+      final add = editorOf(container).addScanned(_isbn);
+      await pumpEventQueue();
+      expect(inFlight(), [_isbn]);
+
+      answer.complete(_onePiece(_isbn));
+      await add;
+      expect(inFlight(), isEmpty);
+    });
+
+    test('the ISBN is released after a network failure', () async {
+      final container = makeContainer();
+      await settle(container);
+
+      final add = editorOf(container).addScanned(_isbn);
+      await pumpEventQueue();
+      expect(container.read(volumeLookupsInFlightProvider), {_isbn});
+
+      answer.completeError(BookFailure.network);
+      await add;
+      expect(container.read(volumeLookupsInFlightProvider), isEmpty);
+    });
+
+    test('completePending also marks the ISBN in flight', () async {
+      shelf = RecordingBookshelfRepository(volumes: [_pending(_isbn)]);
+      final container = makeContainer();
+      await settle(container);
+
+      final pass = editorOf(container).completePending();
+      await pumpEventQueue();
+      expect(container.read(volumeLookupsInFlightProvider), {_isbn});
+
+      answer.complete(null);
+      await pass;
+      expect(container.read(volumeLookupsInFlightProvider), isEmpty);
+    });
+
     test('does not bring back a volume removed meanwhile', () async {
       shelf = RecordingBookshelfRepository(volumes: [_pending(_isbn)]);
       final container = makeContainer();

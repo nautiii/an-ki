@@ -2426,6 +2426,12 @@ abstract class AppLocalizations {
   /// **'ISBN {isbn} · infos à compléter'**
   String burstPending(String isbn);
 
+  /// Ligne de la rafale : tome dont la recherche au catalogue est en cours
+  ///
+  /// In fr, this message translates to:
+  /// **'ISBN {isbn} · recherche…'**
+  String burstSearching(String isbn);
+
   /// Ligne de la rafale : tome trouvé sans série sûre
   ///
   /// In fr, this message translates to:

@@ -1618,6 +1618,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String burstSearching(String isbn) {
+    return 'ISBN $isbn · recherche…';
+  }
+
+  @override
   String burstUnclassified(String title) {
     return '$title · à classer';
   }

@@ -1599,6 +1599,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String burstSearching(String isbn) {
+    return 'ISBN $isbn · looking up…';
+  }
+
+  @override
   String burstUnclassified(String title) {
     return '$title · to sort';
   }

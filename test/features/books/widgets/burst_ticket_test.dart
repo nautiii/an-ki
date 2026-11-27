@@ -23,6 +23,31 @@ const _op109 = BurstRow(
 );
 const _lost = BurstRow(isbn: '9782070612758', status: BurstRowStatus.notFound);
 
+const _searching = BurstRow(
+  isbn: '9782070612759',
+  status: BurstRowStatus.searching,
+);
+const _waiting = BurstRow(
+  isbn: '9782070612760',
+  status: BurstRowStatus.pending,
+);
+
+/// Le ticket sans réaction aux touchers.
+class _Ticket extends StatelessWidget {
+  const _Ticket({required this.rows});
+
+  final List<BurstRow> rows;
+
+  @override
+  Widget build(BuildContext context) => BurstTicket(
+    rows: rows,
+    onOpenSeries: (_) {},
+    onOpenRow: (_) {},
+    onAddPrevious: (_) {},
+    onRemove: (_) {},
+  );
+}
+
 void main() {
   final openedSeries = <String>[];
   final openedRows = <BurstRow>[];
@@ -105,6 +130,50 @@ void main() {
     await tester.tap(find.text("J'ai aussi les tomes 1 à 3"));
 
     expect(previous, [_op108]);
+  });
+
+  testWidgets('a searching row shows a spinner and "recherche…"', (
+    tester,
+  ) async {
+    await tester.pumpHarness(
+      const SizedBox(height: 500, child: _Ticket(rows: [_searching])),
+    );
+
+    expect(find.text('ISBN 9782070612759 · recherche…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byIcon(Icons.manage_search_rounded), findsNothing);
+  });
+
+  testWidgets('a searching row is static when animations are off', (
+    tester,
+  ) async {
+    await tester.pumpHarness(
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: const SizedBox(
+            height: 500,
+            child: _Ticket(rows: [_searching]),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('ISBN 9782070612759 · recherche…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byIcon(Icons.manage_search_rounded), findsOneWidget);
+  });
+
+  testWidgets('a pending row still says the details are to complete', (
+    tester,
+  ) async {
+    await tester.pumpHarness(
+      const SizedBox(height: 500, child: _Ticket(rows: [_waiting])),
+    );
+
+    expect(find.text('ISBN 9782070612760 · infos à compléter'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byIcon(Icons.hourglass_empty_rounded), findsOneWidget);
   });
 
   testWidgets('names what a removal took away', (tester) async {

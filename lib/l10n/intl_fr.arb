@@ -1616,6 +1616,15 @@
       }
     }
   },
+  "burstSearching": "ISBN {isbn} · recherche…",
+  "@burstSearching": {
+    "description": "Ligne de la rafale : tome dont la recherche au catalogue est en cours",
+    "placeholders": {
+      "isbn": {
+        "type": "String"
+      }
+    }
+  },
   "burstUnclassified": "{title} · à classer",
   "@burstUnclassified": {
     "description": "Ligne de la rafale : tome trouvé sans série sûre",

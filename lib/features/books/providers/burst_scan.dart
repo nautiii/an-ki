@@ -27,8 +27,11 @@ enum ScanOutcome {
 
 /// Où en est un tome de la rafale, d'après l'étagère.
 enum BurstRowStatus {
-  /// Écrit, infos pas encore trouvées (hors ligne, ou recherche en cours).
+  /// Écrit, infos pas encore trouvées (hors ligne, quota).
   pending,
+
+  /// Écrit, sa recherche au catalogue est en cours.
+  searching,
 
   /// Rangé dans une série, avec son numéro.
   classified,
@@ -201,18 +204,31 @@ final burstRowsProvider = Provider.autoDispose<List<BurstRow>>((ref) {
         in ref.watch(bookVolumesProvider).value ?? const <Volume>[])
       if (hiddenSeries.contains(volume.seriesId)) volume.id,
   };
+  final searching = ref.watch(volumeLookupsInFlightProvider);
   return [
     for (final isbn in ref.watch(burstScanProvider))
       if (!hidden.contains(isbn) && !leaving.contains(isbn))
-        burstRowOf(isbn, shelf),
+        burstRowOf(isbn, shelf, searching: searching),
   ];
 });
 
 /// La ligne du tome [isbn] d'après [shelf] ; en attente tant que l'étagère ne
 /// le montre pas encore. Un tome scanné a cet ISBN pour id ; à défaut, la
 /// ligne est celle du tome qui porte cet ISBN (trouvé par « les tomes
-/// précédents »).
-BurstRow burstRowOf(String isbn, Shelf? shelf) {
+/// précédents »). Une ligne en attente passe à « recherche » quand [searching]
+/// contient son ISBN.
+BurstRow burstRowOf(
+  String isbn,
+  Shelf? shelf, {
+  Set<String> searching = const {},
+}) {
+  final row = _burstRowOf(isbn, shelf);
+  return row.status == BurstRowStatus.pending && searching.contains(isbn)
+      ? BurstRow(isbn: isbn, status: BurstRowStatus.searching, title: row.title)
+      : row;
+}
+
+BurstRow _burstRowOf(String isbn, Shelf? shelf) {
   if (shelf == null) {
     return BurstRow(isbn: isbn, status: BurstRowStatus.pending);
   }

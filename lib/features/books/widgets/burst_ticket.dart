@@ -250,12 +250,20 @@ class _LooseRow extends StatelessWidget {
         Icons.hourglass_empty_rounded,
         colorScheme.onSurfaceVariant,
       ),
+      BurstRowStatus.searching => (
+        Icons.manage_search_rounded,
+        colorScheme.onSurfaceVariant,
+      ),
       BurstRowStatus.notFound => (
         Icons.help_outline_rounded,
         colorScheme.error,
       ),
       _ => (Icons.inbox_rounded, colorScheme.tertiary),
     };
+    // Recherche en cours : une roue, sauf si les animations sont coupées.
+    final spinner =
+        row.status == BurstRowStatus.searching &&
+        !MediaQuery.disableAnimationsOf(context);
     final title = row.title.isEmpty ? row.isbn : row.title;
     return Material(
       color: colorScheme.surfaceContainerLow,
@@ -268,7 +276,12 @@ class _LooseRow extends StatelessWidget {
           start: AppSpacing.md,
           end: AppSpacing.xxs,
         ),
-        leading: Icon(icon, color: color),
+        leading: spinner
+            ? SizedBox.square(
+                dimension: IconTheme.of(context).size ?? 24,
+                child: CircularProgressIndicator(strokeWidth: 2, color: color),
+              )
+            : Icon(icon, color: color),
         title: Text(burstRowText(l10n, row)),
         subtitle: row.status == BurstRowStatus.notFound
             ? Text(l10n.volumeIsbn(row.isbn))
@@ -337,6 +350,7 @@ String burstRowText(AppLocalizations l10n, BurstRow row) =>
         row.number ?? 0,
       ),
       BurstRowStatus.pending => l10n.burstPending(row.isbn),
+      BurstRowStatus.searching => l10n.burstSearching(row.isbn),
       BurstRowStatus.unclassified => l10n.burstUnclassified(
         row.title.isEmpty ? row.isbn : row.title,
       ),

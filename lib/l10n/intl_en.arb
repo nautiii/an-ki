@@ -441,6 +441,7 @@
   "a11ySeriesHolesMore": "you're missing volumes {numbers} and {count} more",
   "burstAdded": "{series} · vol. {number}",
   "burstPending": "ISBN {isbn} · details to come",
+  "burstSearching": "ISBN {isbn} · looking up…",
   "burstUnclassified": "{title} · to sort",
   "burstNotFound": "Not found · Sort it",
   "previousVolumesRange": "I also have volumes {first} to {last}",

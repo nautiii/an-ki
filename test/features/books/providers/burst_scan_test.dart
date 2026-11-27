@@ -314,9 +314,81 @@ void main() {
     expect(container.read(burstScanProvider), isEmpty);
   });
 
+  test('while the lookup runs the row is searching, then settles', () async {
+    final answer = Completer<IdentifiedVolume?>();
+    lookup = _GatedLookup(answer.future);
+    final container = await makeContainer();
+
+    burstOf(container).scan(_isbn);
+    await settle(container);
+    expect(
+      container.read(burstRowsProvider).single.status,
+      BurstRowStatus.searching,
+    );
+
+    answer.complete(_onePiece(_isbn));
+    await settle(container);
+    expect(
+      container.read(burstRowsProvider).single.status,
+      BurstRowStatus.classified,
+    );
+  });
+
+  test('a failed lookup leaves the row pending, not searching', () async {
+    final answer = Completer<IdentifiedVolume?>();
+    lookup = _GatedLookup(answer.future);
+    final container = await makeContainer();
+
+    burstOf(container).scan(_isbn);
+    await settle(container);
+    answer.completeError(BookFailure.network);
+    await settle(container);
+
+    expect(
+      container.read(burstRowsProvider).single.status,
+      BurstRowStatus.pending,
+    );
+  });
+
   group('burstRowOf', () {
     test('pending while the shelf has not loaded', () {
       expect(burstRowOf(_isbn, null).status, BurstRowStatus.pending);
+    });
+
+    test('searching replaces pending only for the ISBNs in the set', () {
+      expect(
+        burstRowOf(_isbn, null, searching: {_isbn}).status,
+        BurstRowStatus.searching,
+      );
+      expect(
+        burstRowOf(_isbn, null, searching: {_other}).status,
+        BurstRowStatus.pending,
+      );
+      final pendingVolume = Volume(
+        id: _isbn,
+        isbn: _isbn,
+        title: '',
+        authors: const [],
+        lookup: LookupState.pending,
+        addedAt: _now,
+      );
+      expect(
+        burstRowOf(
+          _isbn,
+          shelfOf(const [], [pendingVolume]),
+          searching: {_isbn},
+        ).status,
+        BurstRowStatus.searching,
+      );
+    });
+
+    test('a found volume is never searching', () {
+      final row = burstRowOf(
+        _isbn,
+        shelfOf([_series], [_owned(_isbn)]),
+        searching: {_isbn},
+      );
+      expect(row.status, BurstRowStatus.classified);
     });
 
     test('a shelved volume carries its series and cover', () {
@@ -423,6 +495,16 @@ Future<void> settle(ProviderContainer container) async {
   for (var i = 0; i < 5; i++) {
     await pumpEventQueue();
   }
+}
+
+/// Recherche qui répond quand le test le décide.
+class _GatedLookup extends Fake implements VolumeLookup {
+  _GatedLookup(this._answer);
+
+  final Future<IdentifiedVolume?> _answer;
+
+  @override
+  Future<IdentifiedVolume?> lookUp(String isbn) => _answer;
 }
 
 /// Une étagère dont les flux ne répondent qu'une fois [ready] passé.

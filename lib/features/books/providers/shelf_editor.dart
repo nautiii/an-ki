@@ -632,15 +632,27 @@ class ShelfEditor extends AsyncNotifier<void> {
     bool written = false,
   }) async {
     final lookup = ref.read(volumeLookupProvider);
+    final isbn = volume.isbn!;
+    // Recherche en cours : la ligne de la rafale le dit jusqu'à ce que le
+    // flux montre le tome complété ([_save] le libère à la fin de son
+    // écriture) ; libéré ici quand rien n'est écrit. Notifier lu avant
+    // l'attente : il reste valable tant que l'éditeur est monté.
+    final inFlight = ref.read(volumeLookupsInFlightProvider.notifier)
+      ..hide(isbn);
+    ({bool ok, _Completion? completion}) released(bool ok) {
+      if (ref.mounted) inFlight.restore(isbn);
+      return (ok: ok, completion: null);
+    }
+
     final IdentifiedVolume? found;
     try {
-      found = await lookup.lookUp(volume.isbn!);
+      found = await lookup.lookUp(isbn);
     } on BookFailure {
-      return (ok: false, completion: null);
+      return released(false);
     }
     // Un autre compte entre-temps : rien de celui-ci ne passe à l'autre (pas
     // même une série neuve dans `_createdSeries`).
-    if (_stale(uid)) return (ok: false, completion: null);
+    if (_stale(uid)) return released(false);
     // Relu après l'attente : pendant la recherche, l'utilisateur a pu retirer
     // le tome ou le ranger ; la complétion ne le recrée ni ne le déplace.
     final known = ref.read(bookVolumesProvider).value;
@@ -649,7 +661,7 @@ class ShelfEditor extends AsyncNotifier<void> {
         : known.where((v) => v.id == volume.id).firstOrNull ??
               (written ? volume : null);
     if (current == null || current.lookup == LookupState.found) {
-      return (ok: true, completion: null);
+      return released(true);
     }
     if (found == null) {
       return (
@@ -822,6 +834,9 @@ class ShelfEditor extends AsyncNotifier<void> {
       _ => const <String>[],
     };
     _queued.removeWhere((id, _) => replacing.contains(id));
+    // Lu avant l'attente : la recherche finie ([_lookedUp]) est libérée une
+    // fois l'écriture faite, le flux montrant alors le tome complété.
+    final inFlight = ref.read(volumeLookupsInFlightProvider.notifier);
     final result = await AsyncValue.guard(
       () => repository.saveScannedVolume(
         uid,
@@ -832,6 +847,9 @@ class ShelfEditor extends AsyncNotifier<void> {
         replacing: replacing,
       ),
     );
+    if (ref.mounted && !_stale(uid)) {
+      inFlight.restore(volume.isbn ?? volume.id);
+    }
     if (result.hasError && newSeries != null) {
       _createdSeries.remove(newSeries.keys.first);
     }

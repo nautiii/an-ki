@@ -32,6 +32,13 @@ final pendingVolumeRemovalsProvider = NotifierProvider<PendingIds, Set<String>>(
   () => PendingIds(currentUidProvider),
 );
 
+/// ISBN dont la recherche au catalogue est en cours (le tome est déjà écrit en
+/// attente) : sa ligne de la rafale dit « recherche… » et non « infos à
+/// compléter ».
+final volumeLookupsInFlightProvider = NotifierProvider<PendingIds, Set<String>>(
+  () => PendingIds(currentUidProvider),
+);
+
 /// L'étagère ([shelfOf]) des deux flux, sans ce qui attend son effacement :
 /// une série en attente disparaît avec ses tomes rangés (ceux qu'elle porte
 /// sans numéro valable restent « à classer », comme son effacement les
