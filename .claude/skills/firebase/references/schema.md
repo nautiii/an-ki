@@ -325,6 +325,7 @@ série », « J'ai aussi les tomes … ») has a client id (`newVolumeId`), even
 | `imageUrl`, `publisher`, `publishedDate` | string, optional | from the catalogues (`publishedDate` as the source gives it: `2013`, `2013-06-28`) |
 | `lookup` | string `found` · `notFound` | metadata search; **`pending` is never written** (a merge must not downgrade a found volume): absent → `found` with a title, else `pending`. A volume added without scanning is written without it (pending), then searched by its series and number; the volumes added by hand before 2026-11-15 carry `found` and are never searched |
 | `addedAt` | timestamp | the app's clock at the scan (legacy: its `scannedAt`); absent → the oldest |
+| `coverCheckedAt` | timestamp, optional | Google Books was asked for the cover by ISBN (`VolumeCoverLookup`, `setVolumeCover`: `update` of this field and, when found, `imageUrl`); absent → never asked, so a found volume with an ISBN and no `imageUrl` is looked up on the next shelf opening (BnF records carry no image) |
 | `transferTo` | string, optional | guest move (§10) |
 
 - No summary or description (size, Google APIs terms §5(e)(1)).

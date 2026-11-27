@@ -139,6 +139,7 @@ Volume backfilled(Volume volume, BookMetadata? record) => Volume(
   publishedDate: record?.publishedDate ?? volume.publishedDate,
   lookup: LookupState.found,
   addedAt: volume.addedAt,
+  coverCheckedAt: volume.coverCheckedAt,
 );
 
 /// Les tomes de [volumes] qu'un tome scanné, rangé au numéro [number] de

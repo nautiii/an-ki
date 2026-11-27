@@ -28,6 +28,9 @@ class const Volume({
   /// Où en est la recherche des métadonnées de cet ISBN.
   required final LookupState lookup,
   required final DateTime addedAt,
+
+  /// Google Books interrogé pour la couverture ; null : jamais.
+  final DateTime? coverCheckedAt,
 }) {
   @override
   bool operator ==(Object other) =>
@@ -42,7 +45,8 @@ class const Volume({
       other.publisher == publisher &&
       other.publishedDate == publishedDate &&
       other.lookup == lookup &&
-      other.addedAt == addedAt;
+      other.addedAt == addedAt &&
+      other.coverCheckedAt == coverCheckedAt;
 
   @override
   int get hashCode => Object.hash(
@@ -57,6 +61,7 @@ class const Volume({
     publishedDate,
     lookup,
     addedAt,
+    coverCheckedAt,
   );
 }
 

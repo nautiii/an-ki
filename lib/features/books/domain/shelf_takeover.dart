@@ -167,5 +167,6 @@ Volume _moved(Volume volume, Map<String, String> seriesMap) {
     publishedDate: volume.publishedDate,
     lookup: volume.lookup,
     addedAt: volume.addedAt,
+    coverCheckedAt: volume.coverCheckedAt,
   );
 }

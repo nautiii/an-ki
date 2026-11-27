@@ -644,6 +644,37 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
     _volumes[volume.id] = volume;
   });
 
+  /// Couvertures demandées à [setVolumeCover] : (tome, image, vérifiée le).
+  final covers = <(String, String?, DateTime)>[];
+
+  @override
+  Future<void> setVolumeCover(
+    String uid,
+    String volumeId, {
+    String? imageUrl,
+    required DateTime checkedAt,
+  }) => _write(() {
+    // Chaque appel est noté ; comme une mise à jour Firestore, un tome
+    // retiré n'est pas recréé.
+    final volume = _volumes[volumeId];
+    covers.add((volumeId, imageUrl, checkedAt));
+    if (volume == null) return;
+    _volumes[volumeId] = Volume(
+      id: volume.id,
+      seriesId: volume.seriesId,
+      number: volume.number,
+      isbn: volume.isbn,
+      title: volume.title,
+      authors: volume.authors,
+      imageUrl: imageUrl ?? volume.imageUrl,
+      publisher: volume.publisher,
+      publishedDate: volume.publishedDate,
+      lookup: volume.lookup,
+      addedAt: volume.addedAt,
+      coverCheckedAt: checkedAt,
+    );
+  });
+
   @override
   Future<void> deleteVolumes(
     String uid,
@@ -688,6 +719,7 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
       publishedDate: volume.publishedDate,
       lookup: volume.lookup,
       addedAt: volume.addedAt,
+      coverCheckedAt: volume.coverCheckedAt,
     );
   });
 
@@ -740,6 +772,7 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
           publishedDate: volume.publishedDate,
           lookup: volume.lookup,
           addedAt: volume.addedAt,
+          coverCheckedAt: volume.coverCheckedAt,
         );
       }
     }
@@ -784,6 +817,7 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
         publishedDate: volume.publishedDate,
         lookup: volume.lookup,
         addedAt: volume.addedAt,
+        coverCheckedAt: volume.coverCheckedAt,
       );
     }
     final target = _series[targetId]!;

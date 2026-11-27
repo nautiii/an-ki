@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:an_ki/features/books/providers/release_check.dart';
 import 'package:an_ki/features/books/providers/series_artwork.dart';
 import 'package:an_ki/features/books/providers/shelf_editor.dart';
+import 'package:an_ki/features/books/providers/volume_cover.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,7 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// Avec [checkReleases] (l'étagère), il vérifie aussi, au même moment, le
 /// prochain tome des séries dues (`ReleaseCheck.checkStale`) et cherche
-/// l'image des séries qui n'en ont pas (`SeriesArtworkLookup`).
+/// l'image des séries qui n'en ont pas (`SeriesArtworkLookup`) et la couverture
+/// des tomes que la BnF a complétés sans image (`VolumeCoverLookup`).
 class PendingCompleter extends ConsumerStatefulWidget {
   const PendingCompleter({
     super.key,
@@ -44,7 +46,8 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
     if (widget.checkReleases) {
       ref
         ..listenManual(releaseCheckProvider, (_, _) {})
-        ..listenManual(seriesArtworkLookupProvider, (_, _) {});
+        ..listenManual(seriesArtworkLookupProvider, (_, _) {})
+        ..listenManual(volumeCoverLookupProvider, (_, _) {});
     }
     _lifecycle = AppLifecycleListener(
       onResume: () {
@@ -63,6 +66,9 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
       unawaited(ref.read(releaseCheckProvider.notifier).checkStale());
       unawaited(
         ref.read(seriesArtworkLookupProvider.notifier).illustrateMissing(),
+      );
+      unawaited(
+        ref.read(volumeCoverLookupProvider.notifier).illustrateMissing(),
       );
     }
   }

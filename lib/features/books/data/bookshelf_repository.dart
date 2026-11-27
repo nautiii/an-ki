@@ -133,6 +133,21 @@ class BookshelfRepository {
   Future<void> completeVolume(String uid, Volume volume) =>
       _guard(() => _volumes(uid).doc(volume.id).update(_volumeToMap(volume)));
 
+  /// La couverture de [volumeId] cherchée sur Google Books : [imageUrl] quand
+  /// elle existe, et dans tous les cas [checkedAt], pour ne plus la redemander.
+  /// Une mise à jour : un tome retiré entre-temps n'est pas recréé.
+  Future<void> setVolumeCover(
+    String uid,
+    String volumeId, {
+    String? imageUrl,
+    required DateTime checkedAt,
+  }) => _guard(
+    () => _volumes(uid).doc(volumeId).update({
+      'imageUrl': ?imageUrl,
+      'coverCheckedAt': Timestamp.fromDate(checkedAt),
+    }),
+  );
+
   /// Range le tome [volumeId] dans [seriesId] au numéro [number] ; null efface
   /// le champ (sans série : « à classer »). [replacing] : les tomes qu'il
   /// remplace (même série, même numéro, non scannés) ; [emptiedSeries] : la
@@ -583,6 +598,7 @@ Volume _volumeFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
   final data = doc.data() ?? const <String, dynamic>{};
   final title = _string(data['title']) ?? '';
   final addedAt = data['addedAt'];
+  final coverCheckedAt = data['coverCheckedAt'];
   return Volume(
     id: doc.id,
     seriesId: _string(data['seriesId']),
@@ -601,6 +617,9 @@ Volume _volumeFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     addedAt: addedAt is Timestamp
         ? addedAt.toDate()
         : DateTime.fromMillisecondsSinceEpoch(0),
+    coverCheckedAt: coverCheckedAt is Timestamp
+        ? coverCheckedAt.toDate()
+        : null,
   );
 }
 
@@ -618,6 +637,8 @@ Map<String, Object> _volumeToMap(Volume volume) => {
   'publishedDate': ?volume.publishedDate,
   if (volume.lookup != LookupState.pending) 'lookup': volume.lookup.name,
   'addedAt': Timestamp.fromDate(volume.addedAt),
+  if (volume.coverCheckedAt case final checkedAt?)
+    'coverCheckedAt': Timestamp.fromDate(checkedAt),
 };
 
 LegacyBook _legacyBookFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {

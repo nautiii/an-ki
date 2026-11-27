@@ -50,6 +50,8 @@ void main() {
     RecordingVolumeLookup lookup, {
     bool tickers = true,
     bool checkReleases = false,
+    List<Volume> volumes = const [],
+    GoogleBooksCatalog? google,
   }) async {
     repository = RecordingBookshelfRepository(
       series: [
@@ -60,7 +62,7 @@ void main() {
           complete: false,
         ),
       ],
-      volumes: [_pending],
+      volumes: [_pending, ...volumes],
     );
     bnf = RecordingBnfCatalog();
     aniList = RecordingAniListCatalog();
@@ -78,7 +80,7 @@ void main() {
         bnfCatalogProvider.overrideWithValue(bnf),
         aniListCatalogProvider.overrideWithValue(aniList),
         googleBooksCatalogProvider.overrideWithValue(
-          RecordingGoogleBooksCatalog(),
+          google ?? RecordingGoogleBooksCatalog(),
         ),
         currentUidProvider.overrideWithValue('fake-uid'),
       ],
@@ -163,6 +165,59 @@ void main() {
     expect(repository.series.single.artwork?.forName, 'One Piece');
   });
 
+  testWidgets('the shelf looks up the volume covers on opening, once', (
+    tester,
+  ) async {
+    final google = _CoverGoogle();
+    final lookup = RecordingVolumeLookup(failure: BookFailure.network);
+    await mount(
+      tester,
+      lookup,
+      checkReleases: true,
+      google: google,
+      volumes: [
+        Volume(
+          id: 'v1',
+          isbn: '9782723492607',
+          title: 'Droit devant !!',
+          authors: const [],
+          lookup: LookupState.found,
+          addedAt: DateTime(2026, 11, 8),
+        ),
+      ],
+    );
+    expect(google.asked, ['9782723492607']);
+    // Google n'a pas d'image : la question est notée, sans image.
+    expect(repository.covers.single.$1, 'v1');
+    expect(repository.covers.single.$2, isNull);
+
+    await resume(tester);
+
+    expect(google.asked, ['9782723492607']);
+  });
+
+  testWidgets('other pages do not look up the volume covers', (tester) async {
+    final google = _CoverGoogle();
+    final lookup = RecordingVolumeLookup(failure: BookFailure.network);
+    await mount(
+      tester,
+      lookup,
+      google: google,
+      volumes: [
+        Volume(
+          id: 'v1',
+          isbn: '9782723492607',
+          title: 'Droit devant !!',
+          authors: const [],
+          lookup: LookupState.found,
+          addedAt: DateTime(2026, 11, 8),
+        ),
+      ],
+    );
+
+    expect(google.asked, isEmpty);
+  });
+
   testWidgets('the shelf checks the release dates on opening and resume', (
     tester,
   ) async {
@@ -176,4 +231,21 @@ void main() {
     // Vérifiée une fois par session : la reprise ne la redemande pas.
     expect(bnf.asked, [('One Piece', 1)]);
   });
+}
+
+/// Google Books qui ne connaît aucune couverture ; retient les ISBN demandés.
+class _CoverGoogle extends Fake implements GoogleBooksCatalog {
+  final asked = <String>[];
+
+  @override
+  Future<BookMetadata?> fetchByIsbn(String isbn) async {
+    asked.add(isbn);
+    return null;
+  }
+
+  @override
+  Future<List<BookMetadata>> searchVolume(
+    String seriesName,
+    int number,
+  ) async => const [];
 }
