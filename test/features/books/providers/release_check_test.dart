@@ -370,6 +370,59 @@ void main() {
       expect(bnf.asked, hasLength(2));
     });
 
+    test('a volume bought moves the next number: it is searched at once, '
+        'and its own write starts nothing more', () async {
+      final container = makeContainer();
+      await checkOf(container).checkStale();
+      await flush();
+      expect(bnf.asked, hasLength(2));
+
+      await shelf.saveScannedVolume('u1', _volume('op', 109));
+      await flush();
+      await flush();
+
+      expect(bnf.asked.where((q) => q == ('One Piece', 110)), hasLength(1));
+      expect(bnf.asked, hasLength(3));
+      expect(shelf.series.firstWhere((s) => s.id == 'op').next!.number, 110);
+    });
+
+    test(
+      'a change during a running pass yields exactly one more pass',
+      () async {
+        final gate = Completer<void>();
+        bnf.gate = gate.future;
+        final container = makeContainer();
+
+        final pass = checkOf(container).checkStale();
+        await flush();
+        await flush();
+        await shelf.saveScannedVolume('u1', _volume('op', 109));
+        await flush();
+        gate.complete();
+        await pass;
+        await flush();
+        await flush();
+
+        expect(bnf.asked.where((q) => q == ('One Piece', 110)), hasLength(1));
+        expect(bnf.asked, hasLength(3));
+      },
+    );
+
+    test('offline: a moved number writes nothing and does not loop', () async {
+      bnf.failure = BookFailure.network;
+      final container = makeContainer();
+      await checkOf(container).checkStale();
+      await flush();
+      expect(bnf.asked, hasLength(1));
+
+      await shelf.saveScannedVolume('u1', _volume('op', 109));
+      await flush();
+      await flush();
+
+      expect(bnf.asked, hasLength(2));
+      expect(shelf.series.every((s) => s.next == null), isTrue);
+    });
+
     test('signed out, nothing is asked', () async {
       final container = makeContainer(uid: null);
 

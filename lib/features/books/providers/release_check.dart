@@ -26,13 +26,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// Google Books ne fait que compléter : son échec (quota, réseau) laisse ce
 /// que dit la BnF s'écrire, sans erreur publiée.
+///
+/// Une série est revérifiée dès que son prochain numéro change (un tome
+/// acheté fait passer au suivant) : une passe repart alors d'elle-même.
 class ReleaseCheck extends AsyncNotifier<void> {
   /// Vrai pendant une passe de [checkStale].
   bool _checking = false;
 
-  /// Séries déjà vérifiées par cette instance : une écriture refusée (hors
-  /// ligne, règles) ne relance pas la recherche à chaque retour dans l'app.
-  final _checked = <String>{};
+  /// Vrai quand une passe a été demandée pendant une autre : elle en refait
+  /// une à sa fin.
+  bool _again = false;
+
+  /// Séries déjà vérifiées par cette instance, avec le numéro cherché : une
+  /// écriture refusée (hors ligne, règles) ne relance pas la recherche à
+  /// chaque retour dans l'app, mais un numéro qui a bougé la rend due.
+  final _checked = <(String, int)>{};
 
   @override
   FutureOr<void> build() {
@@ -41,89 +49,121 @@ class ReleaseCheck extends AsyncNotifier<void> {
     _checked.clear();
     ref
       ..listen(bookSeriesProvider, (_, _) {})
-      ..listen(bookVolumesProvider, (_, _) {});
+      ..listen(bookVolumesProvider, (_, _) {})
+      ..listen(shelfProvider, (previous, next) {
+        final before = previous?.value;
+        final after = next.value;
+        if (before == null || after == null) return;
+        final numbers = {
+          for (final entry in before.entries)
+            entry.series.id: upcomingVolumeNumber(entry),
+        };
+        final moved = after.entries.any(
+          (entry) =>
+              numbers.containsKey(entry.series.id) &&
+              numbers[entry.series.id] != upcomingVolumeNumber(entry),
+        );
+        if (moved) unawaited(checkStale());
+      });
   }
 
   /// Vérifie les séries dues, une recherche à la fois, et écrit ce qui a
-  /// changé sans l'attendre. Une seule passe à la fois ; une étagère
-  /// illisible, ou la première erreur d'un catalogue, l'arrête sans rien
-  /// écrire de plus. Les échecs d'écriture sont tus : rien n'a été demandé.
+  /// changé sans l'attendre. Une seule passe à la fois (un appel pendant une
+  /// passe en demande une autre à sa fin) ; une étagère illisible, ou la
+  /// première erreur d'un catalogue, l'arrête sans rien écrire de plus. Les
+  /// échecs d'écriture sont tus : rien n'a été demandé.
   Future<void> checkStale() async {
     final uid = ref.read(currentUidProvider);
-    if (uid == null || _checking) return;
+    if (uid == null) return;
+    if (_checking) {
+      _again = true;
+      return;
+    }
     _checking = true;
     try {
-      try {
-        await (
-          ref.read(bookSeriesProvider.future),
-          ref.read(bookVolumesProvider.future),
-        ).wait;
-      } on Object {
-        return;
-      }
-      if (!ref.mounted) return;
-      final shelf = ref.read(shelfProvider).value;
-      if (shelf == null) return;
-      final now = ref.read(clockProvider)();
-      // Google en échec (quota, souvent) n'est plus interrogé de la passe.
-      var googleDown = false;
-      final due = entriesToCheck([
-        for (final entry in shelf.entries)
-          if (!_checked.contains(entry.series.id)) entry,
-      ], now);
-      for (final entry in due) {
-        final number = upcomingVolumeNumber(entry);
-        if (number == null) continue;
-        final List<BookMetadata> records;
-        try {
-          records = await ref
-              .read(bnfCatalogProvider)
-              .searchVolume(entry.series.name, number);
-        } on BookFailure {
-          return;
-        }
-        if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
-        final googleNeeded = needsGoogleCheck(entry, number, records, now);
-        List<BookMetadata>? google;
-        if (googleNeeded && !googleDown) {
-          google = await _searchGoogle(entry.series.name, number);
-          googleDown = google == null;
-          if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
-        }
-        // L'étagère a pu bouger pendant la recherche (une date saisie, un
-        // tome scanné, une série fusionnée ou supprimée) : rien n'est écrit
-        // sur ce qui a changé.
-        final fresh = _entry(entry.series.id);
-        if (fresh == null ||
-            upcomingVolumeNumber(fresh) != number ||
-            fresh.series.next != entry.series.next) {
-          _checked.add(entry.series.id);
-          continue;
-        }
-        final info = checkedRelease(
-          fresh,
-          number,
-          records,
-          now,
-          google: google,
-        );
-        // Google n'a pu répondre : une réponse sans date n'est pas écrite,
-        // elle repousserait d'une semaine ce que Google aurait pu dire. La
-        // série sera revue à la prochaine passe.
-        if (googleNeeded &&
-            google == null &&
-            (info == null ||
-                (info.date == null && info.status != ReleaseStatus.released))) {
-          continue;
-        }
-        _checked.add(entry.series.id);
-        if (info != null) {
-          unawaited(_quietly(_write(uid, entry.series.id, info)));
-        }
-      }
+      do {
+        _again = false;
+        if (!await _pass(uid)) break;
+      } while (_again && ref.mounted && ref.read(currentUidProvider) == uid);
     } finally {
       _checking = false;
     }
+  }
+
+  /// Une passe de [checkStale] ; faux quand elle s'est arrêtée (étagère
+  /// illisible, erreur de catalogue, notifier libéré, autre compte).
+  Future<bool> _pass(String uid) async {
+    try {
+      await (
+        ref.read(bookSeriesProvider.future),
+        ref.read(bookVolumesProvider.future),
+      ).wait;
+    } on Object {
+      return false;
+    }
+    if (!ref.mounted) return false;
+    final shelf = ref.read(shelfProvider).value;
+    if (shelf == null) return false;
+    final now = ref.read(clockProvider)();
+    // Google en échec (quota, souvent) n'est plus interrogé de la passe.
+    var googleDown = false;
+    final due = entriesToCheck([
+      for (final entry in shelf.entries)
+        if (!_isChecked(entry)) entry,
+    ], now);
+    for (final entry in due) {
+      final number = upcomingVolumeNumber(entry);
+      if (number == null) continue;
+      final key = (entry.series.id, number);
+      final List<BookMetadata> records;
+      try {
+        records = await ref
+            .read(bnfCatalogProvider)
+            .searchVolume(entry.series.name, number);
+      } on BookFailure {
+        return false;
+      }
+      if (!ref.mounted || ref.read(currentUidProvider) != uid) return false;
+      final googleNeeded = needsGoogleCheck(entry, number, records, now);
+      List<BookMetadata>? google;
+      if (googleNeeded && !googleDown) {
+        google = await _searchGoogle(entry.series.name, number);
+        googleDown = google == null;
+        if (!ref.mounted || ref.read(currentUidProvider) != uid) {
+          return false;
+        }
+      }
+      // L'étagère a pu bouger pendant la recherche (une date saisie, un
+      // tome scanné, une série fusionnée ou supprimée) : rien n'est écrit
+      // sur ce qui a changé.
+      final fresh = _entry(entry.series.id);
+      if (fresh == null ||
+          upcomingVolumeNumber(fresh) != number ||
+          fresh.series.next != entry.series.next) {
+        _checked.add(key);
+        continue;
+      }
+      final info = checkedRelease(fresh, number, records, now, google: google);
+      // Google n'a pu répondre : une réponse sans date n'est pas écrite,
+      // elle repousserait d'une semaine ce que Google aurait pu dire. La
+      // série sera revue à la prochaine passe.
+      if (googleNeeded &&
+          google == null &&
+          (info == null ||
+              (info.date == null && info.status != ReleaseStatus.released))) {
+        continue;
+      }
+      _checked.add(key);
+      if (info != null) {
+        unawaited(_quietly(_write(uid, entry.series.id, info)));
+      }
+    }
+    return true;
+  }
+
+  bool _isChecked(ShelfEntry entry) {
+    final number = upcomingVolumeNumber(entry);
+    return number != null && _checked.contains((entry.series.id, number));
   }
 
   /// Vérifie la série [seriesId] tout de suite, qu'elle soit due ou non
@@ -157,7 +197,7 @@ class ReleaseCheck extends AsyncNotifier<void> {
       state = const AsyncData(null);
       return;
     }
-    _checked.add(seriesId);
+    _checked.add((seriesId, number));
     state = const AsyncData(null);
     if (checkedRelease(fresh, number, records, now, google: google)
         case final info?) {
