@@ -4,7 +4,8 @@
 # demande confirmation au mainteneur pour ce qui publie, réécrit l'historique ou
 # efface du travail non commité. Les messages entre guillemets et les corps de
 # heredoc sont ignorés : un message de commit qui cite « git push » ne déclenche
-# rien. Auto-test : bash .claude/hooks/test-guard-git.sh
+# rien. Un commit sans verdict passe seulement à la demande du mainteneur, qui
+# le confirme (trailer Gate-Override). Auto-test : bash .claude/hooks/test-guard-git.sh
 #
 # Limite : le garde-fou de commit protège contre l'oubli, pas contre un
 # contournement délibéré (git revert, cherry-pick, commit-tree, `bash -c`, un
@@ -15,6 +16,9 @@ input=$(cat)
 cmd=$(printf '%s' "$input" |
   sed -n 's/.*"command"[[:space:]]*:[[:space:]]*"\(\([^"\\]\|\\.\)*\)".*/\1/p' |
   head -n 1)
+# Commande brute (texte JSON, retours à la ligne en \n) : le trailer
+# Gate-Override s'y lit avant que les chaînes citées ne soient effacées.
+raw_cmd=$cmd
 # Dossier du dépôt : le cwd de l'appel, à défaut le dossier du projet.
 cwd=$(printf '%s' "$input" |
   sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' |
@@ -26,7 +30,11 @@ deny() {
   exit 2
 }
 ask() {
-  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' "$1"
+  # Motif échappé pour le JSON : un chemin cité (guillemet, barre) ne doit pas
+  # rendre la réponse invalide, ce qui laisserait passer l'appel.
+  local r=${1//\\/\\\\}
+  r=${r//\"/\\\"}
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"%s"}}\n' "$r"
   exit 0
 }
 
@@ -406,12 +414,24 @@ if has "${git}commit${end}"; then
       review_gap=''
       review_covers || missing="${missing:+$missing et }$review_gap"
       if [ -n "$missing" ]; then
+        # Passage forcé, à la demande explicite du mainteneur : le message porte
+        # le trailer « Gate-Override: <raison> » en début de ligne (ou par
+        # --trailer), lu dans la commande brute, et le mainteneur confirme
+        # lui-même dans la fenêtre d'autorisation. L'historique en garde trace.
+        # Seule commande git de l'appel : la fenêtre ne doit taire ni un push ni
+        # une autre confirmation.
+        if printf '%s' "$raw_cmd" |
+          grep -Eq '(^|\\n|--trailer[[:space:]=]+(\\"|'"'"')?)Gate-Override:[[:space:]]*[^][:space:]\\"'"'"'[]'; then
+          [ "$(printf '%s\n' "$git_cmds" | grep -c .)" -eq 1 ] ||
+            deny "commit forcé (Gate-Override) : le commit doit être la seule commande git de l'appel."
+          ask "commit forcé (Gate-Override) : il manque $missing. À confirmer seulement si le mainteneur l'a demandé."
+        fi
         # Branche d'avant les scripts : ceux du checkout principal (où tournent
         # les hooks) agissent sur le dépôt du dossier courant.
         older=''
         [ -f "$top/.claude/hooks/verify-index.sh" ] ||
           older=" Ce dossier n'a pas encore ces scripts (branche antérieure) : lancer ceux de ${CLAUDE_PROJECT_DIR//\\//}/.claude/hooks/ depuis ce dossier, ou rebaser la branche sur main."
-        deny "commit refusé : il manque $missing. Après une correction, réindexer et relancer verify-index.sh (l'empreinte change) ; la revue ne repasse pas pour ce qu'elle couvre déjà.$older"
+        deny "commit refusé : il manque $missing. Après une correction, réindexer et relancer verify-index.sh (l'empreinte change) ; la revue ne repasse pas pour ce qu'elle couvre déjà. Sur demande explicite du mainteneur seulement : trailer « Gate-Override: <raison> » dans le message, il confirme.$older"
       fi
     fi
   fi

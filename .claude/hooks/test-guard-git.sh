@@ -56,5 +56,39 @@ t 2 'git add -A' aveugle
 t 2 'git add lib/main.dart && git commit -m x' 'deux appels'
 t 0 'git status --short'
 t 0 'echo hello'
+# Commit forcé (Gate-Override) : un vrai dépôt jetable, un fichier non markdown
+# indexé, aucun verdict ni revue. f <code> <ask attendu: 1|0> <commande> [motif]
+repo="$w/repo"
+git init -q "$repo" && git -C "$repo" config user.email t@t && git -C "$repo" config user.name t &&
+  printf 'x\n' >"$repo/a.sh" && git -C "$repo" add a.sh ||
+  { echo "préparation du dépôt jetable échouée"; exit 1; }
+f() {
+  local exp=$1 want_ask=$2 c=$3 want=${4:-} j rc out err r=ok
+  j=$(C="$c" W="$repo" node -e 'process.stdout.write(JSON.stringify({tool_name:"Bash",tool_input:{command:process.env.C,description:"x"},cwd:process.env.W}))')
+  out=$(printf '%s' "$j" | bash .claude/hooks/guard-git.sh 2>"$w/err")
+  rc=$?
+  err=$(cat "$w/err")
+  [ "$rc" = "$exp" ] || r=FAIL
+  if [ "$want_ask" = 1 ]; then
+    printf '%s' "$out" | grep -q '"ask"' || r=FAIL
+  else
+    printf '%s' "$out" | grep -q '"ask"' && r=FAIL
+  fi
+  if [ -n "$want" ] && ! printf '%s' "$err" | grep -q -- "$want"; then r=FAIL; fi
+  [ "$r" = ok ] || fails=$((fails + 1))
+  echo "$r rc=$rc (attendu $exp, ask $want_ask) :: $(printf '%s' "$c" | tr '\n' '|' | cut -c1-80)"
+}
+f 2 0 'git commit -m "fix: x"' 'commit refusé'
+f 0 1 "git commit -F - <<${q}EOF${q}${nl}fix: x${nl}${nl}Gate-Override: asked by the maintainer${nl}EOF"
+f 0 1 'git commit -m "fix: x" --trailer "Gate-Override: asked by the maintainer"'
+f 0 1 'git commit -m "fix: x" --trailer=Gate-Override:asked'
+f 2 0 'git commit -m "fix: x" --trailer "Gate-Override: "' 'commit refusé'
+# Deux -m : git en ferait un trailer, la garde le refuse (ni ligne à lui ni --trailer).
+f 2 0 'git commit -m "fix: x" -m "Gate-Override: asked"' 'commit refusé'
+f 0 1 "git commit -m @${q}${nl}fix: x${nl}${nl}Gate-Override: asked${nl}${q}@"
+f 2 0 "echo ${q}Gate-Override: x${q}; git commit -m ${q}fix: x${q}" 'commit refusé'
+f 2 0 "git commit -m ${q}fix: x Gate-Override: x${q}" 'commit refusé'
+f 2 0 "git commit -F - <<${q}EOF${q}${nl}fix: x${nl}${nl}Gate-Override: ${nl}EOF" 'commit refusé'
+f 2 0 "git commit -F - <<${q}EOF${q}${nl}fix: x${nl}${nl}Gate-Override: asked${nl}EOF${nl}git push" 'seule commande git'
 echo "échecs : $fails"
 [ "$fails" -eq 0 ]
