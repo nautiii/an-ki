@@ -6,6 +6,7 @@ import 'package:an_ki/core/providers/firebase_providers.dart';
 import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_draft.dart';
+import 'package:an_ki/features/birthday/domain/guest_merge_plan.dart';
 import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -68,10 +69,7 @@ class BirthdayRepository {
     Set<ReminderLead>? reminders,
   ) => _birthdays.doc(birthdayId).update({
     'reminders': switch (reminders) {
-      final leads? => [
-        for (final lead in ReminderLead.values)
-          if (leads.contains(lead)) lead.name,
-      ],
+      final leads? => _remindersToList(leads),
       null => FieldValue.delete(),
     },
   });
@@ -125,18 +123,25 @@ class BirthdayRepository {
 
   /// Reprend pour [uid] des anniversaires marqués pour lui
   /// ([markForTransfer]) : ceux de [moves] deviennent les siens, avec les
-  /// groupes donnés et sans marque ; ceux de [duplicates] sont effacés.
+  /// groupes donnés et sans marque ; ceux de [duplicates] sont effacés ; les
+  /// fiches gardées de [fills], reprises ou déjà au compte, reçoivent ce que
+  /// leurs doublons leur apportent.
   Future<void> takeOver(
     String uid, {
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
+    Map<String, BirthdayFill> fills = const {},
   }) => _firestore.writeInBatches<void Function(WriteBatch)>([
     for (final MapEntry(key: id, value: categories) in moves.entries)
       (batch) => batch.update(_birthdays.doc(id), {
         'uid': uid,
         'categories': categories,
         'transferTo': FieldValue.delete(),
+        if (fills[id] case final fill?) ..._fillToMap(fill),
       }),
+    for (final MapEntry(key: id, value: fill) in fills.entries)
+      if (!moves.containsKey(id))
+        (batch) => batch.update(_birthdays.doc(id), _fillToMap(fill)),
     for (final id in duplicates) (batch) => batch.delete(_birthdays.doc(id)),
   ], (batch, write) => write(batch));
 
@@ -201,6 +206,23 @@ Set<ReminderLead>? _remindersFrom(Object? stored) {
   final leads = ReminderLead.values.asNameMap();
   return {for (final name in stored) ?leads[name]};
 }
+
+/// Rappels propres écrits dans l'ordre des [ReminderLead], par leur nom.
+List<String> _remindersToList(Set<ReminderLead> leads) => [
+  for (final lead in ReminderLead.values)
+    if (leads.contains(lead)) lead.name,
+];
+
+/// Les champs qu'une fiche gardée reçoit de ses doublons : les années
+/// souhaitées s'ajoutent aux siennes (`arrayUnion`), le reste ne vient que
+/// là où il manque.
+Map<String, Object> _fillToMap(BirthdayFill fill) => {
+  if (fill.picture case final picture?) 'picture': base64Encode(picture),
+  if (fill.wishedYears.isNotEmpty)
+    'wishedYears': FieldValue.arrayUnion(fill.wishedYears),
+  if (fill.reminders case final leads?) 'reminders': _remindersToList(leads),
+  'wishMessage': ?fill.wishMessage,
+};
 
 /// Photo stockée en base64 dans le document ; null si absente ou corrompue.
 Uint8List? _decodePicture(String? encoded) {

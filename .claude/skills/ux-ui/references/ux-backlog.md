@@ -18,7 +18,7 @@ review's). Architecture decisions live in `architecture/references/decisions.md`
 ## Contents
 - Friction review — what is left of P1–P10
 - Big bets — B9 Livres (finishing), B9-ext, B8, B4 (deferred)
-- Polish — D17, D28, D29
+- Polish — D17, D28
 - Suggested roadmap
 
 ---
@@ -119,15 +119,12 @@ Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
   declared at initialization, before the texts are localized) → add a category once iOS builds.
 - **D28 cold-start theme**: the very first launch on a phone (no theme kept yet) follows the
   system until the profile loads.
-- **D29 guest details lost on a merge duplicate**: when a guest's birthday matches one already in
-  the Google account, the guest's photo, wished years and own reminders are dropped → fill the
-  account record's empty fields from the guest's. Priority: low.
 
 ## Suggested roadmap
 
 1. **P1** widget brief; **P5** follow-ups (« Autre app » everywhere first).
 2. **B9** phone checks.
 3. **B8** measure on the Honor, then step 2; **D17** with iOS.
-4. **P2** cold start on the phone; D29 if it matters.
+4. **P2** cold start on the phone.
 5. **B9-ext** release reminders once the dates are measured and B8 step 2 is in, then **B4**
    gift ideas when the maintainer picks them up.

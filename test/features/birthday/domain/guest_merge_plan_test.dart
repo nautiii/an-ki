@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/guest_merge_plan.dart';
+import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Birthday _person(
@@ -11,12 +14,20 @@ Birthday _person(
   int day = 9,
   int? year,
   List<String> categories = const [],
+  Uint8List? picture,
+  List<int> wishedYears = const [],
+  Set<ReminderLead>? reminders,
+  String? wishMessage,
 }) => Birthday(
   id: id,
   name: name,
   surname: '',
   date: BirthDate(year: year, month: month, day: day),
   categories: categories,
+  picture: picture,
+  wishedYears: wishedYears,
+  reminders: reminders,
+  wishMessage: wishMessage,
 );
 
 BirthdayCategory _group(String id, String name) =>
@@ -97,6 +108,113 @@ void main() {
 
     expect(plan.moves, {
       'b1': ['t1'],
+    });
+  });
+
+  group('fills the record kept (ux D29)', () {
+    final photo = Uint8List.fromList([1, 2, 3]);
+    final other = Uint8List.fromList([4, 5]);
+
+    test('with what the duplicate had and it lacked', () {
+      final plan = planGuestMerge(
+        guest: [
+          _person(
+            'b1',
+            'Léa',
+            picture: photo,
+            wishedYears: [2025, 2023],
+            reminders: {ReminderLead.weekBefore},
+            wishMessage: 'Bises !',
+          ),
+        ],
+        guestGroups: const [],
+        target: [
+          _person('t1', 'Léa', wishedYears: [2025]),
+        ],
+        targetGroups: const [],
+      );
+
+      expect(plan.fills, {
+        't1': BirthdayFill(
+          picture: photo,
+          wishedYears: const [2023],
+          reminders: const {ReminderLead.weekBefore},
+          wishMessage: 'Bises !',
+        ),
+      });
+    });
+
+    test('never over what it already has', () {
+      final plan = planGuestMerge(
+        guest: [
+          _person(
+            'b1',
+            'Léa',
+            picture: other,
+            wishedYears: [2025],
+            reminders: {ReminderLead.weekBefore},
+            wishMessage: 'Bises !',
+          ),
+        ],
+        guestGroups: const [],
+        target: [
+          _person(
+            't1',
+            'Léa',
+            picture: photo,
+            wishedYears: [2025],
+            reminders: {ReminderLead.sameDay},
+            wishMessage: 'Coucou',
+          ),
+        ],
+        targetGroups: const [],
+      );
+
+      expect(plan.fills, isEmpty);
+    });
+
+    test('never with « no reminder », a choice the account did not make', () {
+      final plan = planGuestMerge(
+        guest: [_person('b1', 'Léa', reminders: const {})],
+        guestGroups: const [],
+        target: [_person('t1', 'Léa')],
+        targetGroups: const [],
+      );
+
+      expect(plan.fills, isEmpty);
+    });
+
+    test('never with reminders the account turned off', () {
+      final plan = planGuestMerge(
+        guest: [
+          _person('b1', 'Léa', reminders: {ReminderLead.weekBefore}),
+        ],
+        guestGroups: const [],
+        target: [_person('t1', 'Léa', reminders: const {})],
+        targetGroups: const [],
+      );
+
+      expect(plan.fills, isEmpty);
+    });
+
+    test('from the first duplicate that has it, every wished year kept', () {
+      final plan = planGuestMerge(
+        guest: [
+          _person('b1', 'Léa'),
+          _person('b2', 'Lea', wishedYears: [2024]),
+          _person('b3', 'LEA', picture: photo, wishedYears: [2022]),
+          _person('b4', 'léa', picture: other),
+        ],
+        guestGroups: const [],
+        target: const [],
+        targetGroups: const [],
+      );
+
+      // La fiche gardée est la première de l'invité, reprise par le compte.
+      expect(plan.moves.keys, ['b1']);
+      expect(plan.fills, {
+        'b1': BirthdayFill(picture: photo, wishedYears: const [2022, 2024]),
+      });
     });
   });
 

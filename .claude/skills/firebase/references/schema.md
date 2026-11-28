@@ -256,7 +256,9 @@ would leave the guest's documents orphaned under a uid nobody opens again. They 
 3. As the target, by the ids kept in memory (no query on someone else's data): `takeOver`
    gives each guest birthday to the target (`uid`, remapped `categories`, `transferTo`
    removed), or deletes a birthday the target already has (the import's matching rule: folded
-   name, day and month); guest groups are recreated under `user/{target}/categories` with their
+   name, day and month), the record kept receiving what it lacks and a duplicate had
+   (`GuestMergePlan.fills`, ux D29: photo, own reminders unless « none », wish message, the
+   `wishedYears` added by `arrayUnion`); guest groups are recreated under `user/{target}/categories` with their
    ids, or mapped to a target group of the same folded name, and deleted under
    `user/{guest}/categories` (before the birthdays move); then each module's takeover runs
    (Livres: the target reads its own shelf, `planShelfTakeOver` maps a guest series sharing a key
@@ -278,8 +280,9 @@ Rules (`rules.md` §1): the marked address may delete a marked document, and upd
 `birthday` or `books` document only to make it its own without the mark; it never reads them.
 What stays: the empty anonymous Auth user; a move cut between steps 2 and 3 (app killed) leaves
 marked documents nobody claims; an unverified address (marks set, takeover refused:
-`GuestMergeFailure.incomplete`) leaves the documents marked; on a duplicate, the guest's photo,
-`wishedYears`, own reminders and own wish message are lost (ux D29, open).
+`GuestMergeFailure.incomplete`) leaves the documents marked; on a duplicate, what the record
+kept already has wins (its photo, reminders, message), and a guest's « no reminder » is not
+carried over.
 
 ## 11. `user/{uid}/bookSeries/{id}` — Livres series
 

@@ -2,6 +2,7 @@ import 'package:an_ki/core/text/text_folding.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/contact_import_preview.dart';
+import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:flutter/foundation.dart';
 
 /// Ce que devient l'agenda d'un invité dans le compte Google qu'il ouvre
@@ -25,6 +26,10 @@ class const GuestMergePlan({
   /// Groupes de l'invité sans équivalent dans le compte : recréés chez lui,
   /// sous leur id.
   required final List<BirthdayCategory> newGroups,
+
+  /// Fiche gardée → ce que ses doublons lui apportent (ux D29) : ce qui lui
+  /// manque et qu'un doublon avait. Absente quand ils n'apportent rien.
+  final Map<String, BirthdayFill> fills = const {},
 }) {
   @override
   bool operator ==(Object other) =>
@@ -35,13 +40,84 @@ class const GuestMergePlan({
       ) &&
       listEquals(other.duplicates, duplicates) &&
       mapEquals(other.keptFor, keptFor) &&
-      listEquals(other.newGroups, newGroups);
+      listEquals(other.newGroups, newGroups) &&
+      mapEquals(other.fills, fills);
 
   @override
   int get hashCode => Object.hash(
     Object.hashAll(moves.keys),
     Object.hashAll(duplicates),
     Object.hashAll(newGroups),
+    Object.hashAll(fills.keys),
+  );
+}
+
+/// Ce qu'une fiche gardée reçoit de ses doublons effacés : jamais ce qu'elle
+/// a déjà. Chaque champ null (ou vide) la laisse telle quelle.
+class const BirthdayFill({
+  /// La photo d'un doublon, quand la fiche n'en a pas.
+  final Uint8List? picture,
+
+  /// Les années souhaitées d'un doublon qu'elle n'a pas, triées : elles
+  /// s'ajoutent aux siennes.
+  final List<int> wishedYears = const [],
+
+  /// Les rappels propres d'un doublon, quand la fiche suit le réglage par
+  /// défaut. Jamais « aucun rappel » : couper les rappels d'une personne
+  /// reste un choix fait sur le compte lui-même.
+  final Set<ReminderLead>? reminders,
+
+  /// Le message de vœu propre d'un doublon, quand la fiche n'en a pas.
+  final String? wishMessage,
+}) {
+  /// Vrai quand rien ne change la fiche.
+  bool get isEmpty =>
+      picture == null &&
+      wishedYears.isEmpty &&
+      reminders == null &&
+      wishMessage == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BirthdayFill &&
+      listEquals(other.picture, picture) &&
+      listEquals(other.wishedYears, wishedYears) &&
+      setEquals(other.reminders, reminders) &&
+      other.wishMessage == wishMessage;
+
+  @override
+  int get hashCode => Object.hash(
+    picture?.length,
+    Object.hashAll(wishedYears),
+    switch (reminders) {
+      final leads? => Object.hashAllUnordered(leads),
+      null => null,
+    },
+    wishMessage,
+  );
+}
+
+/// Ce que les doublons [duplicates] apportent à la fiche gardée [kept] : le
+/// premier qui a ce qui lui manque l'emporte, les années souhaitées
+/// s'ajoutent toutes.
+BirthdayFill _fillFrom(Birthday kept, Iterable<Birthday> duplicates) {
+  Uint8List? picture;
+  Set<ReminderLead>? reminders;
+  String? wishMessage;
+  final years = <int>{};
+  for (final duplicate in duplicates) {
+    picture ??= kept.picture == null ? duplicate.picture : null;
+    if (kept.reminders == null && (duplicate.reminders?.isNotEmpty ?? false)) {
+      reminders ??= duplicate.reminders;
+    }
+    wishMessage ??= kept.wishMessage == null ? duplicate.wishMessage : null;
+    years.addAll(duplicate.wishedYears);
+  }
+  return BirthdayFill(
+    picture: picture,
+    wishedYears: (years..removeAll(kept.wishedYears)).toList()..sort(),
+    reminders: reminders,
+    wishMessage: wishMessage,
   );
 }
 
@@ -72,21 +148,26 @@ GuestMergePlan planGuestMerge({
 
   final known = {
     for (final birthday in target)
-      personKey(birthday.fullName, birthday.date): birthday.id,
+      personKey(birthday.fullName, birthday.date): birthday,
   };
   final moves = <String, List<String>>{};
   final duplicates = <String>[];
   final keptFor = <String, String>{};
+  // Fiche gardée → ses doublons, dans l'ordre de l'invité.
+  final duplicatesOf = <String, List<Birthday>>{};
+  final keptById = <String, Birthday>{};
   for (final birthday in guest) {
     // Deux fiches de l'invité pour la même personne : la seconde est un
     // doublon de la première.
     final key = personKey(birthday.fullName, birthday.date);
     if (known[key] case final kept?) {
       duplicates.add(birthday.id);
-      keptFor[birthday.id] = kept;
+      keptFor[birthday.id] = kept.id;
+      keptById[kept.id] = kept;
+      (duplicatesOf[kept.id] ??= []).add(birthday);
       continue;
     }
-    known[key] = birthday.id;
+    known[key] = birthday;
     moves[birthday.id] = {
       for (final id in birthday.categories) groupIds[id] ?? id,
     }.toList();
@@ -96,5 +177,10 @@ GuestMergePlan planGuestMerge({
     duplicates: duplicates,
     keptFor: keptFor,
     newGroups: newGroups,
+    fills: {
+      for (final MapEntry(key: id, value: others) in duplicatesOf.entries)
+        if (_fillFrom(keptById[id]!, others) case final fill when !fill.isEmpty)
+          id: fill,
+    },
   );
 }

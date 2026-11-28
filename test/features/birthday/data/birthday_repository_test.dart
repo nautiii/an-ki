@@ -5,6 +5,7 @@ import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_draft.dart';
+import 'package:an_ki/features/birthday/domain/guest_merge_plan.dart';
 import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -622,6 +623,44 @@ void main() {
         (await firestore.collection('birthday').doc('b2').get()).exists,
         isFalse,
       );
+    });
+
+    test('fills the records kept, moved or already the account own', () async {
+      await seed('b1', 'guest');
+      await seed('b2', 'guest', name: 'Tom');
+      await seed('t1', 'target', name: 'Zoé');
+      await firestore.collection('birthday').doc('t1').update({
+        'wishedYears': [2023],
+      });
+      await repository.markForTransfer('guest', 'lea@gmail.com');
+
+      await repository.takeOver(
+        'target',
+        moves: {'b1': <String>[]},
+        duplicates: ['b2'],
+        fills: {
+          'b1': BirthdayFill(picture: Uint8List.fromList([1, 2, 3])),
+          't1': const BirthdayFill(
+            wishedYears: [2024],
+            reminders: {ReminderLead.sameDay, ReminderLead.monthBefore},
+            wishMessage: 'Joyeux anniversaire !',
+          ),
+        },
+      );
+
+      final b1 = (await firestore.collection('birthday').doc('b1').get())
+          .data();
+      expect(b1?['uid'], 'target');
+      expect(b1?.containsKey('transferTo'), isFalse);
+      expect(b1?['picture'], 'AQID');
+      final t1 = (await firestore.collection('birthday').doc('t1').get())
+          .data();
+      expect(t1?['name'], 'Zoé');
+      expect(t1?['wishedYears'], [2023, 2024]);
+      // Dans l'ordre des rappels, comme `updateReminders`.
+      expect(t1?['reminders'], ['monthBefore', 'sameDay']);
+      expect(t1?['wishMessage'], 'Joyeux anniversaire !');
+      expect(t1?.containsKey('picture'), isFalse);
     });
   });
 }

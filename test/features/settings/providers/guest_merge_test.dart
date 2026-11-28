@@ -11,6 +11,7 @@ import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
+import 'package:an_ki/features/birthday/domain/guest_merge_plan.dart';
 import 'package:an_ki/features/birthday/providers/contact_links.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/domain/shelf_takeover.dart';
@@ -50,6 +51,7 @@ class _FailingTakeOver extends BirthdayRepository {
     String uid, {
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
+    Map<String, BirthdayFill> fills = const {},
   }) async => throw FirebaseException(
     plugin: 'cloud_firestore',
     code: 'permission-denied',
@@ -93,6 +95,7 @@ class _FailingTakeOverBirthdays extends BirthdayRepository {
     String targetUid, {
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
+    Map<String, BirthdayFill> fills = const {},
   }) async => throw Exception('takeOver failed');
 }
 
@@ -211,6 +214,34 @@ void main() {
     expect(book?['uid'], _target);
     expect(book?.containsKey('transferTo'), isFalse);
     expect((await db.collection('user').doc(_guest).get()).exists, isFalse);
+  });
+
+  test('gives the record kept what its guest duplicate had and it lacked '
+      '(ux D29)', () async {
+    // Léa invitée : photo, années souhaitées, rappels et message ; celle
+    // du compte a déjà 2025 souhaité et rien d'autre.
+    await db.collection('birthday').doc('b1').update({
+      'picture': 'AQID',
+      'wishedYears': [2024, 2025],
+      'reminders': ['weekBefore', 'sameDay'],
+      'wishMessage': 'Bon anniversaire Léa !',
+    });
+    await db.collection('birthday').doc('t1').update({
+      'wishedYears': [2025],
+    });
+
+    final plan = await makeContainer()
+        .read(guestMergeProvider.notifier)
+        .merge();
+
+    expect(plan?.fills.keys, ['t1']);
+    final lea = await birthday('t1');
+    expect(lea?['uid'], _target);
+    expect(lea?['picture'], 'AQID');
+    expect(lea?['wishedYears'], unorderedEquals([2024, 2025]));
+    expect(lea?['reminders'], ['weekBefore', 'sameDay']);
+    expect(lea?['wishMessage'], 'Bon anniversaire Léa !');
+    expect(await birthday('b1'), isNull);
   });
 
   group('contact links on this phone', () {

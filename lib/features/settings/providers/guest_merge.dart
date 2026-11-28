@@ -123,6 +123,7 @@ class GuestMerge extends AsyncNotifier<void> {
           targetUid,
           moves: plan.moves,
           duplicates: plan.duplicates,
+          fills: plan.fills,
         );
         for (final takeOver in marked.takeOvers) {
           await takeOver(targetUid);

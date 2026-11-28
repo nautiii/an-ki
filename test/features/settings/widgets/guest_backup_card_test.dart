@@ -7,6 +7,7 @@ import 'package:an_ki/features/auth/domain/auth_failure.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
+import 'package:an_ki/features/birthday/domain/guest_merge_plan.dart';
 import 'package:an_ki/features/settings/widgets/guest_backup_card.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -33,6 +34,7 @@ class _FailingTakeOver extends BirthdayRepository {
     String uid, {
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
+    Map<String, BirthdayFill> fills = const {},
   }) async {
     await gate;
     throw FirebaseException(

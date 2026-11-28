@@ -37,7 +37,7 @@ use `demo-anki`, which can't reach production).
   address verified, takes them over or deletes duplicates (`isMarkedFor`, `isTakenOver`;
   addresses compared case-insensitively, else a capitalised Google address leaves them
   orphaned). An unverified address is refused (`GuestMergeFailure.incomplete`); on a duplicate
-  the guest's photo, `wishedYears` and own reminders are lost (ux D29, open). Optional biometric
+  the record kept gets what it lacks (`GuestMergePlan.fills`). Optional biometric
   lock: a token on the profile document.
 - **Firestore** (standard edition, offline persistence on): `user/{uid}` and its
   `categories`, `bookSeries` and `bookVolumes` subcollections; top-level `birthday`, legacy `books`
