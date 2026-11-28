@@ -140,6 +140,61 @@ void main() {
     expect(AnKiColors.from(dark).floatingShadow, isEmpty);
   });
 
+  test('the floating glass is clearer than the others by day, its icons '
+      'readable over anything under it', () {
+    expect(
+      AnKiColors.from(light).floatingGlass.a,
+      lessThan(AnKiColors.from(light).glass.a),
+    );
+    for (final scheme in [light, dark]) {
+      final colors = AnKiColors.from(scheme);
+      // Ce qui peut passer sous la barre, flouté : fond, cartes, accents,
+      // texte, et une couverture ou une photo toute blanche ou toute noire.
+      for (final under in [
+        scheme.surface,
+        scheme.surfaceContainerHighest,
+        scheme.primaryContainer,
+        scheme.secondaryContainer,
+        scheme.tertiaryContainer,
+        scheme.onSurface,
+        const Color(0xFFFFFFFF),
+        const Color(0xFF000000),
+      ]) {
+        final glass = Color.alphaBlend(colors.floatingGlass, under);
+        // Le haut du verre, sous son reflet.
+        final sheen = Color.alphaBlend(colors.glassSheen.colors.first, glass);
+        for (final background in [glass, sheen]) {
+          expect(
+            _contrast(scheme.onSurfaceVariant, background),
+            greaterThanOrEqualTo(3),
+          );
+        }
+      }
+    }
+  });
+
+  test('the sheen fades out before the middle of the element', () {
+    for (final scheme in [light, dark]) {
+      final sheen = AnKiColors.from(scheme).glassSheen;
+      expect(sheen.begin, Alignment.topCenter);
+      expect(sheen.end, Alignment.center);
+      expect(sheen.colors.last.a, 0);
+    }
+    final day = AnKiColors.from(light);
+    final nightColors = AnKiColors.from(dark);
+    expect(
+      day.lerp(nightColors, 1).glassSheen.colors,
+      nightColors.glassSheen.colors,
+    );
+    expect(day.lerp(nightColors, 1).floatingGlass, nightColors.floatingGlass);
+    const red = Color(0xFFFF0000);
+    expect(day.copyWith(floatingGlass: red).floatingGlass, red);
+    expect(
+      day.copyWith(glassSheen: nightColors.glassSheen).glassSheen,
+      nightColors.glassSheen,
+    );
+  });
+
   test('the moon stays lavender, the mascot of the identity', () {
     expect(
       AnKiColors.from(light).moonlight.color,

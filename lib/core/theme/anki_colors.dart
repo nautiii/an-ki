@@ -63,6 +63,8 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
     required this.moonlight,
     required this.glass,
     required this.glassBorder,
+    required this.floatingGlass,
+    required this.glassSheen,
     required this.floatingShadow,
     required this.spine,
     required this.onSpine,
@@ -153,6 +155,25 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
       moonlight: TonalColors.fromSeed(moonSeed, scheme.brightness),
       glass: scheme.surfaceContainer.withValues(alpha: isDark ? 0.65 : 0.78),
       glassBorder: scheme.outlineVariant.withValues(alpha: isDark ? 0.5 : 0.6),
+      // Le jour, plus clair que [glass] : sous un flou plus fort, la barre
+      // laisse deviner les couleurs de ce qui passe dessous. La nuit, juste
+      // assez dense pour qu'une couverture blanche glissée dessous laisse
+      // ses icônes à 3:1 (à 65 %, 2,5:1).
+      floatingGlass: scheme.surfaceContainer.withValues(
+        alpha: isDark ? 0.72 : 0.66,
+      ),
+      // Reflet du verre : la lumière prise par le haut de l'élément, qui
+      // s'éteint avant sa moitié. Blanc lotus le jour, rose lune la nuit.
+      glassSheen: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.center,
+        colors: [
+          (isDark ? scheme.onSurface : scheme.surfaceContainerLowest)
+              .withValues(alpha: isDark ? 0.08 : 0.6),
+          (isDark ? scheme.onSurface : scheme.surfaceContainerLowest)
+              .withValues(alpha: 0),
+        ],
+      ),
       // Ombre rosée, teintée par le lotus.
       floatingShadow: isDark
           ? const []
@@ -202,6 +223,15 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
   final Color glass;
   final Color glassBorder;
 
+  /// Verre de la barre du bas, à poser sous un flou de σ 24 :
+  /// plus transparent que [glass] le jour, réglé la nuit pour que ses icônes
+  /// restent lisibles sur ce qui passe dessous, même blanc.
+  final Color floatingGlass;
+
+  /// Reflet posé sur le verre des éléments flottants (barre du bas et son
+  /// action) : plus clair en haut, transparent dès la moitié.
+  final LinearGradient glassSheen;
+
   /// Ombre des éléments flottants : teintée en clair, aucune en sombre.
   final List<BoxShadow> floatingShadow;
 
@@ -227,6 +257,8 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
     TonalColors? moonlight,
     Color? glass,
     Color? glassBorder,
+    Color? floatingGlass,
+    LinearGradient? glassSheen,
     List<BoxShadow>? floatingShadow,
     Color? spine,
     Color? onSpine,
@@ -245,6 +277,8 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
       moonlight: moonlight ?? this.moonlight,
       glass: glass ?? this.glass,
       glassBorder: glassBorder ?? this.glassBorder,
+      floatingGlass: floatingGlass ?? this.floatingGlass,
+      glassSheen: glassSheen ?? this.glassSheen,
       floatingShadow: floatingShadow ?? this.floatingShadow,
       spine: spine ?? this.spine,
       onSpine: onSpine ?? this.onSpine,
@@ -276,6 +310,8 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
       moonlight: TonalColors.lerp(moonlight, other.moonlight, t),
       glass: Color.lerp(glass, other.glass, t)!,
       glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
+      floatingGlass: Color.lerp(floatingGlass, other.floatingGlass, t)!,
+      glassSheen: LinearGradient.lerp(glassSheen, other.glassSheen, t)!,
       floatingShadow: BoxShadow.lerpList(
         floatingShadow,
         other.floatingShadow,

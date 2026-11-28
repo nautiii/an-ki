@@ -285,7 +285,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(BottomBar),
-            matching: find.text('Livres'),
+            matching: find.byTooltip('Livres'),
           ),
           findsOneWidget,
         );

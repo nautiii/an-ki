@@ -49,7 +49,7 @@ signature where listed, nowhere else: a signature seen everywhere stops being on
 | S2 | **Moon mascot** (`AppAssets.moon`) | Empty states, onboarding, success/zero-inbox moments | Never in dense screens or lists. Max one per screen. Shines on the plum night — no white plate behind it. |
 | S3 | **Orbit countdown** *(`lib/core/common/orbit_countdown.dart`)* | Around the number of the hero and of the person page header before the day (the coming age, else the days), and of every agenda row (the days left) | A small lavender moon travels a thin orbit: the arc covers the last 29 days and closes on the day in blossom (mint once wished), around a cake in agenda rows (a check once wished). The drawing is mute: the number and its row text carry the meaning, TalkBack reads « Dans 12 jours » / « Aura 34 ans ». On gradients pass `trackColor: onHero` at 25 % and `arcColor: onHero`. Not on the J-0 hero nor the person header on J-0 and the day after (big age instead, S6). Without a birth year, the person header writes no « Dans N jours »: the orbit carries the days and their TalkBack label. The text next to it never repeats the orbit's number (no « Dans 12 jours » under « 12 jours »). The only S3 form in the app. |
 | S4 | **Petal rain** *(`features/birthday/widgets/blossom_rain.dart`)* | Hero and person page header on the birthday itself (J-0) | Soft falling lotus petals and plum blossoms ≤ 2.5 s (2.4 s), once per person per day across both (`celebratedTodayProvider`: the J-0 notification opens the person page), `mediumImpact`. Skipped when reduce-motion is on. Never generic confetti. Tones `AnKiColors.petals`: lotus pinks and the gold of the stamens. |
-| S5 | **Floating glass pill navigation** | Main tabs (`core/common/bottom_bar.dart`) | Blurred translucent pill, radius 32, content scrolls beneath; the glass takes the canvas tint (blush, plum night). Labels must stay available to TalkBack. |
+| S5 | **Floating glass pill navigation** | Main tabs (`core/common/bottom_bar.dart`) | « Éclosion »: a floating-glass pill (§7), radius 32, hugging its tabs at the start edge (centred without an action), content scrolling beneath; the active tab blooms into a `secondaryContainer` pill with its name (shown only when it fits whole, else its icon alone — never cut), the others stay icons. The tab's action is a round 64 dp lotus pebble at the end edge, the height of the pill. Every tab keeps a tooltip and its label for TalkBack. |
 | S6 | **Big tabular numerals** | Countdown, age, counts, a series' last volume | Outfit w800, `FontFeature.tabularFigures()`, letter-spacing −1. One per card: the orbit's number, the age of the J-0 hero and of the person header on J-0 and the day after (`displaySmall`), or the last owned volume of a shelf row (`headlineMedium`) and of the series page header (`displaySmall`), `LastVolumeNumber` in `features/books/widgets/series_tile.dart`. |
 
 ## 3. Color
@@ -251,12 +251,21 @@ lg 24 · xl 32 · xxl 48`.
 - Light shadow for floating elements: `colorScheme.primary` or `shadow` at 8–14 %, blur 24,
   offset (0, 8) — a blush glow rather than a grey smudge.
 - Dark: no shadow; lift with a higher container tone + hairline border.
-- **Glass** (nav pill, floating toolbars, icon buttons over an image: `GlassCircle` on the
-  series header and the scanner camera): `BackdropFilter` blur σ 16–20 + fill
-  `surfaceContainer` at 70–80 % (light) / 60–70 % (dark) + hairline `outlineVariant`. Never glass
-  on text-heavy surfaces (legibility); a hint over the camera sits on glass blended over `scrim`
-  at 60 %, readable on a white book back. Aligns with iOS 26 *Liquid Glass* and M3 Expressive
-  floating toolbars without depending on either.
+- **Glass** (floating toolbars, icon buttons over an image: `GlassCircle` on the series header
+  and the scanner camera): `BackdropFilter` blur σ 16–20 + fill `glass` (`surfaceContainer` at
+  78 % light / 65 % dark) + hairline `glassBorder`. Never glass on text-heavy surfaces
+  (legibility); a hint over the camera sits on glass blended over `scrim` at 60 %, readable on a
+  white book back. Aligns with iOS 26 *Liquid Glass* and M3 Expressive floating toolbars without
+  depending on either.
+- **Floating glass** (the nav pill and its action, S5): shinier, and clearer by day, so the
+  colours scrolling beneath show through — blur σ 24, fill `floatingGlass` (`surfaceContainer`
+  at 66 % light / 72 % dark), then `glassSheen` (lotus white at 60 % by day, `onSurface` at 8 % by
+  night, fading out at mid-height) and the `glassBorder` hairline. The night glass is denser than
+  `glass` on purpose: at 65 % a white book cover beneath left the icons at 2.5:1. The sheen sits
+  under the tabs, never over a label or the selected pill. The action is an opaque
+  `primaryContainer` pebble under the same sheen and hairline: chrome is see-through, an action
+  never is. `anki_colors_test` holds `onSurfaceVariant` at ≥ 3:1 on that glass, sheen included,
+  over the surfaces, containers, `onSurface`, pure white and pure black.
 - **Cover header** (Livres series page): the series cover blurred (σ 32, `cacheWidth` 64) under a
   surface veil from 55 % to 100 %, the sharp cover centred on it; without an image, a lotus band
   (`secondaryContainer` → surface) and a lotus « jacket » cover that carries the name.

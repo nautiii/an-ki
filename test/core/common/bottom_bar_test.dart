@@ -1,6 +1,5 @@
 import 'package:an_ki/core/common/bottom_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/test_harness.dart';
@@ -20,64 +19,163 @@ void main() {
       ),
     ];
 
-    Future<List<int>> pumpBar(WidgetTester tester, {int selected = 0}) async {
+    Future<List<int>> pumpBar(
+      WidgetTester tester, {
+      int selected = 0,
+      List<BottomBarDestination> destinations = destinations,
+      Widget? trailing,
+    }) async {
       final picked = <int>[];
       await tester.pumpHarness(
         BottomBar(
           destinations: destinations,
           selectedIndex: selected,
           onSelected: picked.add,
+          trailing: trailing,
         ),
       );
       await tester.pumpAndSettle();
       return picked;
     }
 
-    // Libellé coupé par des points de suspension.
-    bool isCut(WidgetTester tester, String label) => tester
-        .renderObject<RenderParagraph>(find.text(label))
-        .didExceedMaxLines;
-
-    // Icône au-dessus de son libellé plutôt qu'à côté.
-    bool isStacked(WidgetTester tester) =>
-        tester.getBottomLeft(find.byIcon(Icons.cake_rounded)).dy <=
-        tester.getTopLeft(find.text('Birthdays')).dy;
-
-    testWidgets('sets the trailing button at its right, the floating action '
-        'tonal', (tester) async {
-      var pressed = 0;
+    /// La barre et ce qu'elle sélectionne, l'index tenu par la page.
+    Future<void> pumpSwitchingBar(WidgetTester tester) async {
+      var selected = 0;
       await tester.pumpHarness(
-        BottomBar(
-          destinations: destinations,
-          selectedIndex: 0,
-          onSelected: (_) {},
-          trailing: FloatingAction(
-            icon: Icons.add_rounded,
-            label: 'Add',
-            onPressed: () => pressed++,
+        StatefulBuilder(
+          builder: (context, setState) => BottomBar(
+            destinations: destinations,
+            selectedIndex: selected,
+            onSelected: (index) => setState(() => selected = index),
           ),
         ),
       );
       await tester.pumpAndSettle();
+    }
+
+    /// Le verre de la barre.
+    Rect pillRect(WidgetTester tester) => tester.getRect(
+      find.ancestor(
+        of: find.byTooltip('Birthdays'),
+        matching: find.byType(ClipRSuperellipse),
+      ),
+    );
+
+    /// La pastille d'une destination.
+    Rect itemRect(WidgetTester tester, String label) => tester.getRect(
+      find.descendant(
+        of: find.byTooltip(label),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+
+    testWidgets('sets the trailing action at its end, round and tonal, the '
+        'bar at its start', (tester) async {
+      var pressed = 0;
+      await pumpBar(
+        tester,
+        trailing: FloatingAction(
+          icon: Icons.add_rounded,
+          label: 'Add',
+          onPressed: () => pressed++,
+        ),
+      );
 
       final add = tester.getRect(find.byTooltip('Add'));
-      expect(add.left, greaterThan(tester.getRect(find.text('Scanner')).right));
+      final pill = pillRect(tester);
+      expect(add.left, greaterThan(pill.right));
+      expect(pill.left, moreOrLessEquals(24, epsilon: 1));
+      // Un galet rond de la hauteur du verre, à sa hauteur.
+      expect(add.width, add.height);
+      expect(add.height, moreOrLessEquals(pill.height, epsilon: 1));
+      expect(add.center.dy, moreOrLessEquals(pill.center.dy, epsilon: 1));
+
       await tester.tap(find.byTooltip('Add'));
       expect(pressed, 1);
-      final button = tester.widget<FloatingActionButton>(
-        find.byType(FloatingActionButton),
-      );
       final colors = Theme.of(tester.element(find.byTooltip('Add')))
           .colorScheme;
-      expect(button.backgroundColor, colors.primaryContainer);
+      final material = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.byIcon(Icons.add_rounded),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(material.color, colors.primaryContainer);
     });
 
-    testWidgets('shows every destination with its label', (tester) async {
+    testWidgets('announces and serves its action as a labelled button', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpBar(
+        tester,
+        trailing: FloatingAction(
+          icon: Icons.add_rounded,
+          label: 'Add',
+          onPressed: () {},
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Add')),
+        isSemantics(label: 'Add', isButton: true, hasTapAction: true),
+      );
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
+    });
+
+    testWidgets('opens the selected destination on its name, the others as '
+        'icons with a tooltip', (tester) async {
       await pumpBar(tester);
 
       expect(find.byIcon(Icons.cake_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.qr_code_scanner_rounded), findsOneWidget);
       expect(find.text('Birthdays'), findsOneWidget);
-      expect(find.text('Scanner'), findsOneWidget);
+      expect(find.text('Scanner'), findsNothing);
+      expect(find.byTooltip('Birthdays'), findsOneWidget);
+      expect(find.byTooltip('Scanner'), findsOneWidget);
+      expect(
+        itemRect(tester, 'Birthdays').width,
+        greaterThan(itemRect(tester, 'Scanner').width),
+      );
+    });
+
+    testWidgets('keeps the selected destination on its icon when its name '
+        'cannot fit whole', (tester) async {
+      final long = 'Birthdays ' * 8;
+      await pumpBar(
+        tester,
+        destinations: [
+          BottomBarDestination(
+            icon: Icons.cake_outlined,
+            selectedIcon: Icons.cake_rounded,
+            label: long,
+          ),
+          destinations.last,
+        ],
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(long), findsNothing);
+      expect(find.byIcon(Icons.cake_rounded), findsOneWidget);
+      expect(find.byTooltip(long), findsOneWidget);
+      expect(
+        tester.getRect(find.byTooltip(long)).width,
+        tester.getRect(find.byTooltip('Scanner')).width,
+      );
+    });
+
+    testWidgets('hugs its destinations, centred when no action sits beside '
+        'it', (tester) async {
+      await pumpBar(tester);
+
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final bar = pillRect(tester);
+      expect(bar.width, lessThan(screen.width / 2));
+      expect(bar.center.dx, moreOrLessEquals(screen.width / 2, epsilon: 1));
     });
 
     testWidgets('announces each destination and the selected one', (
@@ -86,8 +184,10 @@ void main() {
       final semantics = tester.ensureSemantics();
       await pumpBar(tester);
 
+      // Le nom affiché n'est pas lu une seconde fois.
+      expect(find.bySemanticsLabel('Birthdays'), findsOneWidget);
       expect(
-        tester.getSemantics(find.text('Birthdays')),
+        tester.getSemantics(find.bySemanticsLabel('Birthdays')),
         isSemantics(
           label: 'Birthdays',
           isButton: true,
@@ -96,47 +196,141 @@ void main() {
         ),
       );
       expect(
-        tester.getSemantics(find.text('Scanner')),
-        isSemantics(label: 'Scanner', isSelected: false),
+        tester.getSemantics(find.bySemanticsLabel('Scanner')),
+        isSemantics(label: 'Scanner', isButton: true, isSelected: false),
       );
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       semantics.dispose();
     });
 
-    testWidgets('keeps both labels whole at 200 % text', (tester) async {
+    testWidgets('keeps its name, icons and tap targets at 200 % text', (
+      tester,
+    ) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
       await pumpBar(tester);
 
-      expect(isStacked(tester), isTrue);
-      expect(isCut(tester, 'Birthdays'), isFalse);
-      expect(isCut(tester, 'Scanner'), isFalse);
-    });
-
-    testWidgets('puts each label beside its icon when it fits', (tester) async {
-      await pumpBar(tester);
-
-      expect(isStacked(tester), isFalse);
+      expect(tester.takeException(), isNull);
+      // Le nom grandit jusqu'à 130 %, dans un verre qui garde sa hauteur.
+      expect(find.text('Birthdays'), findsOneWidget);
       expect(
-        tester.getCenter(find.byIcon(Icons.cake_rounded)).dy,
-        moreOrLessEquals(tester.getCenter(find.text('Birthdays')).dy),
+        tester.widget<Text>(find.text('Birthdays')).textScaler!.scale(10),
+        moreOrLessEquals(13),
       );
-      expect(isCut(tester, 'Birthdays'), isFalse);
+      expect(pillRect(tester).height, 64);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     });
 
-    testWidgets('stacks the labels rather than cut one beside its icon', (
-      tester,
-    ) async {
-      await pumpBar(tester);
-      // Assez large pour « Birthdays » sous son icône, pas à côté.
-      tester.view.physicalSize = const Size(400, 800);
+    testWidgets('shows the name when it fits to the pixel, the icon alone one '
+        'pixel short', (tester) async {
+      await pumpBar(
+        tester,
+        trailing: FloatingAction(
+          icon: Icons.add_rounded,
+          label: 'Add',
+          onPressed: () {},
+        ),
+      );
+      final context = tester.element(find.byType(BottomBar));
+      final painter = TextPainter(
+        text: TextSpan(
+          text: 'Birthdays',
+          style: Theme.of(context).textTheme.labelLarge!
+              .copyWith(fontWeight: FontWeight.w700),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      addTearDown(painter.dispose);
+      // Le verre (8 + 8), deux onglets (56 + 56) et leur écart (4), le nom
+      // et son écart (8).
+      final pill = 16 + 2 * 56 + 4 + 8 + painter.width;
+      // Les marges (24 + 24), l'écart (12) et l'action (64), le nom arrondi
+      // au pixel supérieur comme le fait la barre.
+      final screen =
+          16 + 2 * 56 + 4 + 8 + painter.width.ceilToDouble() + 2 * 24 + 12 + 64;
+
+      tester.view.physicalSize = Size(screen, 1200);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Birthdays'), findsOneWidget);
+      expect(pillRect(tester).width, moreOrLessEquals(pill, epsilon: 0.01));
+
+      tester.view.physicalSize = Size(screen - 1, 1200);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Birthdays'), findsNothing);
+      expect(find.byIcon(Icons.cake_rounded), findsOneWidget);
+      expect(pillRect(tester).height, 64);
+    });
+
+    testWidgets('mirrors right to left: the bar at the right edge, the action '
+        'at its left', (tester) async {
+      await tester.pumpHarness(
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: BottomBar(
+            destinations: destinations,
+            selectedIndex: 0,
+            onSelected: (_) {},
+            trailing: FloatingAction(
+              icon: Icons.add_rounded,
+              label: 'Add',
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      expect(isStacked(tester), isTrue);
-      expect(isCut(tester, 'Birthdays'), isFalse);
-      expect(isCut(tester, 'Scanner'), isFalse);
+      final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final pill = pillRect(tester);
+      expect(pill.right, moreOrLessEquals(screen.width - 24, epsilon: 1));
+      expect(tester.getRect(find.byTooltip('Add')).right, lessThan(pill.left));
+      expect(find.text('Birthdays'), findsOneWidget);
+    });
+
+    testWidgets('opens no destination when the selected index is out of '
+        'range', (tester) async {
+      await pumpBar(tester, selected: -1);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Birthdays'), findsNothing);
+      expect(find.text('Scanner'), findsNothing);
+      expect(find.byIcon(Icons.cake_outlined), findsOneWidget);
+    });
+
+    testWidgets('moves its opening to the destination tapped', (tester) async {
+      await pumpSwitchingBar(tester);
+
+      await tester.tap(find.byIcon(Icons.qr_code_scanner_rounded));
+      await tester.pump();
+      final opening = itemRect(tester, 'Scanner').width;
+      await tester.pumpAndSettle();
+
+      expect(find.text('Scanner'), findsOneWidget);
+      expect(find.text('Birthdays'), findsNothing);
+      // La pastille s'élargit en douceur.
+      expect(opening, lessThan(itemRect(tester, 'Scanner').width));
+    });
+
+    testWidgets('opens at once when animations are off', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpSwitchingBar(tester);
+
+      await tester.tap(find.byIcon(Icons.qr_code_scanner_rounded));
+      await tester.pump();
+      final opened = itemRect(tester, 'Scanner').width;
+      await tester.pumpAndSettle();
+
+      expect(itemRect(tester, 'Scanner').width, opened);
+      expect(find.text('Scanner'), findsOneWidget);
     });
 
     testWidgets('reports the destination tapped', (tester) async {

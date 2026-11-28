@@ -25,12 +25,19 @@ a better pattern, score it with the rubric in SKILL.md and explain the choice.
 
 ## A. Structure
 
-**Navigation** — floating glass pill (identity S5) with ≤ 4 destinations, icon + label.
-- Labels: with 2–3 destinations show both labels (clearer, and TalkBack needs them); the
-  "selected-only label" style is acceptable only if every item keeps a semantic label + tooltip.
-- Refs: Spotify / Instagram bottom tabs; iOS 26 floating tab bar; M3 `NavigationBar`.
-- Flutter: custom pill today; `NavigationBar` + `NavigationDestinationLabelBehavior` if it's
-  ever rebuilt; `Semantics(selected: …)` on items.
+**Navigation** — floating glass pill (identity S5) with ≤ 4 destinations, « Éclosion »: the
+active tab blooms into a pill with its icon and name, the others are icons.
+- Labels (decided 2026-11-28, after a full-width pill cut « Anniversaires »): the active tab's
+  name shows only when, measured, it fits whole; else the active tab keeps its icon alone,
+  never a cut name. Every tab keeps a tooltip and a semantic label, so TalkBack reads all names;
+  the page title names where you are. Scored 65/75 against « galets » (icons only, 58: the
+  active tab's name lost) and « dock » (action inside the pill, 56: breaks « an action never
+  sits in the tab bar »).
+- Refs: M3 `NavigationBar` with `onlyShowSelected`; Google Photos and Gmail's selected-only
+  labels; iOS 26 floating tab bar.
+- Flutter: custom pill (`core/common/bottom_bar.dart`), `TextPainter` measure in a
+  `LayoutBuilder`, `AnimatedSize` for the bloom (skipped under reduce motion);
+  `Semantics(selected: …)` on items.
 - Keep it stable: a destination never moves or turns into an action. Spotify added a « Créer »
   button to its bottom bar in 2024, beside « Bibliothèque », and had to let users hide it in July
   2025; Netflix's 2025 TV redesign cut friction but moved familiar browsing and drew a backlash.
