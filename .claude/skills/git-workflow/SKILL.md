@@ -122,8 +122,8 @@ shipped with `!` but held (`firestore.rules.hold`, firebase skill).
      `git stash pop`, and go on with the next. The checks must pass on each exact staged index.
 
    Never commit red; never work around the gate — if it blocks wrongly, tell the user. Only the
-   maintainer can waive it, by asking explicitly: a `Gate-Override:` trailer, which they confirm
-   (`references/gate.md`). Commit the
+   maintainer can waive it, in their own message (« force le commit »), for one commit carrying a
+   `Gate-Override:` trailer (`references/gate.md`). Commit the
    index as it is, in a call of its own: stage in an earlier call, no paths after `git commit`, no
    `-C` or `cd` (run from the repo folder). What the gate requires for which path, and how it
    records the verdicts: `references/gate.md`.

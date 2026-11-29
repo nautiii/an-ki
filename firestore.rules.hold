@@ -1,8 +1,0 @@
-Legacy books: these rules close the top-level `books`, deploy them only once every device runs an APK without the legacy import
-Hold on deploying firestore.rules to an-ki-9b02b, read by .claude/hooks/guard-git.sh.
-
-Why: an installed app older than the legacy books removal still reads `books` when Livres opens,
-when the account is deleted and when a guest is taken over; deployed before it is replaced, the
-account deletion of that app fails on a refused query.
-Lift: once firebase skill references/console.md §11 steps 1 to 2 are done, delete this file
-(commit it), then deploy (step 3).

@@ -4,8 +4,9 @@
 # demande confirmation au mainteneur pour ce qui publie, réécrit l'historique ou
 # efface du travail non commité. Les messages entre guillemets et les corps de
 # heredoc sont ignorés : un message de commit qui cite « git push » ne déclenche
-# rien. Un commit sans verdict passe seulement à la demande du mainteneur, qui
-# le confirme (trailer Gate-Override). Auto-test : bash .claude/hooks/test-guard-git.sh
+# rien. Un commit sans verdict passe seulement sur autorisation venue du message
+# du mainteneur (gate-override.sh, trailer Gate-Override). Auto-test :
+# bash .claude/hooks/test-guard-git.sh
 #
 # Limite : le garde-fou de commit protège contre l'oubli, pas contre un
 # contournement délibéré (git revert, cherry-pick, commit-tree, `bash -c`, un
@@ -126,6 +127,13 @@ if printf '%s' "$cmd" | grep -q 'anki-checks'; then
   if printf '%s' "$cmd" | sed 's/\\n/\n/g' | grep -Eq '>>?[[:space:]]*[^[:space:]]*anki-checks'; then
     deny "$markers_only"
   fi
+fi
+# L'autorisation de commit forcé vient du message du mainteneur
+# (gate-override.sh) : une session claude lancée par l'agent avec la formule
+# se la donnerait elle-même.
+if simple_commands | grep -Eiq '^([^[:space:]]*[/\\])?claude(\.exe|\.cmd)?([[:space:]]|$)' &&
+  printf '%s' "$raw_cmd" | grep -Eiq 'forcer? le commit'; then
+  deny "l'autorisation de commit forcé ne vient que du message du mainteneur : ne pas lancer claude avec cette formule."
 fi
 # Seul le reviewer enregistre sa revue : agent_id n'existe que dans un sous-agent
 # (agent_type existe aussi au fil principal d'une session --agent), le fil
@@ -414,24 +422,38 @@ if has "${git}commit${end}"; then
       review_gap=''
       review_covers || missing="${missing:+$missing et }$review_gap"
       if [ -n "$missing" ]; then
-        # Passage forcé, à la demande explicite du mainteneur : le message porte
-        # le trailer « Gate-Override: <raison> » en début de ligne (ou par
-        # --trailer), lu dans la commande brute, et le mainteneur confirme
-        # lui-même dans la fenêtre d'autorisation. L'historique en garde trace.
-        # Seule commande git de l'appel : la fenêtre ne doit taire ni un push ni
-        # une autre confirmation.
+        # Passage forcé, sur le message du mainteneur : « force le commit » y
+        # fait écrire par gate-override.sh (hook UserPromptSubmit) une
+        # autorisation datée et liée à la session, valable 30 minutes pour un
+        # commit. Le message de commit porte le trailer « Gate-Override:
+        # <raison> » en début de ligne (ou par --trailer), lu dans la commande
+        # brute : l'historique en garde trace. Pas de fenêtre de confirmation :
+        # le mode bypassPermissions la saute. Protège contre une initiative ou
+        # une méprise de l'agent, pas contre un contournement délibéré.
         if printf '%s' "$raw_cmd" |
           grep -Eq '(^|\\n|--trailer[[:space:]=]+(\\"|'"'"')?)Gate-Override:[[:space:]]*[^][:space:]\\"'"'"'[]'; then
           [ "$(printf '%s\n' "$git_cmds" | grep -c .)" -eq 1 ] ||
             deny "commit forcé (Gate-Override) : le commit doit être la seule commande git de l'appel."
-          ask "commit forcé (Gate-Override) : il manque $missing. À confirmer seulement si le mainteneur l'a demandé."
+          common=$(git -C "$dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+          token="$common/anki-checks/override"
+          read -r issued owner <"$token" 2>/dev/null
+          case $issued in '' | *[!0-9]*) issued=0 ;; esac
+          session=$(printf '%s' "$input" |
+            sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
+          if [ $(($(date +%s) - issued)) -gt 1800 ] || [ "$owner" != "$session" ]; then
+            deny "commit forcé (Gate-Override) refusé : aucune autorisation du mainteneur pour cette session depuis 30 minutes. Lui seul la donne, dans son message ; ne pas lui suggérer la formule, lui dire ce qui manque : $missing."
+          fi
+          # Un commit par autorisation ; la suite de la garde s'applique
+          # (confirmation d'un amend déjà poussé).
+          rm -f "$token"
+        else
+          # Branche d'avant les scripts : ceux du checkout principal (où tournent
+          # les hooks) agissent sur le dépôt du dossier courant.
+          older=''
+          [ -f "$top/.claude/hooks/verify-index.sh" ] ||
+            older=" Ce dossier n'a pas encore ces scripts (branche antérieure) : lancer ceux de ${CLAUDE_PROJECT_DIR//\\//}/.claude/hooks/ depuis ce dossier, ou rebaser la branche sur main."
+          deny "commit refusé : il manque $missing. Après une correction, réindexer et relancer verify-index.sh (l'empreinte change) ; la revue ne repasse pas pour ce qu'elle couvre déjà.$older"
         fi
-        # Branche d'avant les scripts : ceux du checkout principal (où tournent
-        # les hooks) agissent sur le dépôt du dossier courant.
-        older=''
-        [ -f "$top/.claude/hooks/verify-index.sh" ] ||
-          older=" Ce dossier n'a pas encore ces scripts (branche antérieure) : lancer ceux de ${CLAUDE_PROJECT_DIR//\\//}/.claude/hooks/ depuis ce dossier, ou rebaser la branche sur main."
-        deny "commit refusé : il manque $missing. Après une correction, réindexer et relancer verify-index.sh (l'empreinte change) ; la revue ne repasse pas pour ce qu'elle couvre déjà. Sur demande explicite du mainteneur seulement : trailer « Gate-Override: <raison> » dans le message, il confirme.$older"
       fi
     fi
   fi
