@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/anilist_catalog.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
@@ -11,6 +13,7 @@ import 'package:an_ki/features/books/domain/volume_guess.dart';
 import 'package:an_ki/features/books/domain/volume_identification.dart';
 import 'package:an_ki/features/books/providers/volume_lookup.dart';
 import 'package:an_ki/features/books/widgets/pending_completer.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,6 +55,7 @@ void main() {
     bool checkReleases = false,
     List<Volume> volumes = const [],
     GoogleBooksCatalog? google,
+    ValueListenable<bool>? shown,
   }) async {
     repository = RecordingBookshelfRepository(
       series: [
@@ -66,13 +70,20 @@ void main() {
     );
     bnf = RecordingBnfCatalog();
     aniList = RecordingAniListCatalog();
+    final completer = PendingCompleter(
+      checkReleases: checkReleases,
+      child: const Text('Contenu'),
+    );
     await tester.pumpHarness(
       TickerMode(
         enabled: tickers,
-        child: PendingCompleter(
-          checkReleases: checkReleases,
-          child: const Text('Contenu'),
-        ),
+        child: shown == null
+            ? completer
+            : ValueListenableBuilder<bool>(
+                valueListenable: shown,
+                builder: (_, visible, _) =>
+                    visible ? completer : const SizedBox.shrink(),
+              ),
       ),
       overrides: [
         bookshelfRepositoryProvider.overrideWithValue(repository),
@@ -165,57 +176,98 @@ void main() {
     expect(repository.series.single.artwork?.forName, 'One Piece');
   });
 
-  testWidgets('the shelf looks up the volume covers on opening, once', (
+  testWidgets('an incomplete volume is asked again on opening, once', (
     tester,
   ) async {
-    final google = _CoverGoogle();
-    final lookup = RecordingVolumeLookup(failure: BookFailure.network);
+    final lookup = RecordingVolumeLookup(
+      found: (isbn) => IdentifiedVolume(
+        isbn: isbn,
+        metadata: const BookMetadata(
+          title: 'Droit devant !!',
+          authors: [],
+          imageUrl: 'https://catalogue.bnf.fr/couverture?idArk=ark:/12148/cb1',
+          publishedDate: '2013-05-02',
+        ),
+      ),
+    );
     await mount(
       tester,
       lookup,
       checkReleases: true,
-      google: google,
       volumes: [
         Volume(
           id: 'v1',
           isbn: '9782723492607',
+          seriesId: 's1',
+          number: 15,
           title: 'Droit devant !!',
           authors: const [],
+          publishedDate: '2013',
           lookup: LookupState.found,
           addedAt: DateTime(2026, 11, 8),
         ),
       ],
     );
-    expect(google.asked, ['9782723492607']);
-    // Google n'a pas d'image : la question est notée, sans image.
-    expect(repository.covers.single.$1, 'v1');
-    expect(repository.covers.single.$2, isNull);
+    expect(lookup.lookedUp, contains('9782723492607'));
+    // Le rattrapage vérifie la couverture sans la télécharger.
+    expect(lookup.downloads.last, isFalse);
+    final refreshed = repository.completedVolumes.single;
+    expect(refreshed.imageUrl, contains('couverture'));
+    expect(refreshed.publishedDate, '2013-05-02');
+    expect(refreshed.seriesId, 's1');
+    expect(refreshed.coverCheckedAt, isNotNull);
 
+    lookup.lookedUp.clear();
     await resume(tester);
 
-    expect(google.asked, ['9782723492607']);
+    expect(lookup.lookedUp, isNot(contains('9782723492607')));
   });
 
-  testWidgets('other pages do not look up the volume covers', (tester) async {
-    final google = _CoverGoogle();
-    final lookup = RecordingVolumeLookup(failure: BookFailure.network);
+  testWidgets('another page does not ask the incomplete volumes again', (
+    tester,
+  ) async {
+    final lookup = RecordingVolumeLookup(found: _found);
+
     await mount(
       tester,
       lookup,
-      google: google,
       volumes: [
         Volume(
           id: 'v1',
           isbn: '9782723492607',
+          seriesId: 's1',
+          number: 15,
           title: 'Droit devant !!',
           authors: const [],
+          publishedDate: '2013',
           lookup: LookupState.found,
           addedAt: DateTime(2026, 11, 8),
         ),
       ],
     );
 
-    expect(google.asked, isEmpty);
+    expect(lookup.lookedUp, [_isbn]);
+    expect(repository.completedVolumes, isEmpty);
+  });
+
+  testWidgets('leaving the shelf during a pass ends it quietly', (
+    tester,
+  ) async {
+    final lookup = _HeldLookup();
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await mount(tester, lookup, checkReleases: true, shown: shown);
+    expect(lookup.lookedUp, [_isbn]);
+
+    // La déconnexion démonte l'onglet : l'éditeur est libéré pendant que la
+    // recherche attend encore sa réponse.
+    shown.value = false;
+    await tester.pumpAndSettle();
+    lookup.answer.complete();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(repository.volumes.first.lookup, LookupState.pending);
   });
 
   testWidgets('the shelf checks the release dates on opening and resume', (
@@ -233,19 +285,17 @@ void main() {
   });
 }
 
-/// Google Books qui ne connaît aucune couverture ; retient les ISBN demandés.
-class _CoverGoogle extends Fake implements GoogleBooksCatalog {
-  final asked = <String>[];
+/// Recherche qui attend [answer] avant de répondre : une passe reste en
+/// cours tant que le test ne la libère pas.
+class _HeldLookup extends RecordingVolumeLookup {
+  _HeldLookup() : super(found: _found);
+
+  final answer = Completer<void>();
 
   @override
-  Future<BookMetadata?> fetchByIsbn(String isbn) async {
-    asked.add(isbn);
-    return null;
+  Future<IdentifiedVolume?> lookUp(String isbn, {bool download = true}) async {
+    lookedUp.add(isbn);
+    await answer.future;
+    return found?.call(isbn);
   }
-
-  @override
-  Future<List<BookMetadata>> searchVolume(
-    String seriesName,
-    int number,
-  ) async => const [];
 }

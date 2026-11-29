@@ -18,6 +18,7 @@ import 'package:an_ki/features/books/domain/volume_backfill.dart';
 import 'package:an_ki/features/books/domain/volume_identification.dart';
 import 'package:an_ki/features/books/domain/volume_number.dart';
 import 'package:an_ki/features/books/domain/volume_placement.dart';
+import 'package:an_ki/features/books/domain/volume_refresh.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
 import 'package:an_ki/features/books/providers/volume_lookup.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,6 +47,16 @@ class ShelfEditor extends AsyncNotifier<void> {
   /// des tomes ne les montre pas encore (l'écriture vient de partir).
   final _queued = <String, Volume>{};
 
+  /// Vrai pendant une passe de [refreshIncomplete].
+  bool _refreshing = false;
+
+  /// Tomes déjà redemandés par cet éditeur, avec leur `coverCheckedAt`
+  /// d'alors : tant qu'elle n'a pas bougé (réponse incomplète, écriture
+  /// refusée), leur recherche n'est plus relancée de la vie de l'éditeur,
+  /// échéances comprises : le prochain lancement de l'app les reprend. Une
+  /// fois la vérification écrite, leurs échéances suivantes comptent.
+  final _refreshed = <String, DateTime?>{};
+
   /// Tomes laissés en attente faute de Google : cherchés après les autres,
   /// pour qu'ils ne bloquent pas la file à chaque ouverture.
   final _waitingGoogle = <String>{};
@@ -57,6 +68,7 @@ class ShelfEditor extends AsyncNotifier<void> {
     _createdSeries.clear();
     _queued.clear();
     _waitingGoogle.clear();
+    _refreshed.clear();
     // L'éditeur range d'après l'étagère : ses flux restent en vie avec lui,
     // même sans écran qui les regarde (sinon chaque scan créerait sa série).
     ref
@@ -158,6 +170,106 @@ class ShelfEditor extends AsyncNotifier<void> {
       _completing = false;
     }
     if (started) await _settle(writes);
+  }
+
+  /// Rattrapage, à l'ouverture de l'étagère : redemande aux catalogues, en
+  /// silence, les tomes scannés encore incomplets ([volumesToRefresh] :
+  /// introuvables, sans couverture, sans date au jour, à classer), un à la
+  /// fois, [refreshesPerPass] au plus ; la couverture de la BnF est
+  /// seulement vérifiée, pas téléchargée. Ne remplit que ce qui manque : une
+  /// couverture, une date plus précise ; un tome à classer ou introuvable
+  /// que les catalogues identifient désormais est rangé comme un scan. La
+  /// vérification (`coverCheckedAt`) n'avance que si chaque catalogue a
+  /// répondu : sinon la date reste, et la prochaine ouverture de l'app le
+  /// redemande. La première erreur d'un catalogue arrête la passe, sans
+  /// rien marquer ; les échecs d'écriture sont tus. Une seule passe à la
+  /// fois ; libéré (déconnexion), l'éditeur ne lance rien.
+  Future<void> refreshIncomplete() async {
+    if (!ref.mounted) return;
+    final uid = ref.read(currentUidProvider);
+    if (uid == null || _refreshing) return;
+    _refreshing = true;
+    try {
+      await _refreshPass(uid);
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  Future<void> _refreshPass(String uid) async {
+    final List<Volume> volumes;
+    try {
+      volumes = await ref.read(bookVolumesProvider.future);
+    } on Object {
+      return;
+    }
+    if (_stale(uid)) return;
+    final due = volumesToRefresh(
+      volumes.where(
+        (volume) =>
+            !_refreshed.containsKey(volume.id) ||
+            _refreshed[volume.id] != volume.coverCheckedAt,
+      ),
+      ref.read(clockProvider)(),
+    );
+    for (final volume in due) {
+      final IdentifiedVolume? found;
+      try {
+        found = await ref
+            .read(volumeLookupProvider)
+            .lookUp(volume.isbn!, download: false);
+      } on BookFailure {
+        return;
+      }
+      if (_stale(uid)) return;
+      // Relu après l'attente : retiré, rangé ou complété entre-temps, il
+      // n'est pas réécrit d'après ce qu'il était.
+      final current = _volumes().where((v) => v.id == volume.id).firstOrNull;
+      if (current == null || current != volume) continue;
+      _refreshed[current.id] = current.coverCheckedAt;
+      final now = ref.read(clockProvider)();
+      // Inconnu des deux catalogues (null), c'est aussi une réponse complète.
+      final checkedAt = found == null || found.settled
+          ? now
+          : current.coverCheckedAt;
+      final unplaced =
+          current.lookup == LookupState.notFound ||
+          current.seriesId == null ||
+          current.number == null;
+      if (found != null && unplaced) {
+        final completion = _completedWith(uid, current, found);
+        final completed = refreshedVolume(
+          current,
+          completion.volume,
+          checkedAt: checkedAt,
+        );
+        unawaited(
+          _quietly(
+            () => _save(uid, (
+              volume: completed,
+              newSeries: completion.newSeries,
+            )),
+          ),
+        );
+        continue;
+      }
+      final refreshed = found == null
+          ? _withLookup(current, current.lookup, checkedAt: now)
+          : refreshedVolume(
+              current,
+              _withFound(current, found),
+              checkedAt: checkedAt,
+            );
+      // Rien de neuf : aucune écriture.
+      if (refreshed == current) continue;
+      unawaited(
+        _quietly(
+          () => ref
+              .read(bookshelfRepositoryProvider)
+              .completeVolume(uid, refreshed),
+        ),
+      );
+    }
   }
 
   /// Vrai quand ce qui a été lu pour [uid] ne vaut plus : éditeur libéré,
@@ -667,7 +779,11 @@ class ShelfEditor extends AsyncNotifier<void> {
       return (
         ok: true,
         completion: (
-          volume: _withLookup(current, LookupState.notFound),
+          volume: _withLookup(
+            current,
+            LookupState.notFound,
+            checkedAt: ref.read(clockProvider)(),
+          ),
           newSeries: null,
         ),
       );
@@ -811,6 +927,9 @@ class ShelfEditor extends AsyncNotifier<void> {
         publishedDate: metadata.publishedDate,
         lookup: LookupState.found,
         addedAt: volume.addedAt,
+        // Catalogues interrogés jusqu'au bout : le rattrapage attend ses
+        // échéances ; sinon il redemande dès la prochaine passe.
+        coverCheckedAt: found.settled ? ref.read(clockProvider)() : null,
       ),
       newSeries: newSeries,
     );
@@ -885,6 +1004,34 @@ class ShelfEditor extends AsyncNotifier<void> {
   }
 }
 
+/// [volume] tel que [found] le décrit : sa couverture et sa date de
+/// parution, le reste inchangé ([refreshedVolume] garde ce qui était déjà
+/// là).
+Volume _withFound(Volume volume, IdentifiedVolume found) => Volume(
+  id: volume.id,
+  seriesId: volume.seriesId,
+  number: volume.number,
+  isbn: volume.isbn,
+  title: volume.title,
+  authors: volume.authors,
+  imageUrl: found.metadata.imageUrl,
+  publisher: volume.publisher,
+  publishedDate: found.metadata.publishedDate,
+  lookup: volume.lookup,
+  addedAt: volume.addedAt,
+  coverCheckedAt: volume.coverCheckedAt,
+);
+
+/// [write], ses échecs ignorés : un rattrapage que personne n'a demandé ne
+/// dérange pas.
+Future<void> _quietly(Future<Object?> Function() write) async {
+  try {
+    await write();
+  } on Object {
+    // Rien à dire.
+  }
+}
+
 /// Un tome à écrire, et la série neuve qu'il ouvre.
 typedef _Completion = ({Volume volume, Series? newSeries});
 
@@ -896,19 +1043,21 @@ class _Budget {
   int left;
 }
 
-Volume _withLookup(Volume volume, LookupState lookup) => Volume(
-  id: volume.id,
-  seriesId: volume.seriesId,
-  number: volume.number,
-  isbn: volume.isbn,
-  title: volume.title,
-  authors: volume.authors,
-  imageUrl: volume.imageUrl,
-  publisher: volume.publisher,
-  publishedDate: volume.publishedDate,
-  lookup: lookup,
-  addedAt: volume.addedAt,
-);
+Volume _withLookup(Volume volume, LookupState lookup, {DateTime? checkedAt}) =>
+    Volume(
+      id: volume.id,
+      seriesId: volume.seriesId,
+      number: volume.number,
+      isbn: volume.isbn,
+      title: volume.title,
+      authors: volume.authors,
+      imageUrl: volume.imageUrl,
+      publisher: volume.publisher,
+      publishedDate: volume.publishedDate,
+      lookup: lookup,
+      addedAt: volume.addedAt,
+      coverCheckedAt: checkedAt ?? volume.coverCheckedAt,
+    );
 
 final shelfEditorProvider =
     AsyncNotifierProvider.autoDispose<ShelfEditor, void>(ShelfEditor.new);

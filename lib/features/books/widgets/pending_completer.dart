@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:an_ki/features/books/providers/release_check.dart';
 import 'package:an_ki/features/books/providers/series_artwork.dart';
 import 'package:an_ki/features/books/providers/shelf_editor.dart';
-import 'package:an_ki/features/books/providers/volume_cover.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,8 +16,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// Avec [checkReleases] (l'étagère), il vérifie aussi, au même moment, le
 /// prochain tome des séries dues (`ReleaseCheck.checkStale`) et cherche
-/// l'image des séries qui n'en ont pas (`SeriesArtworkLookup`) et la couverture
-/// des tomes que la BnF a complétés sans image (`VolumeCoverLookup`).
+/// l'image des séries qui n'en ont pas (`SeriesArtworkLookup`) ; la
+/// complétion et cette vérification finies, il rattrape les tomes restés
+/// incomplets (`ShelfEditor.refreshIncomplete`).
 class PendingCompleter extends ConsumerStatefulWidget {
   const PendingCompleter({
     super.key,
@@ -46,8 +46,7 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
     if (widget.checkReleases) {
       ref
         ..listenManual(releaseCheckProvider, (_, _) {})
-        ..listenManual(seriesArtworkLookupProvider, (_, _) {})
-        ..listenManual(volumeCoverLookupProvider, (_, _) {});
+        ..listenManual(seriesArtworkLookupProvider, (_, _) {});
     }
     _lifecycle = AppLifecycleListener(
       onResume: () {
@@ -61,16 +60,25 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
   }
 
   void _complete() {
-    unawaited(ref.read(shelfEditorProvider.notifier).completePending());
-    if (widget.checkReleases) {
-      unawaited(ref.read(releaseCheckProvider.notifier).checkStale());
-      unawaited(
-        ref.read(seriesArtworkLookupProvider.notifier).illustrateMissing(),
-      );
-      unawaited(
-        ref.read(volumeCoverLookupProvider.notifier).illustrateMissing(),
-      );
+    final editor = ref.read(shelfEditorProvider.notifier);
+    if (!widget.checkReleases) {
+      unawaited(editor.completePending());
+      return;
     }
+    // Le rattrapage suit la complétion et la vérification des sorties : il
+    // ne double pas leurs recherches, et la BnF ne reçoit pas tout à la fois.
+    // Une reprise pendant leur passe ne l'attend pas (elles rendent la main
+    // aussitôt) : un chevauchement rare, borné à une recherche à la fois
+    // chacune.
+    unawaited(
+      (
+        editor.completePending(),
+        ref.read(releaseCheckProvider.notifier).checkStale(),
+      ).wait.then((_) => editor.refreshIncomplete()),
+    );
+    unawaited(
+      ref.read(seriesArtworkLookupProvider.notifier).illustrateMissing(),
+    );
   }
 
   @override

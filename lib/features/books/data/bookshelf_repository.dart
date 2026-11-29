@@ -115,21 +115,6 @@ class BookshelfRepository {
   Future<void> completeVolume(String uid, Volume volume) =>
       _guard(() => _volumes(uid).doc(volume.id).update(_volumeToMap(volume)));
 
-  /// La couverture de [volumeId] cherchée sur Google Books : [imageUrl] quand
-  /// elle existe, et dans tous les cas [checkedAt], pour ne plus la redemander.
-  /// Une mise à jour : un tome retiré entre-temps n'est pas recréé.
-  Future<void> setVolumeCover(
-    String uid,
-    String volumeId, {
-    String? imageUrl,
-    required DateTime checkedAt,
-  }) => _guard(
-    () => _volumes(uid).doc(volumeId).update({
-      'imageUrl': ?imageUrl,
-      'coverCheckedAt': Timestamp.fromDate(checkedAt),
-    }),
-  );
-
   /// Range le tome [volumeId] dans [seriesId] au numéro [number] ; null efface
   /// le champ (sans série : « à classer »). [replacing] : les tomes qu'il
   /// remplace (même série, même numéro, non scannés) ; [emptiedSeries] : la

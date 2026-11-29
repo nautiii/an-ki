@@ -220,8 +220,24 @@ BookMetadata? _metadataFromRecord(XmlElement record, String? isbn) {
     numberedInCollection: numberedInCollection,
     // L'ISBN demandé, sinon le premier de la notice (010 `$a` d'abord).
     isbn: isbn ?? noticeIsbns.firstOrNull,
+    catalogCoverUrl: _coverUrlOf(record.getAttribute('id')),
   );
 }
+
+/// L'adresse où la BnF sert la couverture de la notice [ark]
+/// (`ark:/12148/cb48835669d`, attribut `id` de la notice) ; null pour un
+/// autre identifiant. Celle de son propre catalogue : non documentée, une
+/// image JPEG de 600 à 1000 px, ou une erreur 500 sans couverture.
+String? _coverUrlOf(String? ark) {
+  if (ark == null || !_ark.hasMatch(ark)) return null;
+  return Uri.https('catalogue.bnf.fr', '/couverture', {
+    'appName': 'NE',
+    'idArk': ark,
+    'couverture': '1',
+  }).toString();
+}
+
+final _ark = RegExp(r'^ark:/12148/[a-z0-9]+$');
 
 /// Série d'une notice, avec son numéro quand il est entier.
 class _Series {

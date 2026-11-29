@@ -504,7 +504,8 @@ class _GatedLookup extends Fake implements VolumeLookup {
   final Future<IdentifiedVolume?> _answer;
 
   @override
-  Future<IdentifiedVolume?> lookUp(String isbn) => _answer;
+  Future<IdentifiedVolume?> lookUp(String isbn, {bool download = true}) =>
+      _answer;
 }
 
 /// Une étagère dont les flux ne répondent qu'une fois [ready] passé.

@@ -836,35 +836,26 @@ void main() {
     });
   });
 
-  group('volume cover', () {
-    test('sets the image and the check date, and reads them back', () async {
-      await repository.saveScannedVolume('u1', _volume('v1'));
-
-      await repository.setVolumeCover(
+  group('catalogues checked', () {
+    test('a saved check date is read back', () async {
+      await repository.saveScannedVolume(
         'u1',
-        'v1',
-        imageUrl: 'https://a/1.jpg',
-        checkedAt: _added,
+        Volume(
+          id: 'v1',
+          isbn: '9782723492607',
+          title: 'One Piece',
+          authors: const [],
+          imageUrl: 'https://a/1.jpg',
+          lookup: LookupState.found,
+          addedAt: _added,
+          coverCheckedAt: _added,
+        ),
       );
 
       final data = (await volumesOf('u1').doc('v1').get()).data()!;
-      expect(data['imageUrl'], 'https://a/1.jpg');
       expect(data['coverCheckedAt'], Timestamp.fromDate(_added));
       final volume = (await repository.watchVolumes('u1').first).single;
-      expect(volume.imageUrl, 'https://a/1.jpg');
       expect(volume.coverCheckedAt, _added);
-    });
-
-    test('without an image, only the check date is written', () async {
-      await volumesOf('u1')
-          .doc('v1')
-          .set({'title': 'One Piece', 'imageUrl': 'https://old/1.jpg'});
-
-      await repository.setVolumeCover('u1', 'v1', checkedAt: _added);
-
-      final data = (await volumesOf('u1').doc('v1').get()).data()!;
-      expect(data['imageUrl'], 'https://old/1.jpg');
-      expect(data['coverCheckedAt'], Timestamp.fromDate(_added));
     });
 
     test('an old-shape volume reads as never checked', () async {
@@ -883,14 +874,6 @@ void main() {
         (await volumesOf('u1').doc('v1').get()).data(),
         isNot(contains('coverCheckedAt')),
       );
-    });
-
-    test('a removed volume is not recreated', () async {
-      await expectLater(
-        repository.setVolumeCover('u1', 'missing', checkedAt: _added),
-        throwsA(isA<ShelfFailure>()),
-      );
-      expect((await volumesOf('u1').doc('missing').get()).exists, isFalse);
     });
   });
 

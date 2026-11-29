@@ -128,6 +128,7 @@ void main() {
           seriesNumber: 15,
           numberedInCollection: true,
           isbn: _isbn,
+          catalogCoverUrl: 'https://catalogue.bnf.fr/couverture?appName=NE&idArk=ark%3A%2F12148%2Fcb43487883n&couverture=1',
         ),
       );
     });
@@ -148,6 +149,7 @@ void main() {
             seriesNumber: 2,
             numberedInCollection: true,
             isbn: '9782205076745',
+            catalogCoverUrl: 'https://catalogue.bnf.fr/couverture?appName=NE&idArk=ark%3A%2F12148%2Fcb455905217&couverture=1',
           ),
         );
       },
@@ -169,6 +171,7 @@ void main() {
           seriesTitle: 'Gachiakuta',
           seriesNumber: 16,
           isbn: '9791043306358',
+          catalogCoverUrl: 'https://catalogue.bnf.fr/couverture?appName=NE&idArk=ark%3A%2F12148%2Fcb48801897m&couverture=1',
         ),
       );
     });
@@ -187,6 +190,7 @@ void main() {
           seriesTitle: 'MAD',
           seriesNumber: 4,
           isbn: '9782820355171',
+          catalogCoverUrl: 'https://catalogue.bnf.fr/couverture?appName=NE&idArk=ark%3A%2F12148%2Fcb488621975&couverture=1',
         ),
       );
     });
@@ -206,6 +210,7 @@ void main() {
           seriesTitle: 'Chiruran',
           seriesNumber: 27,
           isbn: '9782382815908',
+          catalogCoverUrl: 'https://catalogue.bnf.fr/couverture?appName=NE&idArk=ark%3A%2F12148%2Fcb48820487c&couverture=1',
         ),
       );
     });
@@ -228,6 +233,15 @@ void main() {
 
       expect(metadata!.title, 'Naruto');
       expect(metadata.subtitle, 'Le rêve');
+    });
+
+    test('no ARK as the record id: no cover to check', () async {
+      final metadata = await catalogAnswering(
+        sruWith(field('200', {'a': 'Naruto'}))
+            .replaceFirst('format="UNIMARC"', 'format="UNIMARC" id="x:1"'),
+      ).fetchByIsbn(_isbn);
+
+      expect(metadata!.catalogCoverUrl, isNull);
     });
 
     test('a title is required', () async {

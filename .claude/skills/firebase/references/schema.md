@@ -299,7 +299,7 @@ série », « J'ai aussi les tomes … ») has a client id (`newVolumeId`), even
 | `imageUrl`, `publisher`, `publishedDate` | string, optional | from the catalogues (`publishedDate` as the source gives it: `2013`, `2013-06-28`) |
 | `lookup` | string `found` · `notFound` | metadata search; **`pending` is never written** (a merge must not downgrade a found volume): absent → `found` with a title, else `pending`. A volume added without scanning is written without it (pending), then searched by its series and number; the volumes added by hand before 2026-11-15 carry `found` and are never searched |
 | `addedAt` | timestamp | the app's clock at the scan; absent → the oldest |
-| `coverCheckedAt` | timestamp, optional | Google Books was asked for the cover by ISBN (`VolumeCoverLookup`, `setVolumeCover`: `update` of this field and, when found, `imageUrl`); absent → never asked, so a found volume with an ISBN and no `imageUrl` is looked up on the next shelf opening (BnF records carry no image) |
+| `coverCheckedAt` | timestamp, optional | the last time every catalogue answered for this volume (BnF record and its cover, Google Books by ISBN): set by a scan or a catch-up pass (`ShelfEditor`, `volumesToRefresh`) where none failed, kept as it was otherwise; absent → asked again at the next pass. An incomplete volume (`notFound`, no `imageUrl`, a `publishedDate` without its day, unsorted) is asked again 2, 7 and 30 days after `addedAt`, and once more from 2026-12-01 if it has no cover and was checked before that day (Google only, before D18). `imageUrl` may be the BnF cover address (`catalogue.bnf.fr/couverture?…idArk=…`) |
 | `transferTo` | string, optional | guest move (§10) |
 
 - No summary or description (size, Google APIs terms §5(e)(1)).

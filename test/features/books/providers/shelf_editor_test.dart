@@ -60,6 +60,9 @@ void main() {
   /// Recherche à la place de [lookup] quand un test la donne.
   _GatedLookup? gated;
 
+  /// L'heure de l'horloge : [_now], sauf quand un test la fait avancer.
+  late DateTime now;
+
   ProviderContainer makeContainer({String? uid = 'u1'}) {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
@@ -67,7 +70,7 @@ void main() {
         bookshelfRepositoryProvider.overrideWithValue(shelf),
         volumeLookupProvider.overrideWithValue(gated ?? lookup),
         currentUidProvider.overrideWithValue(uid),
-        clockProvider.overrideWithValue(() => _now),
+        clockProvider.overrideWithValue(() => now),
       ],
     );
     // L'écran tient l'éditeur en vie ; l'éditeur, lui, tient les flux de
@@ -88,6 +91,7 @@ void main() {
     shelf = RecordingBookshelfRepository();
     lookup = RecordingVolumeLookup(found: _onePiece);
     gated = null;
+    now = _now;
   });
 
   group('addScanned', () {
@@ -141,6 +145,8 @@ void main() {
             publisher: 'Glénat',
             lookup: LookupState.found,
             addedAt: _now,
+            // Chaque catalogue a répondu : le rattrapage attend ses échéances.
+            coverCheckedAt: _now,
           ),
         );
         expect(
@@ -311,6 +317,354 @@ void main() {
       await editorOf(container).addScanned(_isbn);
 
       expect(shelf.savedVolumes, isEmpty);
+      expect(lookup.lookedUp, isEmpty);
+    });
+  });
+
+  group('refreshIncomplete', () {
+    const onePiece = Series(
+      id: 's1',
+      name: 'One Piece',
+      keys: ['one piece'],
+      complete: false,
+    );
+    final added = _now.subtract(const Duration(days: 40));
+
+    Volume scanned({
+      String id = _isbn,
+      String? seriesId = 's1',
+      int? number = 108,
+      String? imageUrl,
+      String? publishedDate = '2026',
+      LookupState lookupState = LookupState.found,
+      DateTime? addedAt,
+      DateTime? checkedAt,
+    }) => Volume(
+      id: id,
+      isbn: id,
+      seriesId: seriesId,
+      number: number,
+      title: lookupState == LookupState.found ? 'One Piece' : '',
+      authors: const [],
+      imageUrl: imageUrl,
+      publishedDate: publishedDate,
+      lookup: lookupState,
+      addedAt: addedAt ?? added,
+      coverCheckedAt: checkedAt,
+    );
+
+    /// Ce que la recherche dit quand un catalogue n'a pas répondu.
+    IdentifiedVolume partly(String isbn) => IdentifiedVolume(
+      isbn: isbn,
+      metadata: const BookMetadata(
+        title: 'One Piece',
+        authors: [],
+        imageUrl: 'https://img/google.jpg',
+      ),
+      settled: false,
+    );
+
+    IdentifiedVolume withCover(String isbn) => IdentifiedVolume(
+      isbn: isbn,
+      metadata: const BookMetadata(
+        title: 'One Piece',
+        authors: ['Eiichirō Oda'],
+        imageUrl: 'https://catalogue.bnf.fr/couverture?idArk=x',
+        publishedDate: '2026-05-20',
+      ),
+      guess: const VolumeGuess(
+        seriesName: 'One Piece',
+        number: 108,
+        confidence: GuessConfidence.high,
+      ),
+    );
+
+    test(
+      'fills the cover and the day, keeps the place and the title',
+      () async {
+        shelf = RecordingBookshelfRepository(
+          series: const [onePiece],
+          volumes: [scanned(number: 7)],
+        );
+        lookup = RecordingVolumeLookup(found: withCover);
+        final container = makeContainer();
+        await settle(container);
+
+        await editorOf(container).refreshIncomplete();
+        await pumpEventQueue();
+
+        expect(lookup.downloads, [false]);
+        final refreshed = shelf.completedVolumes.single;
+        expect(
+          refreshed.imageUrl,
+          'https://catalogue.bnf.fr/couverture?idArk=x',
+        );
+        expect(refreshed.publishedDate, '2026-05-20');
+        expect(refreshed.seriesId, 's1');
+        expect(refreshed.number, 7);
+        expect(refreshed.title, 'One Piece');
+        expect(refreshed.coverCheckedAt, _now);
+      },
+    );
+
+    test('a volume to sort now identified is placed like a scan', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [scanned(seriesId: null, number: null)],
+      );
+      lookup = RecordingVolumeLookup(found: withCover);
+      final container = makeContainer();
+      await settle(container);
+
+      await editorOf(container).refreshIncomplete();
+      await pumpEventQueue();
+
+      final placed = shelf.volumes.single;
+      expect(placed.seriesId, 's1');
+      expect(placed.number, 108);
+      expect(placed.coverCheckedAt, _now);
+    });
+
+    test('still unknown: only the check date moves', () async {
+      shelf = RecordingBookshelfRepository(
+        volumes: [
+          scanned(
+            seriesId: null,
+            number: null,
+            publishedDate: null,
+            lookupState: LookupState.notFound,
+          ),
+        ],
+      );
+      lookup = RecordingVolumeLookup();
+      final container = makeContainer();
+      await settle(container);
+
+      await editorOf(container).refreshIncomplete();
+      await pumpEventQueue();
+
+      final checked = shelf.completedVolumes.single;
+      expect(checked.lookup, LookupState.notFound);
+      expect(checked.coverCheckedAt, _now);
+    });
+
+    test('a complete or recently checked volume is not asked', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [
+          scanned(imageUrl: 'https://img/a.jpg', publishedDate: '2026-05-20'),
+          // Sans date au jour, mais vérifié après sa dernière échéance.
+          scanned(
+            id: _other,
+            imageUrl: 'https://img/b.jpg',
+            checkedAt: _now.subtract(const Duration(days: 1)),
+          ),
+        ],
+      );
+      final container = makeContainer();
+      await settle(container);
+
+      await editorOf(container).refreshIncomplete();
+
+      expect(lookup.lookedUp, isEmpty);
+    });
+
+    test('a catalogue failure stops the pass, nothing written', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [
+          scanned(),
+          scanned(id: _other),
+        ],
+      );
+      lookup = RecordingVolumeLookup(failure: BookFailure.network);
+      final container = makeContainer();
+      await settle(container);
+
+      await editorOf(container).refreshIncomplete();
+      await pumpEventQueue();
+
+      expect(lookup.lookedUp, hasLength(1));
+      expect(shelf.completedVolumes, isEmpty);
+    });
+
+    test('a checked volume waits for its next due age', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [scanned(addedAt: _now.subtract(const Duration(days: 2)))],
+      );
+      lookup = RecordingVolumeLookup();
+      final container = makeContainer();
+      await settle(container);
+      final editor = editorOf(container);
+
+      await editor.refreshIncomplete();
+      await pumpEventQueue();
+      await editor.refreshIncomplete();
+      expect(lookup.lookedUp, [_isbn]);
+
+      // L'app reste ouverte jusqu'à l'échéance des 7 jours.
+      now = _now.add(const Duration(days: 5));
+      await editor.refreshIncomplete();
+
+      expect(lookup.lookedUp, [_isbn, _isbn]);
+    });
+
+    test('a refused write is not asked again by the same editor', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [scanned()],
+        failure: Exception('permission-denied'),
+      );
+      lookup = RecordingVolumeLookup();
+      final container = makeContainer();
+      await settle(container);
+      final editor = editorOf(container);
+
+      await editor.refreshIncomplete();
+      await pumpEventQueue();
+      await editor.refreshIncomplete();
+
+      expect(lookup.lookedUp, [_isbn]);
+    });
+
+    test('a network failure marks nothing: the next pass asks again', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [scanned()],
+      );
+      var online = false;
+      final answers = _GatedLookup(() async {
+        if (!online) throw BookFailure.network;
+        return null;
+      });
+      gated = answers;
+      final container = makeContainer();
+      await settle(container);
+      final editor = editorOf(container);
+
+      await editor.refreshIncomplete();
+      online = true;
+      await editor.refreshIncomplete();
+      await pumpEventQueue();
+
+      expect(answers.calls, 2);
+      expect(shelf.completedVolumes.single.coverCheckedAt, _now);
+    });
+
+    test(
+      'an incomplete answer keeps the check date until a relaunch',
+      () async {
+        shelf = RecordingBookshelfRepository(
+          series: const [onePiece],
+          volumes: [scanned()],
+        );
+        lookup = RecordingVolumeLookup(found: partly);
+        final container = makeContainer();
+        await settle(container);
+        final editor = editorOf(container);
+
+        await editor.refreshIncomplete();
+        await pumpEventQueue();
+        await editor.refreshIncomplete();
+
+        // Google seul : sa couverture est prise, la vérification n'avance pas.
+        final refreshed = shelf.completedVolumes.single;
+        expect(refreshed.imageUrl, 'https://img/google.jpg');
+        expect(refreshed.coverCheckedAt, isNull);
+        expect(lookup.lookedUp, [_isbn]);
+
+        // L'app relancée : un nouvel éditeur le redemande.
+        final relaunched = makeContainer();
+        await settle(relaunched);
+        await editorOf(relaunched).refreshIncomplete();
+
+        expect(lookup.lookedUp, [_isbn, _isbn]);
+      },
+    );
+
+    test('an answer that brings nothing new writes nothing', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [
+          scanned(
+            imageUrl: 'https://img/google.jpg',
+            checkedAt: _now.subtract(const Duration(days: 20)),
+          ),
+        ],
+      );
+      lookup = RecordingVolumeLookup(found: partly);
+      final container = makeContainer();
+      await settle(container);
+
+      await editorOf(container).refreshIncomplete();
+      await pumpEventQueue();
+
+      expect(lookup.lookedUp, [_isbn]);
+      expect(shelf.completedVolumes, isEmpty);
+    });
+
+    test('another account during the pass: nothing written', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [scanned(seriesId: null, number: null)],
+      );
+      final answer = Completer<IdentifiedVolume?>();
+      final uid = NotifierProvider<_Uid, String?>(_Uid.new);
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          bookshelfRepositoryProvider.overrideWithValue(shelf),
+          volumeLookupProvider.overrideWithValue(
+            _GatedLookup(() => answer.future),
+          ),
+          currentUidProvider.overrideWith((ref) => ref.watch(uid)),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      container.listen(shelfEditorProvider, (_, _) {});
+      await settle(container);
+
+      final pass = editorOf(container).refreshIncomplete();
+      await pumpEventQueue();
+      container.read(uid.notifier).change('u2');
+      answer.complete(withCover(_isbn));
+      await pass;
+      await pumpEventQueue();
+
+      expect(shelf.completedVolumes, isEmpty);
+      expect(shelf.savedVolumes, isEmpty);
+      expect(shelf.createdSeries, isEmpty);
+    });
+
+    test('a volume changed during the lookup is not rewritten', () async {
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [scanned()],
+      );
+      final answer = Completer<IdentifiedVolume?>();
+      gated = _GatedLookup(() => answer.future);
+      final container = makeContainer();
+      await settle(container);
+
+      final pass = editorOf(container).refreshIncomplete();
+      await pumpEventQueue();
+      await shelf.deleteVolumes('u1', [_isbn]);
+      await pumpEventQueue();
+      answer.complete(withCover(_isbn));
+      await pass;
+      await pumpEventQueue();
+
+      expect(shelf.completedVolumes, isEmpty);
+      expect(shelf.volumes, isEmpty);
+    });
+
+    test('signed out, nothing is asked', () async {
+      shelf = RecordingBookshelfRepository(volumes: [scanned()]);
+      final container = makeContainer(uid: null);
+
+      await editorOf(container).refreshIncomplete();
+
       expect(lookup.lookedUp, isEmpty);
     });
   });
@@ -1898,7 +2252,7 @@ class _GatedLookup extends Fake implements VolumeLookup {
   var calls = 0;
 
   @override
-  Future<IdentifiedVolume?> lookUp(String isbn) {
+  Future<IdentifiedVolume?> lookUp(String isbn, {bool download = true}) {
     calls++;
     return _answer();
   }

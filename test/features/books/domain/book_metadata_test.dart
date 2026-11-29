@@ -11,6 +11,7 @@ BookMetadata metadata({
   String? seriesTitle,
   int? seriesNumber,
   String? isbn,
+  String? catalogCoverUrl,
 }) => BookMetadata(
   title: title,
   subtitle: subtitle,
@@ -21,6 +22,7 @@ BookMetadata metadata({
   seriesTitle: seriesTitle,
   seriesNumber: seriesNumber,
   isbn: isbn,
+  catalogCoverUrl: catalogCoverUrl,
 );
 
 void main() {
@@ -93,6 +95,15 @@ void main() {
         mergeMetadata(metadata(), metadata(isbn: '9782344059562'))!.isbn,
         '9782344059562',
       );
+    });
+
+    test('the BnF cover to check comes from the BnF record', () {
+      final merged = mergeMetadata(
+        metadata(catalogCoverUrl: 'https://bnf/c'),
+        metadata(),
+      )!;
+
+      expect(merged.catalogCoverUrl, 'https://bnf/c');
     });
 
     test('the cover comes from Google', () {

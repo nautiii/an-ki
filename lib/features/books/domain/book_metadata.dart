@@ -32,6 +32,10 @@ class const BookMetadata({
   /// ISBN-13 normalisé que la source donne pour ce livre : ce qu'on garde
   /// d'un tome trouvé par son titre (`searchVolume`), pas par son ISBN.
   final String? isbn,
+
+  /// Adresse où la BnF sert peut-être la couverture de ce livre, à vérifier :
+  /// sans couverture, elle y répond une erreur.
+  final String? catalogCoverUrl,
 }) {
   @override
   bool operator ==(Object other) =>
@@ -45,7 +49,8 @@ class const BookMetadata({
       other.seriesTitle == seriesTitle &&
       other.seriesNumber == seriesNumber &&
       other.numberedInCollection == numberedInCollection &&
-      other.isbn == isbn;
+      other.isbn == isbn &&
+      other.catalogCoverUrl == catalogCoverUrl;
 
   @override
   int get hashCode => Object.hash(
@@ -59,6 +64,7 @@ class const BookMetadata({
     seriesNumber,
     numberedInCollection,
     isbn,
+    catalogCoverUrl,
   );
 }
 
@@ -72,7 +78,8 @@ class const BookMetadata({
 ///   que la BnF n'a pas de série, ce que Google dit du titre (« Les Aventures
 ///   de Tintin » + « Tome 11 ») se perd : l'appelant peut aussi passer
 ///   `guessVolume` sur la réponse de Google seule.
-/// - Couverture : Google (la BnF n'en donne pas).
+/// - Couverture : Google ; celle que la BnF sert peut-être reste à vérifier
+///   (`catalogCoverUrl`, `VolumeLookup`).
 /// - Date de parution : celle de la BnF, sauf si Google la donne plus précise
 ///   pour la même année (la BnF n'a souvent que l'année).
 BookMetadata? mergeMetadata(BookMetadata? bnf, BookMetadata? google) {
@@ -98,6 +105,7 @@ BookMetadata? mergeMetadata(BookMetadata? bnf, BookMetadata? google) {
     seriesNumber: useBnfSeries ? bnf.seriesNumber : google.seriesNumber,
     numberedInCollection: useBnfSeries && bnf.numberedInCollection,
     isbn: bnf.isbn ?? google.isbn,
+    catalogCoverUrl: bnf.catalogCoverUrl ?? google.catalogCoverUrl,
   );
 }
 

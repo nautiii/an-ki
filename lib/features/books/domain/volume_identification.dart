@@ -9,16 +9,21 @@ class const IdentifiedVolume({
 
   /// Série et numéro ; null quand rien n'est sûr (« à classer »).
   final VolumeGuess? guess,
+
+  /// Vrai quand chaque catalogue a répondu et que la couverture est
+  /// tranchée ; faux, un catalogue en échec sera redemandé (rattrapage).
+  final bool settled = true,
 }) {
   @override
   bool operator ==(Object other) =>
       other is IdentifiedVolume &&
       other.isbn == isbn &&
       other.metadata == metadata &&
-      other.guess == guess;
+      other.guess == guess &&
+      other.settled == settled;
 
   @override
-  int get hashCode => Object.hash(isbn, metadata, guess);
+  int get hashCode => Object.hash(isbn, metadata, guess, settled);
 }
 
 /// Identifie le livre [isbn] d'après les réponses de la BnF ([bnf]) et de

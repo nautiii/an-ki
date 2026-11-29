@@ -1,4 +1,5 @@
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
+import 'package:an_ki/features/books/data/cover_store.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
@@ -37,6 +38,29 @@ class _Google extends Fake implements GoogleBooksCatalog {
   }
 }
 
+/// Cache des couvertures qui répond [answer] à chaque vérification.
+class _Covers extends Fake implements CoverStore {
+  _Covers([this.answer = false]);
+
+  final bool? answer;
+  final fetched = <String>[];
+  final checked = <String>[];
+
+  @override
+  Future<bool?> fetch(String url) async {
+    fetched.add(url);
+    return answer;
+  }
+
+  @override
+  Future<bool?> exists(String url) async {
+    checked.add(url);
+    return answer;
+  }
+}
+
+const _bnfCover = 'https://catalogue.bnf.fr/couverture?idArk=ark:/12148/cb1';
+
 const _bnfRecord = BookMetadata(
   title: 'One Piece',
   authors: ['Eiichirō Oda'],
@@ -53,11 +77,13 @@ void main() {
   VolumeLookup lookupWith({
     required BnfCatalog bnf,
     required GoogleBooksCatalog google,
+    CoverStore? covers,
   }) {
     final container = ProviderContainer.test(
       overrides: [
         bnfCatalogProvider.overrideWithValue(bnf),
         googleBooksCatalogProvider.overrideWithValue(google),
+        coverStoreProvider.overrideWithValue(covers ?? _Covers()),
       ],
     );
     return container.read(volumeLookupProvider);
@@ -86,6 +112,93 @@ void main() {
 
     expect(fromGoogle?.metadata.title, 'One Piece - Tome 108');
     expect(fromBnf?.guess?.seriesName, 'One Piece');
+  });
+
+  group('cover', () {
+    const withCover = BookMetadata(
+      title: 'One Piece',
+      authors: [],
+      seriesTitle: 'One Piece',
+      seriesNumber: 108,
+      catalogCoverUrl: _bnfCover,
+    );
+
+    test('the BnF cover, downloaded at once, wins over Google', () async {
+      final covers = _Covers(true);
+
+      final found = await lookupWith(
+        bnf: _Bnf(metadata: withCover),
+        google: _Google(metadata: _googleRecord),
+        covers: covers,
+      ).lookUp(_isbn);
+
+      expect(found?.metadata.imageUrl, _bnfCover);
+      expect(found?.settled, isTrue);
+      expect(covers.fetched, [_bnfCover]);
+      expect(covers.checked, isEmpty);
+    });
+
+    test('without a BnF cover, Google keeps its own', () async {
+      final found = await lookupWith(
+        bnf: _Bnf(metadata: withCover),
+        google: _Google(metadata: _googleRecord),
+        covers: _Covers(),
+      ).lookUp(_isbn);
+
+      expect(found?.metadata.imageUrl, 'https://img/108.jpg');
+      expect(found?.settled, isTrue);
+    });
+
+    test('a catch-up only checks the BnF cover', () async {
+      final covers = _Covers(true);
+
+      final found = await lookupWith(
+        bnf: _Bnf(metadata: withCover),
+        google: _Google(),
+        covers: covers,
+      ).lookUp(_isbn, download: false);
+
+      expect(found?.metadata.imageUrl, _bnfCover);
+      expect(covers.checked, [_bnfCover]);
+      expect(covers.fetched, isEmpty);
+    });
+
+    test('a cover not checked or a catalogue failing: not settled', () async {
+      final unchecked = await lookupWith(
+        bnf: _Bnf(metadata: withCover),
+        google: _Google(metadata: _googleRecord),
+        covers: _Covers(null),
+      ).lookUp(_isbn);
+      final googleDown = await lookupWith(
+        bnf: _Bnf(metadata: _bnfRecord),
+        google: _Google(failure: BookFailure.quotaExceeded),
+      ).lookUp(_isbn);
+      // La BnF refuse une rafale : Google seul identifie le livre, mais sa
+      // notice et sa couverture restent à demander.
+      final bnfDown = await lookupWith(
+        bnf: _Bnf(failure: BookFailure.unavailable),
+        google: _Google(metadata: _googleRecord),
+      ).lookUp(_isbn);
+
+      expect(unchecked?.metadata.imageUrl, 'https://img/108.jpg');
+      expect(unchecked?.settled, isFalse);
+      expect(googleDown?.settled, isFalse);
+      expect(bnfDown?.metadata.title, 'One Piece - Tome 108');
+      expect(bnfDown?.settled, isFalse);
+    });
+
+    test('no BnF candidate: nothing asked to the cache', () async {
+      final covers = _Covers(true);
+
+      final found = await lookupWith(
+        bnf: _Bnf(metadata: _bnfRecord),
+        google: _Google(metadata: _googleRecord),
+        covers: covers,
+      ).lookUp(_isbn);
+
+      expect(found?.settled, isTrue);
+      expect([...covers.fetched, ...covers.checked], isEmpty);
+    });
   });
 
   test('unknown to both: null', () async {

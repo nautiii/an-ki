@@ -29,7 +29,8 @@ class const Volume({
   required final LookupState lookup,
   required final DateTime addedAt,
 
-  /// Google Books interrogé pour la couverture ; null : jamais.
+  /// Dernière fois que chaque catalogue a répondu pour ce tome (scan ou
+  /// rattrapage, couverture comprise) ; null : jamais jusqu'au bout.
   final DateTime? coverCheckedAt,
 }) {
   @override
