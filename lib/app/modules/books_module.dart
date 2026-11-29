@@ -70,8 +70,8 @@ final booksModule = AppModule(
       ),
     ],
   ),
-  // L'étagère (séries, tomes) et les anciens livres : effacés avec le compte,
-  // marqués comme invité avant la connexion, repris par le compte cible après.
+  // L'étagère (séries, tomes) : effacée avec le compte,
+  // marquée comme invité avant la connexion, reprise par le compte cible après.
   data: ModuleData(
     eraser: (ref) => ref.watch(shelfDataEraserProvider),
     guestTransfer: (ref) => ref.watch(shelfGuestTransferProvider),

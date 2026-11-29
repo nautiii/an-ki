@@ -62,18 +62,6 @@ void main() {
         .collection('categories')
         .doc('g1')
         .set({'name': 'Escalade', 'icon': 1});
-    await db.collection('books').doc('k1').set({
-      'uid': 'u1',
-      'title': 'Dune',
-      'authors': <String>[],
-      'isbn': '1',
-    });
-    await db.collection('books').doc('k2').set({
-      'uid': 'someone-else',
-      'title': 'Lanfeust',
-      'authors': <String>[],
-      'isbn': '2',
-    });
     await shelfOf('u1', 'bookSeries').doc('s1').set({
       'name': 'One-Piece',
       'keys': ['one piece', 'op'],
@@ -84,6 +72,10 @@ void main() {
       'isbn': '9782344059562',
       'title': 'One Piece',
       'lookup': 'found',
+    });
+    await shelfOf('someone-else', 'bookSeries').doc('s9').set({
+      'name': 'Dandadan',
+      'keys': ['dandadan'],
     });
   });
 
@@ -101,14 +93,16 @@ void main() {
           .docs,
       isEmpty,
     );
-    expect(await exists('books', 'k1'), isFalse);
     expect((await shelfOf('u1', 'bookSeries').get()).docs, isEmpty);
     expect((await shelfOf('u1', 'bookVolumes').get()).docs, isEmpty);
     // Les liaisons aux contacts de ce téléphone aussi.
     expect(links.links['u1'], isNull);
     // Rien d'un autre compte.
-    expect(await exists('books', 'k2'), isTrue);
     expect(links.links['someone-else'], isNotNull);
+    expect(
+      (await shelfOf('someone-else', 'bookSeries').get()).docs,
+      hasLength(1),
+    );
   });
 
   test('a phone storage failure does not stop the account deletion', () async {
@@ -128,17 +122,13 @@ void main() {
     expect(transfers, hasLength(1));
 
     final takeOver = await transfers.single('u1', 'lea@example.com');
-    final marked = (await db.collection('books').doc('k1').get()).data();
+    final marked = (await shelfOf('u1', 'bookSeries').doc('s1').get()).data();
     expect(marked?['transferTo'], 'lea@example.com');
 
     await takeOver('target');
-    final moved = (await db.collection('books').doc('k1').get()).data();
-    expect(moved?['uid'], 'target');
-    expect(moved?.containsKey('transferTo'), isFalse);
-    expect(
-      (await db.collection('books').doc('k2').get()).data()?['uid'],
-      'someone-else',
-    );
+    final copied = (await shelfOf('target', 'bookSeries').doc('s1').get());
+    expect(copied.exists, isTrue);
+    expect((await shelfOf('u1', 'bookSeries').doc('s1').get()).exists, isFalse);
   });
 
   test(

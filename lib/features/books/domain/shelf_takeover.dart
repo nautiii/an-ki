@@ -10,28 +10,19 @@ class const MarkedShelf({
   required final String guestUid,
   required final List<Series> series,
   required final List<Volume> volumes,
-
-  /// Anciens documents `books` de l'invité, repris par leur `uid`.
-  required final List<String> legacyBookIds,
 }) {
-  bool get isEmpty =>
-      series.isEmpty && volumes.isEmpty && legacyBookIds.isEmpty;
+  bool get isEmpty => series.isEmpty && volumes.isEmpty;
 
   @override
   bool operator ==(Object other) =>
       other is MarkedShelf &&
       other.guestUid == guestUid &&
       listEquals(other.series, series) &&
-      listEquals(other.volumes, volumes) &&
-      listEquals(other.legacyBookIds, legacyBookIds);
+      listEquals(other.volumes, volumes);
 
   @override
-  int get hashCode => Object.hash(
-    guestUid,
-    Object.hashAll(series),
-    Object.hashAll(volumes),
-    Object.hashAll(legacyBookIds),
-  );
+  int get hashCode =>
+      Object.hash(guestUid, Object.hashAll(series), Object.hashAll(volumes));
 }
 
 /// Ce que le compte cible écrit pour reprendre une [MarkedShelf].
@@ -51,9 +42,6 @@ class const ShelfTakeOverPlan({
   /// Documents marqués de l'invité, supprimés une fois la copie faite.
   required final List<String> guestSeriesIds,
   required final List<String> guestVolumeIds,
-
-  /// Anciens documents `books` de l'invité, repris par leur `uid`.
-  required final List<String> legacyBookIds,
 }) {
   @override
   bool operator ==(Object other) =>
@@ -63,8 +51,7 @@ class const ShelfTakeOverPlan({
       _sameKeys(other.keysToAdd, keysToAdd) &&
       listEquals(other.volumesToCopy, volumesToCopy) &&
       listEquals(other.guestSeriesIds, guestSeriesIds) &&
-      listEquals(other.guestVolumeIds, guestVolumeIds) &&
-      listEquals(other.legacyBookIds, legacyBookIds);
+      listEquals(other.guestVolumeIds, guestVolumeIds);
 
   @override
   int get hashCode => Object.hash(
@@ -74,7 +61,6 @@ class const ShelfTakeOverPlan({
     Object.hashAll(volumesToCopy),
     Object.hashAll(guestSeriesIds),
     Object.hashAll(guestVolumeIds),
-    Object.hashAll(legacyBookIds),
   );
 }
 
@@ -147,7 +133,6 @@ ShelfTakeOverPlan planShelfTakeOver(
     volumesToCopy: volumesToCopy,
     guestSeriesIds: [for (final series in marked.series) series.id],
     guestVolumeIds: [for (final volume in marked.volumes) volume.id],
-    legacyBookIds: marked.legacyBookIds,
   );
 }
 

@@ -126,8 +126,15 @@ void main() {
   Future<Map<String, dynamic>?> birthday(String id) async =>
       (await db.collection('birthday').doc(id).get()).data();
 
-  Future<Map<String, dynamic>?> book(String id) async =>
-      (await db.collection('books').doc(id).get()).data();
+  /// Une série de l'étagère de [uid] (module Livres).
+  Future<Map<String, dynamic>?> series(String uid, String id) async =>
+      (await db
+              .collection('user')
+              .doc(uid)
+              .collection('bookSeries')
+              .doc(id)
+              .get())
+          .data();
 
   /// [wired] : `app/` fournit les reprises des modules, comme dans `main()`.
   ProviderContainer makeContainer({
@@ -156,7 +163,7 @@ void main() {
     db = FakeFirebaseFirestore();
     auth = FakeAuthRepository(user: MockUser(uid: _guest, isAnonymous: true));
     links = FakeContactLinkRepository();
-    // Invité : Léa (déjà dans le compte), Tom, ses groupes, un livre, son
+    // Invité : Léa (déjà dans le compte), Tom, ses groupes, une série, son
     // profil. Compte Google : Léa et son groupe « escalade ».
     await seedBirthday('b1', _guest, 'Léa', categories: ['g1']);
     await seedBirthday(
@@ -169,12 +176,15 @@ void main() {
     );
     await groupsOf(_guest).doc('g1').set({'name': 'Escalade', 'icon': 1});
     await groupsOf(_guest).doc('g2').set({'name': 'Voisins', 'icon': 2});
-    await db.collection('books').doc('k1').set({
-      'uid': _guest,
-      'title': 'Dune',
-      'authors': <String>[],
-      'isbn': '1',
-    });
+    await db
+        .collection('user')
+        .doc(_guest)
+        .collection('bookSeries')
+        .doc('s1')
+        .set({
+          'name': 'Dune',
+          'keys': ['dune'],
+        });
     await db.collection('user').doc(_guest).set({'name': ''});
     await seedBirthday('t1', _target, 'lea');
     await groupsOf(_target).doc('tg').set({'name': 'escalade', 'icon': 3});
@@ -209,10 +219,10 @@ void main() {
       unorderedEquals(['g2', 'tg']),
     );
     expect((await groupsOf(_guest).get()).docs, isEmpty);
-    // Livre repris, profil d'invité effacé.
-    final book = (await db.collection('books').doc('k1').get()).data();
-    expect(book?['uid'], _target);
-    expect(book?.containsKey('transferTo'), isFalse);
+    // Livres : la série passe au compte et quitte l'invité.
+    expect(await series(_target, 's1'), isNotNull);
+    expect(await series(_guest, 's1'), isNull);
+    // Profil d'invité effacé.
     expect((await db.collection('user').doc(_guest).get()).exists, isFalse);
   });
 
@@ -446,7 +456,7 @@ void main() {
       final marks = <String?>[];
       auth = _MarkWatchingAuth(
         onPrepared: () async =>
-            marks.add((await book('k1'))?['transferTo'] as String?),
+            marks.add((await series(_guest, 's1'))?['transferTo'] as String?),
       );
 
       await makeContainer().read(guestMergeProvider.notifier).merge();
@@ -472,7 +482,8 @@ void main() {
         GuestMergeFailure.offline,
       );
       expect(auth.currentUser?.uid, _guest);
-      expect((await book('k1'))?['uid'], _guest);
+      expect(await series(_guest, 's1'), isNotNull);
+      expect(await series(_target, 's1'), isNull);
     });
 
     testWidgets('marks that never arrive: the guest stays a guest', (
@@ -600,7 +611,8 @@ void main() {
       await pumpEventQueue();
 
       expect(container.read(guestMergeProvider), isA<AsyncData<void>>());
-      expect((await book('k1'))?['uid'], _target);
+      expect(await series(_target, 's1'), isNotNull);
+      expect(await series(_guest, 's1'), isNull);
       expect((await db.collection('user').doc(_target).get()).exists, isFalse);
     });
   });

@@ -1,5 +1,4 @@
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
-import 'package:an_ki/features/books/domain/legacy_import.dart';
 import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/shelf_failure.dart';
@@ -44,7 +43,6 @@ void main() {
       db.collection('user').doc(uid).collection('bookSeries');
   CollectionReference<Map<String, dynamic>> volumesOf(String uid) =>
       db.collection('user').doc(uid).collection('bookVolumes');
-  CollectionReference<Map<String, dynamic>> legacy() => db.collection('books');
 
   setUp(() {
     db = FakeFirebaseFirestore();
@@ -904,104 +902,18 @@ void main() {
     });
   });
 
-  group('legacy books', () {
-    test('lists the not yet imported books of one user', () async {
-      await legacy().doc('k1').set({
-        'uid': 'u1',
-        'title': 'Dune',
-        'authors': ['Frank Herbert'],
-        'isbn': '9780441172719',
-        'imageUrl': 'https://img/dune.jpg',
-        'publishedDate': '1990',
-        'description': 'Long',
-        'pageCount': 600,
-        'scannedAt': Timestamp.fromDate(_added),
-      });
-      await legacy().doc('k2').set({'uid': 'u1'});
-      await legacy().doc('k3').set({
-        'uid': 'u1',
-        'importedAt': Timestamp.fromDate(_added),
-      });
-      await legacy().doc('k4').set({'uid': 'u2', 'title': 'Autre'});
-
-      expect(await repository.fetchLegacyBooks('u1'), [
-        LegacyBook(
-          id: 'k1',
-          title: 'Dune',
-          authors: const ['Frank Herbert'],
-          isbn: '9780441172719',
-          imageUrl: 'https://img/dune.jpg',
-          publishedDate: '1990',
-          scannedAt: _added,
-        ),
-        const LegacyBook(id: 'k2', title: '', authors: [], isbn: ''),
-      ]);
-    });
-
-    test('writes an import plan and marks the books imported', () async {
-      await legacy().doc('k1').set({'uid': 'u1', 'title': 'One Piece T1'});
-      await legacy().doc('k2').set({'uid': 'u1', 'title': 'One Piece T1'});
-      await legacy().doc('k3').set({'uid': 'u1', 'title': 'Déjà là'});
-      final plan = LegacyImportPlan(
-        entries: [
-          LegacyImportEntry(
-            volume: _volume('v1', seriesId: 's1', number: 1),
-            newSeries: _series('s1'),
-            legacyBookIds: const ['k1', 'k2'],
-          ),
-          const LegacyImportEntry(legacyBookIds: ['k3']),
-        ],
-      );
-
-      await repository.applyLegacyImport('u1', plan, importedAt: _added);
-
-      expect((await repository.fetchShelf('u1')).series, [_series('s1')]);
-      expect((await repository.fetchShelf('u1')).volumes, [
-        _volume('v1', seriesId: 's1', number: 1),
-      ]);
-      expect(await repository.fetchLegacyBooks('u1'), isEmpty);
-      expect(
-        (await legacy().doc('k3').get()).data()!['importedAt'],
-        Timestamp.fromDate(_added),
-      );
-    });
-
-    test('imports more than one batch', () async {
-      final entries = <LegacyImportEntry>[];
-      for (var i = 0; i < 300; i++) {
-        await legacy().doc('k$i').set({'uid': 'u1', 'title': 'Livre $i'});
-        entries.add(
-          LegacyImportEntry(volume: _volume('v$i'), legacyBookIds: ['k$i']),
-        );
-      }
-
-      await repository.applyLegacyImport(
-        'u1',
-        LegacyImportPlan(entries: entries),
-        importedAt: _added,
-      );
-
-      expect((await volumesOf('u1').get()).docs, hasLength(300));
-      expect(await repository.fetchLegacyBooks('u1'), isEmpty);
-    });
-  });
-
   group('account', () {
-    test('erases the shelf and the legacy books of one user', () async {
+    test('erases the shelf of one user', () async {
       for (var i = 0; i < 520; i++) {
         await volumesOf('u1').doc('v$i').set({'title': 'T$i'});
       }
       await seriesOf('u1').doc('s1').set({'name': 'One Piece'});
-      await legacy().doc('k1').set({'uid': 'u1'});
-      await legacy().doc('k2').set({'uid': 'u2'});
       await volumesOf('u2').doc('v1').set({'title': 'Autre'});
 
       await repository.deleteAllUserData('u1');
 
       expect((await volumesOf('u1').get()).docs, isEmpty);
       expect((await seriesOf('u1').get()).docs, isEmpty);
-      expect((await legacy().doc('k1').get()).exists, isFalse);
-      expect((await legacy().doc('k2').get()).exists, isTrue);
       expect((await volumesOf('u2').get()).docs, hasLength(1));
     });
 
@@ -1011,8 +923,6 @@ void main() {
         'guest',
         _volume('v1', seriesId: 's1', number: 1),
       );
-      await legacy().doc('k1').set({'uid': 'guest'});
-      await legacy().doc('k2').set({'uid': 'other'});
 
       final marked = await repository.markForTransfer('guest', 'b@x.fr');
 
@@ -1022,20 +932,14 @@ void main() {
           guestUid: 'guest',
           series: [_series('s1')],
           volumes: [_volume('v1', seriesId: 's1', number: 1)],
-          legacyBookIds: const ['k1'],
         ),
       );
       for (final doc in [
         seriesOf('guest').doc('s1'),
         volumesOf('guest').doc('v1'),
-        legacy().doc('k1'),
       ]) {
         expect((await doc.get()).data()!['transferTo'], 'b@x.fr');
       }
-      expect(
-        (await legacy().doc('k2').get()).data()!.containsKey('transferTo'),
-        isFalse,
-      );
     });
 
     test('takes a guest shelf over by its plan', () async {
@@ -1047,7 +951,6 @@ void main() {
         createdAt: _added,
       );
       await repository.saveScannedVolume('guest', _volume('v1'));
-      await legacy().doc('k1').set({'uid': 'guest', 'transferTo': 'b@x.fr'});
       // La série copiée garde son image.
       final naruto = Series(
         id: 's2',
@@ -1069,7 +972,6 @@ void main() {
         volumesToCopy: [_volume('v1', seriesId: 't1', number: 1)],
         guestSeriesIds: const ['s1', 's2'],
         guestVolumeIds: const ['v1'],
-        legacyBookIds: const ['k1'],
       );
 
       await repository.takeOver('target', plan);
@@ -1086,7 +988,6 @@ void main() {
       final guest = await repository.fetchShelf('guest');
       expect(guest.series, isEmpty);
       expect(guest.volumes, isEmpty);
-      expect((await legacy().doc('k1').get()).data(), {'uid': 'target'});
     });
 
     test('an unreachable server is an offline failure', () async {
@@ -1100,34 +1001,6 @@ void main() {
         repository.createSeries('u1', _series('s1'), createdAt: _added),
         throwsA(ShelfFailure.offline),
       );
-    });
-  });
-
-  group('chunkGroups', () {
-    test('packs groups into batches of 500 without splitting one', () {
-      final groups = [
-        for (var i = 0; i < 400; i++) [for (var j = 0; j < 3; j++) i],
-      ];
-
-      final chunks = chunkGroups(groups);
-
-      expect(chunks.map((c) => c.length), everyElement(lessThanOrEqualTo(500)));
-      expect(chunks.expand((c) => c), hasLength(1200));
-      // 166 groupes de 3 par lot : aucun ne chevauche deux lots.
-      expect(chunks.first.length, 498);
-      for (final chunk in chunks) {
-        expect(chunk.length % 3, 0);
-      }
-    });
-
-    test('a group larger than a batch stays alone', () {
-      final chunks = chunkGroups([
-        [1],
-        List.filled(600, 2),
-        [3],
-      ]);
-
-      expect(chunks.map((c) => c.length), [1, 600, 1]);
     });
   });
 }

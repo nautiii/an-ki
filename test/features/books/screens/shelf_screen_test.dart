@@ -6,7 +6,6 @@ import 'package:an_ki/features/books/data/anilist_catalog.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
-import 'package:an_ki/features/books/domain/legacy_import.dart';
 import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/shelf_failure.dart';
@@ -461,22 +460,6 @@ void main() {
   });
 
   group('behaviour', () {
-    testWidgets('opening the shelf imports the legacy books', (tester) async {
-      final repository = RecordingBookshelfRepository(
-        legacyBooks: const [
-          LegacyBook(
-            id: 'k1',
-            title: 'Dune',
-            authors: [],
-            isbn: '9780441172719',
-          ),
-        ],
-      );
-      await pumpShelf(tester, repository);
-
-      expect(repository.importedPlans, isNotEmpty);
-    });
-
     testWidgets('announces a write that fails later', (tester) async {
       final repository = RecordingBookshelfRepository(
         series: [_series('s1', 'Naruto')],

@@ -36,7 +36,6 @@ import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
-import 'package:an_ki/features/books/providers/legacy_import.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
@@ -329,7 +328,6 @@ List<Override> sampleOverrides({
           ? const AsyncLoading()
           : AsyncData(birthdays ?? sampleBirthdays()),
     ),
-    legacyImportProvider.overrideWithValue(const AsyncData(null)),
     categoryRepositoryProvider.overrideWithValue(
       RecordingCategoryRepository(cats),
     ),

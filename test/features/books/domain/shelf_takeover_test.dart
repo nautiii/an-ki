@@ -31,7 +31,6 @@ void main() {
         _volume('b', seriesId: 'g2', number: 1),
         _volume('c'),
       ],
-      legacyBookIds: const ['k1'],
     );
 
     final plan = planShelfTakeOver(
@@ -59,7 +58,6 @@ void main() {
         ],
         guestSeriesIds: const ['g1', 'g2'],
         guestVolumeIds: const ['a', 'b', 'c'],
-        legacyBookIds: const ['k1'],
       ),
     );
   });
@@ -73,7 +71,6 @@ void main() {
           _series('g2', 'OP', ['op', 'one piece']),
         ],
         volumes: const [],
-        legacyBookIds: const [],
       ),
       targetSeries: [
         _series('t1', 'One Piece', ['one piece']),
@@ -97,7 +94,6 @@ void main() {
           _volume('manual', isbn: '9782505000002'),
           _volume('new'),
         ],
-        legacyBookIds: const [],
       ),
       targetSeries: const [],
       targetVolumes: [
@@ -111,12 +107,7 @@ void main() {
   });
 
   test('an empty guest shelf gives an empty plan', () {
-    const marked = MarkedShelf(
-      guestUid: 'guest',
-      series: [],
-      volumes: [],
-      legacyBookIds: [],
-    );
+    const marked = MarkedShelf(guestUid: 'guest', series: [], volumes: []);
 
     expect(marked.isEmpty, isTrue);
     expect(
@@ -132,7 +123,6 @@ void main() {
         volumesToCopy: [],
         guestSeriesIds: [],
         guestVolumeIds: [],
-        legacyBookIds: [],
       ),
     );
   });
@@ -153,7 +143,6 @@ void main() {
         _series('g1', 'One Piece', ['one piece']),
       ],
       volumes: [byHand('m1', 'g1', 1), byHand('m2', 'g1', 2)],
-      legacyBookIds: const [],
     );
 
     final plan = planShelfTakeOver(

@@ -3,8 +3,8 @@ import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/domain/shelf_takeover.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Effaceur des données de Livres (suppression du compte) : tomes, séries,
-/// puis anciens livres. Branché par `app/` dans le registre des modules.
+/// Effaceur des données de Livres (suppression du compte) : tomes, puis
+/// séries. Branché par `app/` dans le registre des modules.
 final shelfDataEraserProvider = Provider<UserDataEraser>(
   (ref) => ref.watch(bookshelfRepositoryProvider).deleteAllUserData,
 );

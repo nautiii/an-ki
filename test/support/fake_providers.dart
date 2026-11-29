@@ -21,7 +21,6 @@ import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
-import 'package:an_ki/features/books/domain/legacy_import.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/series_artwork.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
@@ -527,9 +526,6 @@ class FakeBookshelfRepository extends Fake implements BookshelfRepository {
   Stream<bool> watchFromCache(String uid) => Stream.value(false);
 
   @override
-  Future<List<LegacyBook>> fetchLegacyBooks(String uid) async => const [];
-
-  @override
   Future<void> deleteAllUserData(String uid) async {}
 }
 
@@ -539,16 +535,12 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
   RecordingBookshelfRepository({
     List<Series> series = const [],
     List<Volume> volumes = const [],
-    this.legacyBooks = const [],
     this.failure,
   }) : _series = {for (final s in series) s.id: s},
        _volumes = {for (final v in volumes) v.id: v};
 
   final Map<String, Series> _series;
   final Map<String, Volume> _volumes;
-
-  /// Anciens livres servis par [fetchLegacyBooks].
-  final List<LegacyBook> legacyBooks;
 
   /// Erreur levée par chaque écriture quand elle est définie.
   final Exception? failure;
@@ -560,7 +552,6 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
   final savedVolumes = <Volume>[];
   final createdSeries = <Series>[];
   final erasedUids = <String>[];
-  final importedPlans = <LegacyImportPlan>[];
 
   List<Series> get series => [..._series.values];
   List<Volume> get volumes => [..._volumes.values];
@@ -608,9 +599,6 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
   @override
   Future<ShelfContents> fetchShelf(String uid) async =>
       (series: series, volumes: volumes);
-
-  @override
-  Future<List<LegacyBook>> fetchLegacyBooks(String uid) async => legacyBooks;
 
   @override
   String newSeriesId(String uid) => 'series-${_nextId++}';
@@ -881,19 +869,6 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
       next: series.next,
       artwork: artwork,
     );
-  });
-
-  @override
-  Future<void> applyLegacyImport(
-    String uid,
-    LegacyImportPlan plan, {
-    required DateTime importedAt,
-  }) => _write(() {
-    importedPlans.add(plan);
-    for (final entry in plan.entries) {
-      if (entry.newSeries case final series?) _series[series.id] = series;
-      if (entry.volume case final volume?) _volumes[volume.id] = volume;
-    }
   });
 
   @override

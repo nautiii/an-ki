@@ -10,7 +10,6 @@ import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
-import 'package:an_ki/features/books/providers/legacy_import.dart';
 import 'package:an_ki/features/books/providers/shelf_editor.dart';
 import 'package:an_ki/features/books/providers/shelf_offline.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
@@ -37,9 +36,6 @@ class ShelfScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Les anciens livres passent dans l'étagère à l'ouverture de Livres, une
-    // fois par session ; hors ligne, à l'ouverture suivante.
-    ref.watch(legacyImportProvider);
     // Les écritures sont optimistes (feuilles fermées, page quittée) :
     // l'onglet, toujours monté, annonce un échec tardif.
     ref.listen(shelfEditorProvider, (_, next) {

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:an_ki/core/extensions/firestore_extensions.dart';
 import 'package:an_ki/core/providers/firebase_providers.dart';
-import 'package:an_ki/features/books/domain/legacy_import.dart';
 import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/shelf_failure.dart';
@@ -10,7 +9,6 @@ import 'package:an_ki/features/books/domain/shelf_takeover.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/domain/volume_number.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final bookshelfRepositoryProvider = Provider<BookshelfRepository>(
@@ -22,15 +20,14 @@ typedef ShelfContents = ({List<Series> series, List<Volume> volumes});
 
 /// L'étagère d'un utilisateur dans Firestore : ses séries
 /// (`user/{uid}/bookSeries`) et ses tomes (`user/{uid}/bookVolumes`, id =
-/// ISBN pour un tome scanné), plus l'ancienne liste `books` (documents portant
-/// leur `uid`), lue pour l'import, l'effacement et la reprise d'un invité.
+/// ISBN pour un tome scanné).
 ///
 /// Convertit documents ↔ domaine et traduit les erreurs de Firestore en
 /// [ShelfFailure], sauf celles des méthodes de compte ([deleteAllUserData],
 /// [markForTransfer], [takeOver]) : leurs appelants (`settings`, par les
 /// crochets des modules) lisent la `FirebaseException`, comme pour les autres
 /// modules (`unavailable` : hors ligne). Ni logique métier, ni texte d'UI, ni
-/// état : les plans (import, reprise) viennent du domaine. Les écritures se
+/// état : les plans (reprise) viennent du domaine. Les écritures se
 /// résolvent à l'accusé du serveur : l'UI ne les attend pas.
 class BookshelfRepository {
   BookshelfRepository({required this._firestore});
@@ -42,9 +39,6 @@ class BookshelfRepository {
 
   CollectionReference<Map<String, dynamic>> _volumes(String uid) =>
       _firestore.collection('user').doc(uid).collection('bookVolumes');
-
-  CollectionReference<Map<String, dynamic>> get _legacyBooks =>
-      _firestore.collection('books');
 
   // --- Lecture ---
 
@@ -73,7 +67,7 @@ class BookshelfRepository {
           .distinct()
           .transform(_translateErrors());
 
-  /// Séries et tomes de [uid], lus sur le serveur (import, reprise) : hors
+  /// Séries et tomes de [uid], lus sur le serveur (reprise) : hors
   /// ligne, [ShelfFailure.offline].
   Future<ShelfContents> fetchShelf(String uid) => _guard(() async {
     final series = await _series(uid).get(_server);
@@ -82,18 +76,6 @@ class BookshelfRepository {
       series: series.docs.map(_seriesFromDoc).toList(),
       volumes: volumes.docs.map(_volumeFromDoc).toList(),
     );
-  });
-
-  /// Anciens livres de [uid] (`books`) pas encore importés, lus sur le
-  /// serveur.
-  Future<List<LegacyBook>> fetchLegacyBooks(String uid) => _guard(() async {
-    final snapshot = await _legacyBooks
-        .where('uid', isEqualTo: uid)
-        .get(_server);
-    return [
-      for (final doc in snapshot.docs)
-        if (doc.data()['importedAt'] == null) _legacyBookFromDoc(doc),
-    ];
   });
 
   // --- Tomes ---
@@ -346,70 +328,15 @@ class BookshelfRepository {
         _series(uid).doc(seriesId).update({'artwork': _artworkToMap(artwork)}),
   );
 
-  // --- Import des anciens livres ---
-
-  /// Écrit le plan d'import [plan] : chaque entrée (sa série neuve, son tome,
-  /// la marque `importedAt` de ses anciens documents) tient dans un même lot,
-  /// si bien qu'un import coupé reprend là où il s'est arrêté sans réécrire un
-  /// tome retiré depuis.
-  Future<void> applyLegacyImport(
-    String uid,
-    LegacyImportPlan plan, {
-    required DateTime importedAt,
-  }) => _guard(() async {
-    // Une série neuve part dans le lot de tous ses tomes : jamais un tome
-    // écrit vers une série dont le lot aurait échoué.
-    final newSeriesIds = {
-      for (final entry in plan.entries) ?entry.newSeries?.id,
-    };
-    final groups = <String, List<void Function(WriteBatch)>>{};
-    for (final (index, entry) in plan.entries.indexed) {
-      final seriesId = entry.volume?.seriesId;
-      final group = groups.putIfAbsent(
-        newSeriesIds.contains(seriesId) ? 'series:$seriesId' : 'entry:$index',
-        () => [],
-      );
-      if (entry.newSeries case final series?) {
-        group.add(
-          (batch) => batch.set(
-            _series(uid).doc(series.id),
-            _seriesToMap(series, createdAt: importedAt),
-          ),
-        );
-      }
-      if (entry.volume case final volume?) {
-        group.add(
-          (batch) => batch.set(
-            _volumes(uid).doc(volume.id),
-            _volumeToMap(volume),
-            SetOptions(merge: true),
-          ),
-        );
-      }
-      for (final id in entry.legacyBookIds) {
-        group.add(
-          (batch) => batch.update(_legacyBooks.doc(id), {
-            'importedAt': Timestamp.fromDate(importedAt),
-          }),
-        );
-      }
-    }
-    await Future.wait([
-      for (final chunk in chunkGroups([...groups.values]))
-        _firestore.writeInBatches(chunk, (batch, write) => write(batch)),
-    ]);
-  });
-
   // --- Compte ---
 
   /// Efface l'étagère de [uid] (suppression du compte) : ses tomes, ses
-  /// séries, puis ses anciens livres. Lu sur le serveur : hors ligne, rien ne
+  /// séries. Lu sur le serveur : hors ligne, rien ne
   /// commence (`FirebaseException` `unavailable`).
   Future<void> deleteAllUserData(String uid) async {
     for (final query in <Query<Map<String, dynamic>>>[
       _volumes(uid),
       _series(uid),
-      _legacyBooks.where('uid', isEqualTo: uid),
     ]) {
       final snapshot = await query.get(_server);
       await _firestore.writeInBatches(
@@ -425,24 +352,20 @@ class BookshelfRepository {
   Future<MarkedShelf> markForTransfer(String uid, String email) async {
     final series = await _series(uid).get(_server);
     final volumes = await _volumes(uid).get(_server);
-    final legacy = await _legacyBooks.where('uid', isEqualTo: uid).get(_server);
     await _firestore.writeInBatches([
       ...series.docs,
       ...volumes.docs,
-      ...legacy.docs,
     ], (batch, doc) => batch.update(doc.reference, {'transferTo': email}));
     return MarkedShelf(
       guestUid: uid,
       series: series.docs.map(_seriesFromDoc).toList(),
       volumes: volumes.docs.map(_volumeFromDoc).toList(),
-      legacyBookIds: [for (final doc in legacy.docs) doc.id],
     );
   }
 
   /// Reprend pour [targetUid] l'étagère d'un invité selon [plan] : copie sous
   /// son chemin (séries, clés, tomes), puis, la copie acquise, supprime les
-  /// documents marqués de l'invité et reprend ses anciens livres par leur
-  /// `uid`, sans marque.
+  /// documents marqués de l'invité.
   Future<void> takeOver(String targetUid, ShelfTakeOverPlan plan) async {
     await _firestore.writeInBatches(<void Function(WriteBatch)>[
       for (final series in plan.seriesToCopy)
@@ -461,35 +384,11 @@ class BookshelfRepository {
         (batch) => batch.delete(_volumes(plan.guestUid).doc(id)),
       for (final id in plan.guestSeriesIds)
         (batch) => batch.delete(_series(plan.guestUid).doc(id)),
-      for (final id in plan.legacyBookIds)
-        (batch) => batch.update(_legacyBooks.doc(id), {
-          'uid': targetUid,
-          'transferTo': FieldValue.delete(),
-        }),
     ], (batch, write) => write(batch));
   }
 }
 
 const _server = GetOptions(source: Source.server);
-
-/// Regroupe [groups] en paquets d'au plus [BatchedWrites.batchLimit]
-/// opérations sans couper un groupe (sauf un groupe plus grand qu'un lot) :
-/// chacun part dans un seul lot, donc s'écrit en entier ou pas du tout.
-@visibleForTesting
-List<List<T>> chunkGroups<T>(List<List<T>> groups) {
-  final chunks = <List<T>>[];
-  var current = <T>[];
-  for (final group in groups) {
-    if (current.isNotEmpty &&
-        current.length + group.length > BatchedWrites.batchLimit) {
-      chunks.add(current);
-      current = [];
-    }
-    current.addAll(group);
-  }
-  if (current.isNotEmpty) chunks.add(current);
-  return chunks;
-}
 
 /// Exécute [operation] en traduisant les erreurs de Firestore en
 /// [ShelfFailure], pile d'appels gardée.
@@ -640,20 +539,6 @@ Map<String, Object> _volumeToMap(Volume volume) => {
   if (volume.coverCheckedAt case final checkedAt?)
     'coverCheckedAt': Timestamp.fromDate(checkedAt),
 };
-
-LegacyBook _legacyBookFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-  final data = doc.data() ?? const <String, dynamic>{};
-  final scannedAt = data['scannedAt'];
-  return LegacyBook(
-    id: doc.id,
-    title: _string(data['title']) ?? '',
-    authors: _strings(data['authors']),
-    isbn: _string(data['isbn']) ?? '',
-    imageUrl: _string(data['imageUrl']),
-    publishedDate: _string(data['publishedDate']),
-    scannedAt: scannedAt is Timestamp ? scannedAt.toDate() : null,
-  );
-}
 
 String? _string(Object? value) => value is String ? value : null;
 
