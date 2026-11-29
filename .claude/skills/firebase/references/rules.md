@@ -21,6 +21,7 @@ change like a schema change: test first, prove it in the emulator, deploy delibe
 | `user/{uid}` | owner | owner | owner | owner, or its marked address |
 | `user/{uid}/categories/{id}` | owner | owner | owner | owner, or its marked address |
 | `user/{uid}/bookSeries/{id}`, `user/{uid}/bookVolumes/{id}` | owner | owner | owner | owner, or its marked address |
+| `user/{uid}/financeMonths/{yyyy-MM}`, `user/{uid}/financeSettings/main` | owner | owner, the sealed envelope only (`isSealed`: exact keys, `v == 1`, 12-byte `nonce`, `ct` 16 to 900 000 bytes) and that id | same | owner |
 | `birthday/{id}`, `books/{id}` | `resource.data.uid` = caller | `request.resource.data.uid` = caller | owner, `uid` unchanged; or its marked address, taking it (`uid` its own, mark removed) | owner, or its marked address |
 | `category/{id}` | signed-in, `resource.data.predefined == true` | nobody | nobody | nobody |
 | anything else | nobody | nobody | nobody | nobody |
@@ -30,7 +31,8 @@ document's `transferTo` names — a guest moving to an existing Google account (
 
 Deploys: the rules of the older shared groups on 2026-11-04; the ux B5.5 rules (c626403) on
 2026-11-05; the `bookSeries` and `bookVolumes` rules (Livres step 6, 2026-11-09) by the
-maintainer, confirmed 2026-11-23.
+maintainer, confirmed 2026-11-23. The Finances rules (D17, 2026-11-29): not deployed yet —
+after integration into `main`, Workflow D.
 
 `test/firestore/firestore_rules_test.dart` is the executable version of this table: when they
 disagree, the tests win and this table gets fixed.

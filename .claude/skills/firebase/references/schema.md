@@ -17,6 +17,7 @@ Firestore types; « absent » means older documents may lack the field and the r
 10. Guest move to an existing Google account (B5.5)
 11. `user/{uid}/bookSeries/{id}` — Livres series
 12. `user/{uid}/bookVolumes/{id}` — Livres volumes
+13. `user/{uid}/financeMonths/{month}` and `financeSettings/main` — Finances (encrypted)
 
 ---
 
@@ -192,8 +193,9 @@ first eraser that fails stops the run, and the profile and the account stay.
 | 2 | Anniversaires | `user/{uid}/categories` | query, then batches (a subcollection survives its parent) |
 | 3 | Livres (`booksModule.data`, `shelfDataEraserProvider`) | `user/{uid}/bookVolumes`, then `user/{uid}/bookSeries`, then legacy `books` where `uid ==` | server reads, then batches of deletes, one collection after the other |
 | 4 | Anniversaires | the contact links of this phone (`contact_links_<uid>`, secure storage, not Firestore: decision D16) | best effort: a storage failure is logged, the deletion goes on |
-| 5 | — | `user/{uid}` | delete |
-| 6 | — | the Auth account | after the data, identity confirmed first (a guest that gets `requires-recent-login` is signed out) |
+| 5 | Finances (`financesModule.data`, `financeDataEraserProvider`) | `user/{uid}/financeMonths`, `user/{uid}/financeSettings`, then this phone's key (`finance_key_<uid>`, secure storage) | server reads, then batches of deletes; the key best effort (another phone keeps its own, useless without the documents) |
+| 6 | — | `user/{uid}` | delete |
+| 7 | — | the Auth account | after the data, identity confirmed first (a guest that gets `requires-recent-login` is signed out) |
 
 Rules of the run:
 - The deletion queries read the server (`Source.server`): offline nothing starts, else a partial
@@ -354,3 +356,42 @@ série », « J'ai aussi les tomes … ») has a client id (`newVolumeId`), even
 - Read by `watchVolumes` (whole subcollection, stream; `bookVolumesProvider`, joined with the
   series by `shelfOf` in `shelfProvider`), `fetchShelf` (server read) and `mergeSeries` (`where
   seriesId ==`, cache or server).
+
+## 13. `user/{uid}/financeMonths/{month}` and `financeSettings/main` — Finances (encrypted)
+
+The Finances module (decision D17): the operations of the BoursoBank current account, imported
+from its CSV export. **Every document is an envelope**: Firestore never sees an amount, a label
+or a category. Owner: the path. Rules: the owner reads and deletes; writes only the envelope
+(exact keys, `v == 1`, a 12-byte `nonce`, `ct` under 900 000 bytes), a month id `yyyy-MM`, the
+settings id `main`.
+
+| Field | Type | Meaning |
+|-------|------|---------|
+| `v` | int | envelope version, 1 |
+| `keyId` | string | id of the key that sealed it (≤ 64 chars): another one → unreadable on this phone |
+| `nonce` | bytes (12) | random per write |
+| `ct` | bytes | ChaCha20-Poly1305 ciphertext and tag (RFC 8439); associated data: `anki-finance/v1/` + the document path |
+| `updatedAt` | timestamp | the app's clock at the write |
+
+Plaintext (JSON, inside `ct`), read tolerantly (unknown keys ignored, a malformed entry
+skipped):
+- month `{yyyy-MM}`: `{"ops": [{"id", "d" (day of month), "a" (amount in cents, signed), "l"
+  (label), "c" (category, `''` = to categorize), "s" (BoursoBank's subcategory, optional)}]}`.
+  The id hashes the operation's date, amount, raw bank label and rank among identical ones in
+  the file, so importing a statement again adds nothing; the raw label itself isn't kept.
+- `main`: `{"rules": {folded label: category}, "excluded": [categories left out of the budget],
+  "lastImport": ISO date}`.
+
+- Key: 32 random bytes per account, on this phone only (`flutter_secure_storage`
+  `finance_key_<uid>`, JSON `{id, key}`, namespace `anki_finance`, `resetOnError: false`),
+  created at the first import once `hasData` (server reads of one month and `main`) found
+  nothing; offline, the first import waits. Absent or unreadable while documents exist
+  (another phone, reinstall, restored backup): the module offers to erase them and import
+  again.
+- Written by `FinanceRepository.saveMonths` / `saveSettings` (batches of `set`; an import, a new
+  category), months older than 24 months deleted by the next import; erased by
+  `deleteAllUserData` (server reads, batches; through `erase` from the screen, and
+  `deleteMonths` for the months sealed elsewhere). Read by `watchMonths` and `watchSettings`
+  (whole collection / document, streams, decrypted on the phone).
+- No index: whole-collection reads only.
+
