@@ -65,7 +65,7 @@ class _Flaky extends RecordingBookshelfRepository {
 
 void main() {
   final next = NextVolumeInfo(
-    number: 109,
+    number: 2,
     status: ReleaseStatus.announced,
     date: const ReleaseDate(year: 2026, month: 12, day: 3),
     source: ReleaseSource.bnf,
@@ -541,7 +541,7 @@ void main() {
       expect(find.text('Paru · pas encore chez vous'), findsOneWidget);
       expect(find.text('Naruto · tome 2'), findsOneWidget);
       expect(find.text('Prochaines sorties'), findsOneWidget);
-      expect(find.text('One Piece · tome 109'), findsOneWidget);
+      expect(find.text('One Piece · tome 2'), findsOneWidget);
       expect(find.text('dans 25 jours'), findsOneWidget);
       expect(find.text('2 séries, de A à Z'), findsOneWidget);
     });

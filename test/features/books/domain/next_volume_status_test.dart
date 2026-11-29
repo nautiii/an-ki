@@ -182,6 +182,23 @@ void main() {
       );
     });
 
+    test('information about a volume beyond the last owned + 1 is stale', () {
+      expect(
+        nextVolumeStatus(
+          entry(
+            ownedUpTo: 13,
+            next: info(
+              number: 15,
+              status: ReleaseStatus.announced,
+              date: const ReleaseDate(year: 2027, month: 1),
+            ),
+          ),
+          today,
+        ),
+        NextVolumeStatus.unknown,
+      );
+    });
+
     test('information about a hole is still about a volume not owned', () {
       final series = Series(
         id: 'op',
@@ -226,12 +243,44 @@ void main() {
       expect(upcomingVolumeNumber(entry(complete: true, next: info())), isNull);
     });
 
-    test('takes the volume a source named when it is not owned', () {
-      expect(upcomingVolumeNumber(entry(next: info(number: 110))), 110);
+    test('takes the volume a source named when it is a hole', () {
+      final series = Series(
+        id: 'op',
+        name: 'One Piece',
+        keys: const ['one piece'],
+        complete: false,
+        next: info(number: 2, status: ReleaseStatus.released),
+      );
+      final shelf = shelfOf(
+        [series],
+        [
+          for (final n in [1, 3])
+            Volume(
+              id: '$n',
+              seriesId: 'op',
+              number: n,
+              title: 'T$n',
+              authors: const [],
+              lookup: LookupState.found,
+              addedAt: DateTime(2026),
+            ),
+        ],
+      );
+
+      expect(upcomingVolumeNumber(shelf.entries.single), 2);
     });
 
     test('an info on an owned volume is stale: last owned + 1', () {
       expect(upcomingVolumeNumber(entry(next: info(number: 50))), 109);
+    });
+
+    test('an info beyond the last owned + 1 is stale: the last volume was '
+        'removed', () {
+      // Tome 15 renseigné, puis le 14 retiré : le prochain est le 14.
+      expect(
+        upcomingVolumeNumber(entry(ownedUpTo: 13, next: info(number: 15))),
+        14,
+      );
     });
 
     test('without info it is the last owned + 1', () {

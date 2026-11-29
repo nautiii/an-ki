@@ -315,6 +315,7 @@ void main() {
           ),
           _asterix,
         ],
+        volumes: [_volume('a', seriesId: 's1', number: 1)],
       );
       final container = makeContainer();
       container.listen(upcomingReleasesProvider, (_, _) {});

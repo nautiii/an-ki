@@ -79,6 +79,33 @@ void main() {
         ),
         isTrue,
       );
+      // Le dernier tome a été retiré : l'information de la BnF sur le
+      // suivant du tome retiré est périmée.
+      expect(
+        needsReleaseCheck(
+          entry(ownedUpTo: 107, next: info(status: ReleaseStatus.released)),
+          now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('a date the user entered survives the removal of the last volume', () {
+      // Saisie pour le 109, puis le 108 retiré : « Annuler » la retrouve.
+      expect(
+        needsReleaseCheck(
+          entry(
+            ownedUpTo: 107,
+            next: info(
+              source: ReleaseSource.user,
+              status: ReleaseStatus.announced,
+              date: const ReleaseDate(year: 2026, month: 12),
+            ),
+          ),
+          now,
+        ),
+        isFalse,
+      );
     });
 
     test('a closed series, a date the user entered, a released volume: '
@@ -195,6 +222,29 @@ void main() {
   });
 
   group('checkedRelease', () {
+    test('a date the user entered beyond the checked volume is kept', () {
+      // Saisie pour le 109, puis le 108 retiré : rien n'est écrit pour le 108.
+      final removed = entry(
+        ownedUpTo: 107,
+        next: info(
+          source: ReleaseSource.user,
+          status: ReleaseStatus.announced,
+          date: const ReleaseDate(year: 2026, month: 12),
+        ),
+      );
+
+      expect(
+        checkedRelease(
+          removed,
+          108,
+          [record(number: 108, publishedDate: '2026-10-01')],
+          now,
+          google: const [],
+        ),
+        isNull,
+      );
+    });
+
     test('a record of the volume with a year only: released', () {
       expect(
         checkedRelease(entry(), 109, [record()], now),

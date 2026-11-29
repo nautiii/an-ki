@@ -14,16 +14,18 @@ const releaseChecksPerOpening = 20;
 /// Vrai quand la vérification de [entry] peut apprendre quelque chose à
 /// [now] :
 /// - jamais pour une série close, ni pour une date saisie par l'utilisateur
-///   (la plus fiable) tant qu'elle porte sur un tome qu'il n'a pas ;
+///   (la plus fiable) tant qu'elle porte sur un tome qu'il n'a pas, même
+///   au-delà du prochain (un tome retiré, peut-être rattrapé : [_userAhead]) ;
 /// - jamais pour un tome déjà paru : rien de plus à en savoir avant qu'il
 ///   l'achète ;
-/// - toujours quand personne n'a cherché, ou que l'information porte sur un
-///   tome désormais possédé ;
+/// - toujours quand personne n'a cherché, ou que l'information est périmée
+///   ([currentNextInfo]) ;
 /// - sinon quand la dernière vérification a [releaseCheckInterval] ou plus.
 bool needsReleaseCheck(ShelfEntry entry, DateTime now) {
   if (entry.series.complete) return false;
-  final info = entry.series.next;
-  if (info == null || entry.owned.contains(info.number)) return true;
+  if (_userAhead(entry, (entry.last ?? 0) + 1)) return false;
+  final info = currentNextInfo(entry);
+  if (info == null) return true;
   if (info.source == ReleaseSource.user) return false;
   if (nextVolumeStatus(entry, now) == NextVolumeStatus.released) return false;
   return now.difference(info.checkedAt) >= releaseCheckInterval;
@@ -41,11 +43,7 @@ List<ShelfEntry> entriesToCheck(
     for (final entry in entries)
       if (needsReleaseCheck(entry, now)) entry,
   ];
-  DateTime? checked(ShelfEntry entry) {
-    final info = entry.series.next;
-    if (info == null || entry.owned.contains(info.number)) return null;
-    return info.checkedAt;
-  }
+  DateTime? checked(ShelfEntry entry) => currentNextInfo(entry)?.checkedAt;
 
   due.sort((a, b) {
     final (left, right) = (checked(a), checked(b));
@@ -112,6 +110,7 @@ NextVolumeInfo? checkedRelease(
   DateTime now, {
   List<BookMetadata>? google,
 }) {
+  if (_userAhead(entry, number)) return null;
   final known = _known(entry, number);
   final bnf = _matchOf(entry, number, records);
   final unknown = NextVolumeInfo(
@@ -195,6 +194,17 @@ bool _bnfSettled(NextVolumeInfo? known) =>
 /// Vrai quand la date de [info] est passée à [now].
 bool _passed(NextVolumeInfo info, DateTime now) =>
     !(info.date?.isOnOrAfter(now) ?? true);
+
+/// Vrai quand [entry] garde une date saisie pour un tome au-delà de
+/// [number] : le dernier tome a été retiré (peut-être par erreur, « Annuler »
+/// le rend). Ni vérifiée ni remplacée par ce qu'on apprend de [number] ; une
+/// nouvelle saisie, elle, la remplace.
+bool _userAhead(ShelfEntry entry, int number) {
+  final known = entry.series.next;
+  return known != null &&
+      known.source == ReleaseSource.user &&
+      known.number > number;
+}
 
 /// Ce que [entry] savait déjà du tome [number] ; null pour un autre tome.
 NextVolumeInfo? _known(ShelfEntry entry, int number) {

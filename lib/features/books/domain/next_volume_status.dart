@@ -21,7 +21,7 @@ enum NextVolumeStatus {
 /// jour comptent ; rien ici ne lit l'horloge).
 ///
 /// 1. Série close : [NextVolumeStatus.complete].
-/// 2. Pas d'information, ou elle porte sur un tome déjà possédé (périmée) :
+/// 2. Pas d'information, ou elle est périmée ([currentNextInfo]) :
 ///    [NextVolumeStatus.unknown].
 /// 3. La source dit « paru » : [NextVolumeStatus.released].
 /// 4. Une date : [NextVolumeStatus.announced] si elle n'est pas passée (un mois
@@ -30,10 +30,8 @@ enum NextVolumeStatus {
 /// 5. Sinon [NextVolumeStatus.unknown] : une annonce sans date n'apprend rien.
 NextVolumeStatus nextVolumeStatus(ShelfEntry entry, DateTime today) {
   if (entry.series.complete) return NextVolumeStatus.complete;
-  final info = entry.series.next;
-  if (info == null || entry.owned.contains(info.number)) {
-    return NextVolumeStatus.unknown;
-  }
+  final info = currentNextInfo(entry);
+  if (info == null) return NextVolumeStatus.unknown;
   if (info.status == ReleaseStatus.released) return NextVolumeStatus.released;
   final date = info.date;
   if (date == null) return NextVolumeStatus.unknown;
@@ -43,12 +41,24 @@ NextVolumeStatus nextVolumeStatus(ShelfEntry entry, DateTime today) {
 }
 
 /// Numéro du prochain tome de [entry], celui dont [nextVolumeStatus] parle :
-/// le tome qu'une source a renseigné s'il n'est pas déjà possédé, sinon le
-/// suivant du dernier possédé (1 pour une série vide) ; null pour une série
-/// close.
+/// le tome que décrit [currentNextInfo], sinon le suivant du dernier possédé
+/// (1 pour une série vide) ; null pour une série close.
 int? upcomingVolumeNumber(ShelfEntry entry) {
   if (entry.series.complete) return null;
+  return currentNextInfo(entry)?.number ?? (entry.last ?? 0) + 1;
+}
+
+/// Ce qu'une source a dit du prochain tome de [entry], tant que c'est encore
+/// lui : un tome non possédé, au plus le suivant du dernier possédé (un trou
+/// compte). Null sinon : périmée quand ce tome a été acheté, ou quand le
+/// dernier tome a été retiré (l'information sur le 15 ne vaut plus quand on
+/// n'a plus que jusqu'au 13).
+NextVolumeInfo? currentNextInfo(ShelfEntry entry) {
   final info = entry.series.next;
-  if (info != null && !entry.owned.contains(info.number)) return info.number;
-  return (entry.last ?? 0) + 1;
+  if (info == null ||
+      entry.owned.contains(info.number) ||
+      info.number > (entry.last ?? 0) + 1) {
+    return null;
+  }
+  return info;
 }

@@ -88,20 +88,33 @@ void main() {
   testWidgets('a released volume is raspberry, a closed series done', (
     tester,
   ) async {
-    final released = shelfOf([
-      Series(
-        id: 's',
-        name: 'Naruto',
-        keys: const [],
-        complete: false,
-        next: NextVolumeInfo(
-          number: 2,
-          status: ReleaseStatus.released,
-          source: ReleaseSource.bnf,
-          checkedAt: DateTime(2026, 11),
+    final released = shelfOf(
+      [
+        Series(
+          id: 's',
+          name: 'Naruto',
+          keys: const [],
+          complete: false,
+          next: NextVolumeInfo(
+            number: 2,
+            status: ReleaseStatus.released,
+            source: ReleaseSource.bnf,
+            checkedAt: DateTime(2026, 11),
+          ),
         ),
-      ),
-    ], const []).entries.single;
+      ],
+      [
+        Volume(
+          id: '1',
+          seriesId: 's',
+          number: 1,
+          title: 'T1',
+          authors: const [],
+          lookup: LookupState.found,
+          addedAt: DateTime(2026),
+        ),
+      ],
+    ).entries.single;
     await pumpTile(tester, entry: released);
     final colorScheme = Theme.of(tester.element(find.byType(SeriesTile)))
         .colorScheme;
