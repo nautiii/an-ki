@@ -2275,4 +2275,275 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get inboxSeeSeries => 'Voir';
+
+  @override
+  String get moduleFinances => 'Finances';
+
+  @override
+  String get moduleFinancesDescription =>
+      'Vos dépenses et vos rentrées, mois par mois, chiffrées sur ce téléphone';
+
+  @override
+  String get moduleRequiresAccount => 'Disponible avec un compte';
+
+  @override
+  String get financeUnlockReason => 'Déverrouillez Finances';
+
+  @override
+  String get financeLockedTitle => 'Finances est verrouillé';
+
+  @override
+  String get financeLockedMessage =>
+      'Vos opérations restent chiffrées. Ouvrez avec votre empreinte ou le code du téléphone.';
+
+  @override
+  String get financeNoScreenLockTitle => 'Protégez d\'abord votre téléphone';
+
+  @override
+  String get financeNoScreenLockMessage =>
+      'Finances s\'ouvre avec le verrouillage de votre téléphone. Ajoutez un code, un schéma ou une empreinte dans ses réglages, puis revenez ici.';
+
+  @override
+  String get financeNoScreenLockDone => 'C\'est fait';
+
+  @override
+  String get financeLock => 'Verrouiller';
+
+  @override
+  String get financeImport => 'Importer un relevé';
+
+  @override
+  String get financeFirstTitle => 'Vos dépenses, mois par mois';
+
+  @override
+  String get financeFirstMessage =>
+      'Importez le relevé CSV de votre compte BoursoBank : AnKi range vos opérations par catégorie et les chiffre sur ce téléphone.';
+
+  @override
+  String get financeFirstHelp =>
+      'Dans l\'app BoursoBank, exportez les opérations de votre compte courant au format CSV, puis choisissez le fichier ici.';
+
+  @override
+  String get financeForeignTitle =>
+      'Opérations chiffrées sur un autre téléphone';
+
+  @override
+  String get financeForeignMessage =>
+      'Elles ne s\'ouvrent qu\'avec la clé de ce téléphone-là, ou d\'avant une réinstallation. Effacez-les pour importer vos relevés ici.';
+
+  @override
+  String get financeStartOver => 'Effacer et recommencer';
+
+  @override
+  String get financeStartOverTitle => 'Effacer ces opérations ?';
+
+  @override
+  String get financeStartOverMessage =>
+      'Elles disparaîtront de votre compte, aussi pour l\'autre téléphone. Vos relevés restent disponibles dans l\'app BoursoBank.';
+
+  @override
+  String financeUnreadableMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mois chiffrés sur un autre téléphone, illisibles ici',
+      one: '1 mois chiffré sur un autre téléphone, illisible ici',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeErrorTitle => 'Finances indisponible';
+
+  @override
+  String get financePreviousMonth => 'Mois précédent';
+
+  @override
+  String get financeNextMonth => 'Mois suivant';
+
+  @override
+  String get financeSpent => 'Dépensé';
+
+  @override
+  String get financeIncome => 'Rentrées';
+
+  @override
+  String get financeBalance => 'Solde du mois';
+
+  @override
+  String financeComparedToDate(String amount, String month) {
+    return '$amount à la même date en $month';
+  }
+
+  @override
+  String financeComparedMonth(String amount, String month) {
+    return '$amount en $month';
+  }
+
+  @override
+  String financeLastImport(String date) {
+    return 'Dernier import le $date';
+  }
+
+  @override
+  String get financeByCategory => 'Par catégorie';
+
+  @override
+  String get financeExcluded => 'Hors budget';
+
+  @override
+  String financeCategorySemantics(String category, String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count opérations',
+      one: '1 opération',
+    );
+    return '$category, $amount, $_temp0';
+  }
+
+  @override
+  String get financeUncategorized => 'À catégoriser';
+
+  @override
+  String get financeOperations => 'Opérations';
+
+  @override
+  String get financeShowAllCategories => 'Toutes les catégories';
+
+  @override
+  String get financeNoOperationInCategory =>
+      'Aucune opération dans cette catégorie ce mois-ci.';
+
+  @override
+  String get financeLoading => 'Chargement de vos finances';
+
+  @override
+  String get financeOperationCategory => 'Catégorie';
+
+  @override
+  String get financeNewCategory => 'Nouvelle catégorie';
+
+  @override
+  String get financeAddCategory => 'Ajouter la catégorie';
+
+  @override
+  String financeApplyToLabel(String label) {
+    return 'Toutes les opérations « $label »';
+  }
+
+  @override
+  String get financeApplyToLabelDetail =>
+      'Celles déjà importées et les prochaines';
+
+  @override
+  String financeCounted(String category) {
+    return 'Compter « $category » dans le budget';
+  }
+
+  @override
+  String get financeCountedDetail =>
+      'Désactivez-le pour les virements vers vos propres comptes';
+
+  @override
+  String get financeImported => 'Relevé importé';
+
+  @override
+  String financeImportAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nouvelles opérations',
+      one: '1 nouvelle opération',
+      zero: 'Aucune nouvelle opération : ce relevé était déjà importé.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeImportKnown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count déjà connues, laissées telles quelles',
+      one: '1 déjà connue, laissée telle quelle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeImportUncategorized(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count à catégoriser',
+      one: '1 à catégoriser',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeImportTooOld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de plus de 24 mois, ignorées',
+      one: '1 de plus de 24 mois, ignorée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeImportSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes illisibles, ignorées',
+      one: '1 ligne illisible, ignorée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeImportFileNote =>
+      'Le fichier reste en clair dans vos téléchargements : supprimez-le depuis l\'app Fichiers.';
+
+  @override
+  String get financeImportDone => 'Voir le mois';
+
+  @override
+  String get financeErrorUnknownFormat =>
+      'Ce fichier n\'est pas un relevé BoursoBank reconnu. Exportez les opérations de votre compte au format CSV, puis réessayez.';
+
+  @override
+  String get financeErrorEmptyStatement =>
+      'Ce relevé ne contient aucune opération lisible.';
+
+  @override
+  String get financeErrorFileTooLarge =>
+      'Ce fichier est trop gros pour un relevé (5 Mo au plus).';
+
+  @override
+  String get financeErrorUnreadableFile =>
+      'Ce fichier n\'a pas pu être lu. Réessayez, ou exportez-le à nouveau.';
+
+  @override
+  String get financeErrorForeignData =>
+      'Des opérations chiffrées sur un autre téléphone sont déjà là : effacez-les avant d\'importer ici.';
+
+  @override
+  String get financeErrorUndecryptable =>
+      'Ces données ne s\'ouvrent pas sur ce téléphone.';
+
+  @override
+  String get financeErrorKeyStorage =>
+      'Le stockage sécurisé du téléphone ne répond pas. Redémarrez AnKi, puis réessayez ; s\'il ne répond toujours pas, effacez et recommencez.';
+
+  @override
+  String get financeErrorStorage =>
+      'La modification n\'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get financeErrorFirstImportOffline =>
+      'Le premier import se fait en ligne : AnKi vérifie d\'abord qu\'aucune donnée Finances n\'existe déjà sur votre compte. Vérifiez votre connexion et réessayez.';
 }

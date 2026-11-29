@@ -38,6 +38,10 @@ abstract final class AppRoutes {
   static String series(String seriesId) =>
       '/books/series/${Uri.encodeComponent(seriesId)}';
 
+  /// Finances, racine de son onglet ; ses pages vivront sous ce chemin, que
+  /// la redirection des modules reconnaît.
+  static const String finances = '/finances';
+
   /// Réglages, ouverts par-dessus un onglet (`context.push`).
   static const String settings = '/settings';
 

@@ -24,6 +24,21 @@ service cloud.firestore {
         && !('transferTo' in request.resource.data);
     }
 
+    // Enveloppe de Finances (D17) : un document scellé sur le téléphone,
+    // exactement ses cinq champs, typés. Aucun montant ni libellé ne passe en
+    // clair, et rien d'autre ne s'y glisse.
+    function isSealed(data) {
+      return data.keys().hasOnly(['v', 'keyId', 'nonce', 'ct', 'updatedAt'])
+        && data.keys().hasAll(['v', 'keyId', 'nonce', 'ct', 'updatedAt'])
+        && data.v == 1
+        && data.keyId is string
+        && data.keyId.size() > 0 && data.keyId.size() <= 64
+        && data.nonce is bytes && data.nonce.size() == 12
+        && data.ct is bytes
+        && data.ct.size() >= 16 && data.ct.size() <= 900000
+        && data.updatedAt is timestamp;
+    }
+
     // Profil : seul son propriétaire (id du document == uid) le lit et l'écrit.
     match /user/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
@@ -45,6 +60,26 @@ service cloud.firestore {
       match /bookVolumes/{volumeId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
         allow delete: if isMarkedFor(resource.data);
+      }
+
+      // Finances (D17) : un mois par document (`yyyy-MM`) et des réglages
+      // (`main`), scellés, réservés à leur propriétaire. Pas de reprise
+      // d'invité : un invité n'active pas le module.
+      match /financeMonths/{monthId} {
+        allow read, delete: if request.auth != null
+          && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && monthId.matches('^[0-9]{4}-(0[1-9]|1[0-2])$')
+          && isSealed(request.resource.data);
+      }
+      match /financeSettings/{settingsId} {
+        allow read, delete: if request.auth != null
+          && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && settingsId == 'main'
+          && isSealed(request.resource.data);
       }
     }
 

@@ -4,6 +4,8 @@
 // Lancer : `scripts/test_firestore_rules.ps1` (skill firebase), qui démarre
 // l'émulateur sur le projet `demo-anki` puis exécute ce dossier. Hors
 // émulateur, `flutter test` les ignore.
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/firestore_emulator.dart';
@@ -51,6 +53,15 @@ Map<String, Object?> volumeDoc() => {
   'authors': ['Eiichirō Oda'],
   'lookup': 'found',
   'addedAt': DateTime.utc(2026, 11, 8),
+};
+
+/// Enveloppe de Finances (D17), telle que l'app l'écrit : rien en clair.
+Map<String, Object?> sealed({Object? nonce, Object? ct, Object? v = 1}) => {
+  'v': v,
+  'keyId': '0123456789abcdef',
+  'nonce': nonce ?? Uint8List(12),
+  'ct': ct ?? Uint8List(64),
+  'updatedAt': DateTime.utc(2026, 11, 29),
 };
 
 Map<String, Object?> userGroup() => {
@@ -657,6 +668,97 @@ void main() {
 
           expect(await db.canDelete(bob, 'user/guest'), isFalse);
           expect(await db.canDelete(bob, 'user/guest/categories/g1'), isFalse);
+        });
+      });
+
+      group('user/{uid}/financeMonths and financeSettings', () {
+        const month = 'user/alice/financeMonths/2026-11';
+        const settings = 'user/alice/financeSettings/main';
+
+        test(
+          'their owner writes, reads, lists and deletes envelopes',
+          () async {
+            expect(await db.canCreate(alice, month, sealed()), isTrue);
+            expect(await db.canCreate(alice, settings, sealed()), isTrue);
+            await db.seed(month, sealed());
+            expect(await db.canUpdate(alice, month, sealed()), isTrue);
+            expect(await db.canGet(alice, month), isTrue);
+            expect(await db.canGet(alice, settings), isTrue);
+            expect(
+              await db.canQuery(alice, 'user/alice/financeMonths'),
+              isTrue,
+            );
+            expect(await db.canDelete(alice, month), isTrue);
+            expect(await db.canDelete(alice, settings), isTrue);
+          },
+        );
+
+        test('nothing but the envelope is written', () async {
+          final withLabel = {...sealed(), 'label': 'Primeur du coin'};
+          final missing = {...sealed()}..remove('updatedAt');
+
+          expect(await db.canCreate(alice, month, withLabel), isFalse);
+          expect(await db.canCreate(alice, month, missing), isFalse);
+          expect(await db.canCreate(alice, month, sealed(v: 2)), isFalse);
+          expect(
+            await db.canCreate(alice, month, sealed(nonce: Uint8List(8))),
+            isFalse,
+          );
+          expect(
+            await db.canCreate(alice, month, sealed(nonce: 'abc')),
+            isFalse,
+          );
+          expect(
+            await db.canCreate(alice, month, sealed(ct: Uint8List(8))),
+            isFalse,
+          );
+          expect(await db.canCreate(alice, month, sealed(ct: '{}')), isFalse);
+          await db.seed(month, sealed());
+          expect(await db.canUpdate(alice, month, withLabel), isFalse);
+        });
+
+        test('only months and the settings document exist', () async {
+          for (final id in ['2026-13', '2026-1', 'notes']) {
+            expect(
+              await db.canCreate(
+                alice,
+                'user/alice/financeMonths/$id',
+                sealed(),
+              ),
+              isFalse,
+              reason: id,
+            );
+          }
+          expect(
+            await db.canCreate(
+              alice,
+              'user/alice/financeSettings/other',
+              sealed(),
+            ),
+            isFalse,
+          );
+        });
+
+        test('nobody else reads, lists or writes them', () async {
+          await db.seed(month, sealed());
+          await db.seed(settings, sealed());
+
+          for (final uid in [bob, signedOut]) {
+            expect(await db.canGet(uid, month), isFalse);
+            expect(await db.canGet(uid, settings), isFalse);
+            expect(await db.canQuery(uid, 'user/alice/financeMonths'), isFalse);
+            expect(await db.canUpdate(uid, month, sealed()), isFalse);
+            expect(await db.canDelete(uid, month), isFalse);
+            expect(await db.canDelete(uid, settings), isFalse);
+            expect(
+              await db.canCreate(
+                uid,
+                'user/alice/financeMonths/2026-10',
+                sealed(),
+              ),
+              isFalse,
+            );
+          }
         });
       });
 

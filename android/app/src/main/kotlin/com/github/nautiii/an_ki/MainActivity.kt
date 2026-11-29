@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -39,6 +40,23 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Écrans sensibles (Finances) : ni capture, ni enregistrement, ni
+        // aperçu dans les apps récentes tant qu'ils sont affichés
+        // (ScreenPrivacyService).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SCREEN_PRIVACY_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setSecure" -> {
+                        if (call.argument<Boolean>("secure") == true) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -65,6 +83,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     private companion object {
         const val NOTIFICATION_PERMISSION_CHANNEL = "an_ki/notification_permission"
+        const val SCREEN_PRIVACY_CHANNEL = "an_ki/screen_privacy"
 
         // Clé interne du plugin (QuickActions.EXTRA_ACTION, quick_actions_android
         // 1.0.34) : à revérifier à chaque montée de version.

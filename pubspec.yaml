@@ -44,6 +44,8 @@ dependencies:
   workmanager: 0.10.10
   quick_actions: 1.1.1
   xml: 7.1.0
+  file_selector: 1.1.0
+  pointycastle: 4.0.0
 
 dev_dependencies:
   flutter_test:

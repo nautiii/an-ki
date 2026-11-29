@@ -46,6 +46,38 @@ void main() {
       );
     });
 
+    test('a module that needs an account is never on for a guest', () {
+      final vault = AppModule(
+        id: 'vault',
+        alwaysOn: false,
+        enabledByDefault: true,
+        requiresAccount: true,
+        icon: Icons.lock_outline_rounded,
+        selectedIcon: Icons.lock_rounded,
+        name: (_) => 'Coffre',
+        description: (_) => 'Des secrets',
+        rootPath: '/vault',
+        buildBranch: (_) => StatefulShellBranch(
+          routes: [
+            GoRoute(path: '/vault', builder: (_, _) => const SizedBox()),
+          ],
+        ),
+      );
+
+      expect(
+        activeModuleIds([...registry, vault], const {}),
+        contains('vault'),
+      );
+      expect(
+        activeModuleIds(
+          [...registry, vault],
+          const {'vault': true},
+          guest: true,
+        ),
+        {'birthdays', 'gifts'},
+      );
+    });
+
     test('keeps the registry order and ignores unknown ids', () {
       final ids = activeModuleIds(registry, const {
         'books': true,

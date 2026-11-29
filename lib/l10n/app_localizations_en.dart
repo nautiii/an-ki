@@ -2236,4 +2236,274 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inboxSeeSeries => 'View';
+
+  @override
+  String get moduleFinances => 'Finances';
+
+  @override
+  String get moduleFinancesDescription =>
+      'Your spending and income, month by month, encrypted on this phone';
+
+  @override
+  String get moduleRequiresAccount => 'Available with an account';
+
+  @override
+  String get financeUnlockReason => 'Unlock Finances';
+
+  @override
+  String get financeLockedTitle => 'Finances is locked';
+
+  @override
+  String get financeLockedMessage =>
+      'Your operations stay encrypted. Open with your fingerprint or your phone\'s code.';
+
+  @override
+  String get financeNoScreenLockTitle => 'Secure your phone first';
+
+  @override
+  String get financeNoScreenLockMessage =>
+      'Finances opens with your phone\'s screen lock. Add a code, a pattern or a fingerprint in its settings, then come back here.';
+
+  @override
+  String get financeNoScreenLockDone => 'Done';
+
+  @override
+  String get financeLock => 'Lock';
+
+  @override
+  String get financeImport => 'Import a statement';
+
+  @override
+  String get financeFirstTitle => 'Your spending, month by month';
+
+  @override
+  String get financeFirstMessage =>
+      'Import the CSV statement of your BoursoBank account: AnKi sorts your operations by category and encrypts them on this phone.';
+
+  @override
+  String get financeFirstHelp =>
+      'In the BoursoBank app, export your current account\'s operations as CSV, then pick the file here.';
+
+  @override
+  String get financeForeignTitle => 'Operations encrypted on another phone';
+
+  @override
+  String get financeForeignMessage =>
+      'They only open with that phone\'s key, or the one from before a reinstall. Erase them to import your statements here.';
+
+  @override
+  String get financeStartOver => 'Erase and start over';
+
+  @override
+  String get financeStartOverTitle => 'Erase these operations?';
+
+  @override
+  String get financeStartOverMessage =>
+      'They\'ll disappear from your account, for the other phone too. Your statements remain available in the BoursoBank app.';
+
+  @override
+  String financeUnreadableMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months encrypted on another phone, unreadable here',
+      one: '1 month encrypted on another phone, unreadable here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeErrorTitle => 'Finances unavailable';
+
+  @override
+  String get financePreviousMonth => 'Previous month';
+
+  @override
+  String get financeNextMonth => 'Next month';
+
+  @override
+  String get financeSpent => 'Spent';
+
+  @override
+  String get financeIncome => 'Income';
+
+  @override
+  String get financeBalance => 'Month\'s balance';
+
+  @override
+  String financeComparedToDate(String amount, String month) {
+    return '$amount by the same date in $month';
+  }
+
+  @override
+  String financeComparedMonth(String amount, String month) {
+    return '$amount in $month';
+  }
+
+  @override
+  String financeLastImport(String date) {
+    return 'Last import on $date';
+  }
+
+  @override
+  String get financeByCategory => 'By category';
+
+  @override
+  String get financeExcluded => 'Outside the budget';
+
+  @override
+  String financeCategorySemantics(String category, String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count operations',
+      one: '1 operation',
+    );
+    return '$category, $amount, $_temp0';
+  }
+
+  @override
+  String get financeUncategorized => 'To categorize';
+
+  @override
+  String get financeOperations => 'Operations';
+
+  @override
+  String get financeShowAllCategories => 'All categories';
+
+  @override
+  String get financeNoOperationInCategory =>
+      'No operation in this category this month.';
+
+  @override
+  String get financeLoading => 'Loading your finances';
+
+  @override
+  String get financeOperationCategory => 'Category';
+
+  @override
+  String get financeNewCategory => 'New category';
+
+  @override
+  String get financeAddCategory => 'Add the category';
+
+  @override
+  String financeApplyToLabel(String label) {
+    return 'All “$label” operations';
+  }
+
+  @override
+  String get financeApplyToLabelDetail =>
+      'Those already imported and the next ones';
+
+  @override
+  String financeCounted(String category) {
+    return 'Count “$category” in the budget';
+  }
+
+  @override
+  String get financeCountedDetail =>
+      'Turn it off for transfers to your own accounts';
+
+  @override
+  String get financeImported => 'Statement imported';
+
+  @override
+  String financeImportAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new operations',
+      one: '1 new operation',
+      zero: 'No new operation: this statement was already imported.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeImportKnown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count already known, left as they were',
+      one: '1 already known, left as it was',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeImportUncategorized(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count to categorize',
+      one: '1 to categorize',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeImportTooOld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count older than 24 months, skipped',
+      one: '1 older than 24 months, skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String financeImportSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unreadable lines, skipped',
+      one: '1 unreadable line, skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get financeImportFileNote =>
+      'The file stays unencrypted in your downloads: delete it from the Files app.';
+
+  @override
+  String get financeImportDone => 'See the month';
+
+  @override
+  String get financeErrorUnknownFormat =>
+      'This file isn\'t a BoursoBank statement AnKi knows. Export your account\'s operations as CSV, then try again.';
+
+  @override
+  String get financeErrorEmptyStatement =>
+      'This statement holds no readable operation.';
+
+  @override
+  String get financeErrorFileTooLarge =>
+      'This file is too large for a statement (5 MB at most).';
+
+  @override
+  String get financeErrorUnreadableFile =>
+      'This file couldn\'t be read. Try again, or export it again.';
+
+  @override
+  String get financeErrorForeignData =>
+      'Operations encrypted on another phone are already there: erase them before importing here.';
+
+  @override
+  String get financeErrorUndecryptable =>
+      'This data doesn\'t open on this phone.';
+
+  @override
+  String get financeErrorKeyStorage =>
+      'The phone\'s secure storage isn\'t responding. Restart AnKi, then try again; if it still doesn\'t, erase and start over.';
+
+  @override
+  String get financeErrorStorage =>
+      'The change couldn\'t be saved. Check your connection and try again.';
+
+  @override
+  String get financeErrorFirstImportOffline =>
+      'The first import needs a connection: AnKi first checks that no Finances data already exists on your account. Check your connection and try again.';
 }

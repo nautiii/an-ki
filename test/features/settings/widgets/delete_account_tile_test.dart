@@ -9,6 +9,8 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/category_repository.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/finances/data/finance_key_store.dart';
+import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/features/settings/widgets/delete_account_tile.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
@@ -17,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
+import '../../../support/finance_fakes.dart';
 import '../../../support/test_harness.dart';
 
 const _profile = UserProfile(
@@ -60,6 +63,8 @@ void main() {
         bookshelfRepositoryProvider.overrideWithValue(
           FakeBookshelfRepository(),
         ),
+        financeRepositoryProvider.overrideWithValue(FakeFinanceRepository()),
+        financeKeyStoreProvider.overrideWithValue(FakeFinanceKeyStore()),
         categoryRepositoryProvider.overrideWithValue(
           RecordingCategoryRepository(const []),
         ),

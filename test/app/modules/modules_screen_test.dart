@@ -32,11 +32,13 @@ void main() {
   Future<void> pumpScreen(
     WidgetTester tester, {
     UserDataEraser? eraseBooks,
+    bool guest = false,
     List<Override> overrides = const [],
   }) => tester.pumpHarness(
     const ModulesScreen(),
     overrides: [
       currentUidProvider.overrideWithValue('u1'),
+      isGuestProvider.overrideWithValue(guest),
       userRepositoryProvider.overrideWithValue(users),
       moduleErasersProvider.overrideWithValue({
         'books': eraseBooks ?? (uid) async => erased.add(uid),
@@ -46,6 +48,7 @@ void main() {
   );
 
   Finder booksSwitch() => find.widgetWithText(SwitchListTile, 'Livres');
+  Finder financesSwitch() => find.widgetWithText(SwitchListTile, 'Finances');
 
   testWidgets('says what a module does, and that Birthdays is always on', (
     tester,
@@ -64,11 +67,21 @@ void main() {
     expect(find.text('Anniversaires'), findsOneWidget);
     expect(find.text('Qui fête quoi, et quand le souhaiter'), findsOneWidget);
     expect(find.text('Toujours actif'), findsOneWidget);
-    // Un seul interrupteur : Anniversaires n'en a pas.
-    expect(find.byType(Switch), findsOneWidget);
+    // Livres et Finances ont un interrupteur, Anniversaires n'en a pas.
+    expect(find.byType(Switch), findsNWidgets(2));
     expect(tester.widget<SwitchListTile>(booksSwitch()).value, isFalse);
+    expect(tester.widget<SwitchListTile>(financesSwitch()).value, isFalse);
+    expect(
+      find.text(
+        'Vos dépenses et vos rentrées, mois par mois, chiffrées sur ce '
+        'téléphone',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Disponible avec un compte'), findsNothing);
     // Les données d'Anniversaires partent avec le compte, pas d'ici.
     expect(find.text('Effacer les données Livres…'), findsOneWidget);
+    expect(find.text('Effacer les données Finances…'), findsOneWidget);
     expect(find.textContaining('Effacer les données Anniv'), findsNothing);
   });
 
@@ -85,11 +98,27 @@ void main() {
     expect(users.stored?.moduleChoices, {'books': true});
     expect(tester.widget<SwitchListTile>(booksSwitch()).value, isTrue);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(
+      find.descendant(of: booksSwitch(), matching: find.byType(Switch)),
+    );
     await tester.pumpAndSettle();
 
     expect(users.stored?.moduleChoices, {'books': false});
     expect(tester.widget<SwitchListTile>(booksSwitch()).value, isFalse);
+  });
+
+  testWidgets('a guest cannot turn Finances on, and is told why', (
+    tester,
+  ) async {
+    await pumpScreen(tester, guest: true);
+    await tester.pumpAndSettle();
+
+    final finances = tester.widget<SwitchListTile>(financesSwitch());
+    expect(finances.value, isFalse);
+    expect(finances.onChanged, isNull);
+    expect(find.text('Disponible avec un compte'), findsOneWidget);
+    // Livres reste ouvert aux invités.
+    expect(tester.widget<SwitchListTile>(booksSwitch()).onChanged, isNotNull);
   });
 
   testWidgets('waits for the profile with the shape of each switch', (
@@ -103,7 +132,11 @@ void main() {
 
     expect(find.text('Livres'), findsOneWidget);
     expect(find.byType(Switch), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('Chargement des modules')), findsOne);
+    // Une ligne en attente par module facultatif : Livres et Finances.
+    expect(
+      find.bySemanticsLabel(RegExp('Chargement des modules')),
+      findsNWidgets(2),
+    );
   });
 
   testWidgets('without a profile document yet, the switch waits', (

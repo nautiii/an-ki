@@ -556,5 +556,142 @@
   "a11yInboxCreateSeries": "Create the series {series}, volume {number}",
   "inboxOtherSeries": "Another series",
   "inboxPlaced": "Filed in {series} · volume {number}",
-  "inboxSeeSeries": "View"
+  "inboxSeeSeries": "View",
+  "moduleFinances": "Finances",
+  "moduleFinancesDescription": "Your spending and income, month by month, encrypted on this phone",
+  "moduleRequiresAccount": "Available with an account",
+  "financeUnlockReason": "Unlock Finances",
+  "financeLockedTitle": "Finances is locked",
+  "financeLockedMessage": "Your operations stay encrypted. Open with your fingerprint or your phone's code.",
+  "financeNoScreenLockTitle": "Secure your phone first",
+  "financeNoScreenLockMessage": "Finances opens with your phone's screen lock. Add a code, a pattern or a fingerprint in its settings, then come back here.",
+  "financeNoScreenLockDone": "Done",
+  "financeLock": "Lock",
+  "financeImport": "Import a statement",
+  "financeFirstTitle": "Your spending, month by month",
+  "financeFirstMessage": "Import the CSV statement of your BoursoBank account: AnKi sorts your operations by category and encrypts them on this phone.",
+  "financeFirstHelp": "In the BoursoBank app, export your current account's operations as CSV, then pick the file here.",
+  "financeForeignTitle": "Operations encrypted on another phone",
+  "financeForeignMessage": "They only open with that phone's key, or the one from before a reinstall. Erase them to import your statements here.",
+  "financeStartOver": "Erase and start over",
+  "financeStartOverTitle": "Erase these operations?",
+  "financeStartOverMessage": "They'll disappear from your account, for the other phone too. Your statements remain available in the BoursoBank app.",
+  "financeUnreadableMonths": "{count, plural, =1{1 month encrypted on another phone, unreadable here} other{{count} months encrypted on another phone, unreadable here}}",
+  "@financeUnreadableMonths": {
+    "description": "Finances : bandeau des mois scellés ailleurs",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeErrorTitle": "Finances unavailable",
+  "financePreviousMonth": "Previous month",
+  "financeNextMonth": "Next month",
+  "financeSpent": "Spent",
+  "financeIncome": "Income",
+  "financeBalance": "Month's balance",
+  "financeComparedToDate": "{amount} by the same date in {month}",
+  "@financeComparedToDate": {
+    "description": "Bilan du mois en cours : dépenses du mois précédent au même jour",
+    "placeholders": {
+      "amount": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "financeComparedMonth": "{amount} in {month}",
+  "@financeComparedMonth": {
+    "description": "Bilan d'un mois passé : dépenses du mois précédent",
+    "placeholders": {
+      "amount": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "financeLastImport": "Last import on {date}",
+  "@financeLastImport": {
+    "description": "Bilan du mois : date du dernier relevé importé",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "financeByCategory": "By category",
+  "financeExcluded": "Outside the budget",
+  "financeCategorySemantics": "{category}, {amount}, {count, plural, =1{1 operation} other{{count} operations}}",
+  "@financeCategorySemantics": {
+    "description": "Finances : ce que TalkBack lit d'une ligne de catégorie",
+    "placeholders": {
+      "category": { "type": "String" },
+      "amount": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "financeUncategorized": "To categorize",
+  "financeOperations": "Operations",
+  "financeShowAllCategories": "All categories",
+  "financeNoOperationInCategory": "No operation in this category this month.",
+  "financeLoading": "Loading your finances",
+  "financeOperationCategory": "Category",
+  "financeNewCategory": "New category",
+  "financeAddCategory": "Add the category",
+  "financeApplyToLabel": "All “{label}” operations",
+  "@financeApplyToLabel": {
+    "description": "Feuille d'une opération : appliquer la catégorie à toutes celles de ce libellé",
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "financeApplyToLabelDetail": "Those already imported and the next ones",
+  "financeCounted": "Count “{category}” in the budget",
+  "@financeCounted": {
+    "description": "Feuille d'une opération : la catégorie compte en dépense ou en rentrée",
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "financeCountedDetail": "Turn it off for transfers to your own accounts",
+  "financeImported": "Statement imported",
+  "financeImportAdded": "{count, plural, =0{No new operation: this statement was already imported.} =1{1 new operation} other{{count} new operations}}",
+  "@financeImportAdded": {
+    "description": "Compte rendu d'un import : opérations ajoutées",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportKnown": "{count, plural, =1{1 already known, left as it was} other{{count} already known, left as they were}}",
+  "@financeImportKnown": {
+    "description": "Compte rendu d'un import : opérations déjà importées",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportUncategorized": "{count, plural, =1{1 to categorize} other{{count} to categorize}}",
+  "@financeImportUncategorized": {
+    "description": "Compte rendu d'un import : nouvelles opérations sans catégorie",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportTooOld": "{count, plural, =1{1 older than 24 months, skipped} other{{count} older than 24 months, skipped}}",
+  "@financeImportTooOld": {
+    "description": "Compte rendu d'un import : opérations hors de la conservation",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportSkipped": "{count, plural, =1{1 unreadable line, skipped} other{{count} unreadable lines, skipped}}",
+  "@financeImportSkipped": {
+    "description": "Compte rendu d'un import : lignes sans date ou montant lisible",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportFileNote": "The file stays unencrypted in your downloads: delete it from the Files app.",
+  "financeImportDone": "See the month",
+  "financeErrorUnknownFormat": "This file isn't a BoursoBank statement AnKi knows. Export your account's operations as CSV, then try again.",
+  "financeErrorEmptyStatement": "This statement holds no readable operation.",
+  "financeErrorFileTooLarge": "This file is too large for a statement (5 MB at most).",
+  "financeErrorUnreadableFile": "This file couldn't be read. Try again, or export it again.",
+  "financeErrorForeignData": "Operations encrypted on another phone are already there: erase them before importing here.",
+  "financeErrorUndecryptable": "This data doesn't open on this phone.",
+  "financeErrorKeyStorage": "The phone's secure storage isn't responding. Restart AnKi, then try again; if it still doesn't, erase and start over.",
+  "financeErrorStorage": "The change couldn't be saved. Check your connection and try again.",
+  "financeErrorFirstImportOffline": "The first import needs a connection: AnKi first checks that no Finances data already exists on your account. Check your connection and try again."
 }

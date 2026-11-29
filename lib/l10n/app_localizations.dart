@@ -3121,6 +3121,372 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Voir'**
   String get inboxSeeSeries;
+
+  /// Nom du module Finances, libellé de son onglet
+  ///
+  /// In fr, this message translates to:
+  /// **'Finances'**
+  String get moduleFinances;
+
+  /// Modules : ce que fait Finances, en une phrase
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos dépenses et vos rentrées, mois par mois, chiffrées sur ce téléphone'**
+  String get moduleFinancesDescription;
+
+  /// Modules : pour un invité, sous un module qui demande un compte (Finances)
+  ///
+  /// In fr, this message translates to:
+  /// **'Disponible avec un compte'**
+  String get moduleRequiresAccount;
+
+  /// Texte de l'invite du système (biométrie ou code du téléphone) qui ouvre Finances
+  ///
+  /// In fr, this message translates to:
+  /// **'Déverrouillez Finances'**
+  String get financeUnlockReason;
+
+  /// Finances verrouillé : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Finances est verrouillé'**
+  String get financeLockedTitle;
+
+  /// Finances verrouillé : explication
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos opérations restent chiffrées. Ouvrez avec votre empreinte ou le code du téléphone.'**
+  String get financeLockedMessage;
+
+  /// Finances sans verrouillage d'écran du téléphone : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Protégez d\'abord votre téléphone'**
+  String get financeNoScreenLockTitle;
+
+  /// Finances sans verrouillage d'écran : ce qu'il faut faire
+  ///
+  /// In fr, this message translates to:
+  /// **'Finances s\'ouvre avec le verrouillage de votre téléphone. Ajoutez un code, un schéma ou une empreinte dans ses réglages, puis revenez ici.'**
+  String get financeNoScreenLockMessage;
+
+  /// Finances sans verrouillage d'écran : relit le verrouillage du téléphone
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est fait'**
+  String get financeNoScreenLockDone;
+
+  /// Finances : infobulle du bouton qui referme le module
+  ///
+  /// In fr, this message translates to:
+  /// **'Verrouiller'**
+  String get financeLock;
+
+  /// Finances : bouton et infobulle de l'import d'un relevé CSV
+  ///
+  /// In fr, this message translates to:
+  /// **'Importer un relevé'**
+  String get financeImport;
+
+  /// Finances sans données : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos dépenses, mois par mois'**
+  String get financeFirstTitle;
+
+  /// Finances sans données : à quoi sert le module
+  ///
+  /// In fr, this message translates to:
+  /// **'Importez le relevé CSV de votre compte BoursoBank : AnKi range vos opérations par catégorie et les chiffre sur ce téléphone.'**
+  String get financeFirstMessage;
+
+  /// Finances sans données : comment obtenir le relevé
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans l\'app BoursoBank, exportez les opérations de votre compte courant au format CSV, puis choisissez le fichier ici.'**
+  String get financeFirstHelp;
+
+  /// Finances : des données scellées par la clé d'un autre téléphone, titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Opérations chiffrées sur un autre téléphone'**
+  String get financeForeignTitle;
+
+  /// Finances : données d'un autre téléphone, explication
+  ///
+  /// In fr, this message translates to:
+  /// **'Elles ne s\'ouvrent qu\'avec la clé de ce téléphone-là, ou d\'avant une réinstallation. Effacez-les pour importer vos relevés ici.'**
+  String get financeForeignMessage;
+
+  /// Finances : efface les données illisibles ici
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer et recommencer'**
+  String get financeStartOver;
+
+  /// Dialogue d'effacement des données illisibles : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer ces opérations ?'**
+  String get financeStartOverTitle;
+
+  /// Dialogue d'effacement des données illisibles : conséquence
+  ///
+  /// In fr, this message translates to:
+  /// **'Elles disparaîtront de votre compte, aussi pour l\'autre téléphone. Vos relevés restent disponibles dans l\'app BoursoBank.'**
+  String get financeStartOverMessage;
+
+  /// Finances : bandeau des mois scellés ailleurs
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 mois chiffré sur un autre téléphone, illisible ici} other{{count} mois chiffrés sur un autre téléphone, illisibles ici}}'**
+  String financeUnreadableMonths(int count);
+
+  /// Finances : erreur de lecture, titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Finances indisponible'**
+  String get financeErrorTitle;
+
+  /// Finances : infobulle de la flèche vers le mois précédent
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois précédent'**
+  String get financePreviousMonth;
+
+  /// Finances : infobulle de la flèche vers le mois suivant
+  ///
+  /// In fr, this message translates to:
+  /// **'Mois suivant'**
+  String get financeNextMonth;
+
+  /// Bilan du mois : libellé des dépenses
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépensé'**
+  String get financeSpent;
+
+  /// Bilan du mois : libellé des rentrées ; titre de leurs catégories
+  ///
+  /// In fr, this message translates to:
+  /// **'Rentrées'**
+  String get financeIncome;
+
+  /// Bilan du mois : rentrées moins dépenses
+  ///
+  /// In fr, this message translates to:
+  /// **'Solde du mois'**
+  String get financeBalance;
+
+  /// Bilan du mois en cours : dépenses du mois précédent au même jour
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} à la même date en {month}'**
+  String financeComparedToDate(String amount, String month);
+
+  /// Bilan d'un mois passé : dépenses du mois précédent
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} en {month}'**
+  String financeComparedMonth(String amount, String month);
+
+  /// Bilan du mois : date du dernier relevé importé
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier import le {date}'**
+  String financeLastImport(String date);
+
+  /// Finances : titre des catégories de dépenses
+  ///
+  /// In fr, this message translates to:
+  /// **'Par catégorie'**
+  String get financeByCategory;
+
+  /// Finances : titre des catégories qui ne comptent ni en dépense ni en rentrée
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors budget'**
+  String get financeExcluded;
+
+  /// Finances : ce que TalkBack lit d'une ligne de catégorie
+  ///
+  /// In fr, this message translates to:
+  /// **'{category}, {amount}, {count, plural, =1{1 opération} other{{count} opérations}}'**
+  String financeCategorySemantics(String category, String amount, int count);
+
+  /// Finances : opération sans catégorie
+  ///
+  /// In fr, this message translates to:
+  /// **'À catégoriser'**
+  String get financeUncategorized;
+
+  /// Finances : titre de la liste des opérations
+  ///
+  /// In fr, this message translates to:
+  /// **'Opérations'**
+  String get financeOperations;
+
+  /// Finances : infobulle qui retire le filtre par catégorie
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les catégories'**
+  String get financeShowAllCategories;
+
+  /// Finances : liste filtrée vide
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune opération dans cette catégorie ce mois-ci.'**
+  String get financeNoOperationInCategory;
+
+  /// Finances : chargement, lu par TalkBack
+  ///
+  /// In fr, this message translates to:
+  /// **'Chargement de vos finances'**
+  String get financeLoading;
+
+  /// Feuille d'une opération : titre du choix de catégorie
+  ///
+  /// In fr, this message translates to:
+  /// **'Catégorie'**
+  String get financeOperationCategory;
+
+  /// Feuille d'une opération : champ d'une nouvelle catégorie
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle catégorie'**
+  String get financeNewCategory;
+
+  /// Feuille d'une opération : infobulle du bouton qui ajoute la catégorie tapée
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter la catégorie'**
+  String get financeAddCategory;
+
+  /// Feuille d'une opération : appliquer la catégorie à toutes celles de ce libellé
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les opérations « {label} »'**
+  String financeApplyToLabel(String label);
+
+  /// Feuille d'une opération : précision de l'interrupteur précédent
+  ///
+  /// In fr, this message translates to:
+  /// **'Celles déjà importées et les prochaines'**
+  String get financeApplyToLabelDetail;
+
+  /// Feuille d'une opération : la catégorie compte en dépense ou en rentrée
+  ///
+  /// In fr, this message translates to:
+  /// **'Compter « {category} » dans le budget'**
+  String financeCounted(String category);
+
+  /// Feuille d'une opération : précision de l'interrupteur précédent
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivez-le pour les virements vers vos propres comptes'**
+  String get financeCountedDetail;
+
+  /// Compte rendu d'un import : titre
+  ///
+  /// In fr, this message translates to:
+  /// **'Relevé importé'**
+  String get financeImported;
+
+  /// Compte rendu d'un import : opérations ajoutées
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucune nouvelle opération : ce relevé était déjà importé.} =1{1 nouvelle opération} other{{count} nouvelles opérations}}'**
+  String financeImportAdded(int count);
+
+  /// Compte rendu d'un import : opérations déjà importées
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 déjà connue, laissée telle quelle} other{{count} déjà connues, laissées telles quelles}}'**
+  String financeImportKnown(int count);
+
+  /// Compte rendu d'un import : nouvelles opérations sans catégorie
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 à catégoriser} other{{count} à catégoriser}}'**
+  String financeImportUncategorized(int count);
+
+  /// Compte rendu d'un import : opérations hors de la conservation
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 de plus de 24 mois, ignorée} other{{count} de plus de 24 mois, ignorées}}'**
+  String financeImportTooOld(int count);
+
+  /// Compte rendu d'un import : lignes sans date ou montant lisible
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 ligne illisible, ignorée} other{{count} lignes illisibles, ignorées}}'**
+  String financeImportSkipped(int count);
+
+  /// Compte rendu d'un import : rappel de supprimer le relevé
+  ///
+  /// In fr, this message translates to:
+  /// **'Le fichier reste en clair dans vos téléchargements : supprimez-le depuis l\'app Fichiers.'**
+  String get financeImportFileNote;
+
+  /// Compte rendu d'un import : ferme la feuille
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le mois'**
+  String get financeImportDone;
+
+  /// Import : fichier sans les colonnes d'un relevé
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n\'est pas un relevé BoursoBank reconnu. Exportez les opérations de votre compte au format CSV, puis réessayez.'**
+  String get financeErrorUnknownFormat;
+
+  /// Import : relevé sans opération
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce relevé ne contient aucune opération lisible.'**
+  String get financeErrorEmptyStatement;
+
+  /// Import : fichier trop gros
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier est trop gros pour un relevé (5 Mo au plus).'**
+  String get financeErrorFileTooLarge;
+
+  /// Import : fichier illisible
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier n\'a pas pu être lu. Réessayez, ou exportez-le à nouveau.'**
+  String get financeErrorUnreadableFile;
+
+  /// Import refusé : données d'un autre téléphone
+  ///
+  /// In fr, this message translates to:
+  /// **'Des opérations chiffrées sur un autre téléphone sont déjà là : effacez-les avant d\'importer ici.'**
+  String get financeErrorForeignData;
+
+  /// Finances : document illisible avec la clé de ce téléphone
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces données ne s\'ouvrent pas sur ce téléphone.'**
+  String get financeErrorUndecryptable;
+
+  /// Finances : clé illisible dans le stockage sécurisé
+  ///
+  /// In fr, this message translates to:
+  /// **'Le stockage sécurisé du téléphone ne répond pas. Redémarrez AnKi, puis réessayez ; s\'il ne répond toujours pas, effacez et recommencez.'**
+  String get financeErrorKeyStorage;
+
+  /// Finances : écriture refusée par Firestore
+  ///
+  /// In fr, this message translates to:
+  /// **'La modification n\'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.'**
+  String get financeErrorStorage;
+
+  /// Import : premier import sur ce téléphone, hors ligne
+  ///
+  /// In fr, this message translates to:
+  /// **'Le premier import se fait en ligne : AnKi vérifie d\'abord qu\'aucune donnée Finances n\'existe déjà sur votre compte. Vérifiez votre connexion et réessayez.'**
+  String get financeErrorFirstImportOffline;
 }
 
 class _AppLocalizationsDelegate

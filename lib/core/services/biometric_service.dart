@@ -48,6 +48,28 @@ class BiometricService {
     }
   }
 
+  /// Le téléphone a un verrouillage d'écran : code, schéma, mot de passe ou
+  /// biométrie.
+  Future<bool> canAuthenticateDevice() async {
+    try {
+      return await _auth.isDeviceSupported();
+    } on Exception {
+      return false;
+    }
+  }
+
+  /// Demande la biométrie, ou à défaut le code du téléphone. [reason] :
+  /// texte de l'invite, choisi et traduit par l'UI. Faux pour un refus, une
+  /// annulation ou une erreur : local_auth les lève en `LocalAuthException`
+  /// (annulée, expirée, trop d'essais), pas en `PlatformException`.
+  Future<bool> authenticateDevice({required String reason}) async {
+    try {
+      return await _auth.authenticate(localizedReason: reason);
+    } on Exception {
+      return false;
+    }
+  }
+
   /// Génère un nouveau token unique.
   String generateToken() {
     return const Uuid().v4();

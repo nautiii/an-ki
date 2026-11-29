@@ -6,6 +6,8 @@ import 'package:an_ki/core/providers/user_data_hooks.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
+import 'package:an_ki/features/finances/data/finance_key_store.dart';
+import 'package:an_ki/features/finances/domain/finance_failure.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,10 +15,12 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_providers.dart';
+import '../../support/finance_fakes.dart';
 
 void main() {
   late FakeFirebaseFirestore db;
   late FakeContactLinkRepository links;
+  late FakeFinanceKeyStore financeKeys;
 
   /// Les crochets du registre, Anniversaires seul actif : un module désactivé
   /// garde ses données, qui partent avec le compte et suivent l'invité.
@@ -26,6 +30,7 @@ void main() {
       firestoreProvider.overrideWithValue(db),
       activeModulesProvider.overrideWithValue([birthdaysModule]),
       contactLinkRepositoryProvider.overrideWithValue(links),
+      financeKeyStoreProvider.overrideWithValue(financeKeys),
       ...moduleDataHooks,
     ],
   );
@@ -85,6 +90,14 @@ void main() {
       'title': 'One Piece',
       'lookup': 'found',
     });
+    // Finances : des enveloppes scellées, et la clé de ce téléphone.
+    financeKeys = FakeFinanceKeyStore(
+      keys: {'u1': financeKey('k1'), 'someone-else': financeKey('k2')},
+    );
+    for (final uid in ['u1', 'someone-else']) {
+      await shelfOf(uid, 'financeMonths').doc('2026-11').set({'v': 1});
+      await shelfOf(uid, 'financeSettings').doc('main').set({'v': 1});
+    }
   });
 
   test('erases the data of every registered module, active or not', () async {
@@ -106,13 +119,23 @@ void main() {
     expect((await shelfOf('u1', 'bookVolumes').get()).docs, isEmpty);
     // Les liaisons aux contacts de ce téléphone aussi.
     expect(links.links['u1'], isNull);
+    // Finances : ses mois, ses réglages et la clé de ce téléphone.
+    expect((await shelfOf('u1', 'financeMonths').get()).docs, isEmpty);
+    expect((await shelfOf('u1', 'financeSettings').get()).docs, isEmpty);
+    expect(financeKeys.keys.containsKey('u1'), isFalse);
     // Rien d'un autre compte.
     expect(await exists('books', 'k2'), isTrue);
     expect(links.links['someone-else'], isNotNull);
+    expect(
+      (await shelfOf('someone-else', 'financeMonths').get()).docs,
+      hasLength(1),
+    );
+    expect(financeKeys.keys.containsKey('someone-else'), isTrue);
   });
 
   test('a phone storage failure does not stop the account deletion', () async {
     links.failure = ContactLinkFailure.storageFailed;
+    financeKeys.failure = FinanceFailure.keyStorage;
     final erasers = makeContainer().read(userDataErasersProvider);
 
     for (final erase in erasers) {
@@ -120,6 +143,7 @@ void main() {
     }
 
     expect(await exists('birthday', 'b1'), isFalse);
+    expect((await shelfOf('u1', 'financeMonths').get()).docs, isEmpty);
   });
 
   test('moves the books of a guest, even with Books off', () async {

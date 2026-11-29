@@ -15,6 +15,9 @@ class FakeBiometricChannels {
   Object? authenticateArguments;
   bool throwPlatformException = false;
 
+  /// Le stockage sécurisé échoue à chaque appel (clé du Keystore perdue).
+  bool storageFails = false;
+
   static const _localAuth = MethodChannel('plugins.flutter.io/local_auth');
   static const _secureStorage = MethodChannel(
     'plugins.it_nomads.com/flutter_secure_storage',
@@ -41,6 +44,7 @@ class FakeBiometricChannels {
     });
 
     _messenger.setMockMethodCallHandler(_secureStorage, (call) async {
+      if (storageFails) throw PlatformException(code: 'Exception');
       final args = (call.arguments as Map?)?.cast<String, dynamic>() ?? {};
       final key = args['key'] as String?;
       switch (call.method) {
