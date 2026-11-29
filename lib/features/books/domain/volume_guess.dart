@@ -36,7 +36,7 @@ enum GuessConfidence {
   /// (« Tome 7 : Alors, tout tombe »).
   medium,
 
-  /// Champs structurés de la BnF (225/461) : série et numéro catalogués.
+  /// Champs structurés de la BnF (225, 461, 200 `$h`) : série et numéro catalogués.
   high,
 }
 

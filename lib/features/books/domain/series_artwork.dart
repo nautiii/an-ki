@@ -63,20 +63,40 @@ List<Series> seriesToIllustrate(
 /// `seriesKey` qu'une des siennes, ou les mêmes lettres une fois les espaces
 /// ôtées : « SPY×FAMILY » et « Spy x Family ») ; null quand aucun : mieux
 /// vaut les initiales qu'une couverture d'une autre œuvre.
+///
+/// Sans titre qui corresponde en entier, le titre avant son sous-titre
+/// compte aussi (« Chiruran: Shinsengumi Requiem » pour « Chiruran ») : les
+/// éditions françaises gardent souvent le seul nom court.
 String? matchArtwork(Series series, List<ArtworkCandidate> candidates) {
   final keys = {seriesKey(series.name), ...series.keys}
     ..removeWhere((key) => key.isEmpty);
   final compact = keys.map(_compact).toSet();
-  for (final candidate in candidates) {
-    final url = candidate.imageUrl;
-    if (url == null || url.isEmpty) continue;
-    for (final title in candidate.titles) {
-      final key = seriesKey(title);
-      if (key.isEmpty) continue;
-      if (keys.contains(key) || compact.contains(_compact(key))) return url;
-    }
+  bool matches(String title) {
+    final key = seriesKey(title);
+    return key.isNotEmpty &&
+        (keys.contains(key) || compact.contains(_compact(key)));
   }
-  return null;
+
+  final withImage = [
+    for (final candidate in candidates)
+      if (candidate.imageUrl case final url? when url.isNotEmpty)
+        (url, candidate.titles),
+  ];
+  for (final (url, titles) in withImage) {
+    if (titles.any(matches)) return url;
+  }
+  // Le titre court ne compte que s'il désigne une seule œuvre : plusieurs
+  // (« Dragon Quest: Dai no Daibouken », « Dragon Quest: Emblem of Roto »),
+  // ce serait la couverture d'un dérivé pris au hasard.
+  final shortened = {
+    for (final (url, titles) in withImage)
+      if (titles.any((title) {
+        final colon = title.indexOf(':');
+        return colon > 0 && matches(title.substring(0, colon));
+      }))
+        url,
+  };
+  return shortened.length == 1 ? shortened.single : null;
 }
 
 /// [key] sans espaces ni « x » isolé entre deux mots (le « × » des titres

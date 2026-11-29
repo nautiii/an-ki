@@ -170,6 +170,54 @@ void main() {
       );
       expect(matchArtwork(_series('Tintin'), const []), isNull);
     });
+
+    test('the title before its subtitle matches (« Chiruran: … »)', () {
+      final url = matchArtwork(_series('Chiruran'), [
+        _candidate(['Otome Chiruran: Taishou'], 'https://otome'),
+        _candidate(['Chiruran: X'], null),
+        _candidate([
+          'Chiruran: Shinsengumi Requiem',
+          'The Shinsengumi',
+        ], 'https://chiruran'),
+      ]);
+
+      expect(url, 'https://chiruran');
+      expect(
+        matchArtwork(_series('Chiruran'), [
+          _candidate(['Otome Chiruran: Taishou']),
+          _candidate([':Chiruran gaiden']),
+        ]),
+        isNull,
+      );
+    });
+
+    test('a compact name matches before the colon too', () {
+      expect(
+        matchArtwork(_series('Spy x Family'), [
+          _candidate(['SPY×FAMILY: Family Portrait']),
+        ]),
+        'https://a',
+      );
+    });
+
+    test('a short title shared by several works gives nothing', () {
+      expect(
+        matchArtwork(_series('Dragon Quest'), [
+          _candidate(['Dragon Quest: Dai no Daibouken'], 'https://dai'),
+          _candidate(['Dragon Quest: Emblem of Roto'], 'https://roto'),
+        ]),
+        isNull,
+      );
+    });
+
+    test('a whole title wins over a shortened one further up', () {
+      final url = matchArtwork(_series('Naruto'), [
+        _candidate(['Naruto: Shippuden'], 'https://shippuden'),
+        _candidate(['NARUTO'], 'https://naruto'),
+      ]);
+
+      expect(url, 'https://naruto');
+    });
   });
 
   test('candidates compare by value', () {
