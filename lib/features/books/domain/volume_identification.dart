@@ -25,10 +25,11 @@ class const IdentifiedVolume({
 /// Google Books ([google]) ; null quand aucune ne le connaît.
 ///
 /// Les réponses sont fusionnées (`mergeMetadata`), puis `guessVolume` passe
-/// sur la fusion. Quand la BnF ne structure pas la série, la fusion peut perdre
-/// ce que le titre de Google en disait (« Les Aventures de Tintin » +
-/// « Tome 11 ») : la réponse de Google seule est aussi devinée, et la
-/// meilleure confiance l'emporte (la fusion à égalité).
+/// sur la fusion. Quand la BnF ne numérote pas la série (aucune série, ou la
+/// seule collection de l'éditeur, « Pika shônen »), la fusion peut perdre ce
+/// que le titre de Google en disait (« Gachiakuta Tome 17 », « Les Aventures
+/// de Tintin » + « Tome 11 ») : la réponse de Google seule est aussi devinée,
+/// et la meilleure confiance l'emporte (la fusion à égalité).
 IdentifiedVolume? identifyVolume(
   String isbn, {
   BookMetadata? bnf,
@@ -37,7 +38,7 @@ IdentifiedVolume? identifyVolume(
   final merged = mergeMetadata(bnf, google);
   if (merged == null) return null;
   var guess = guessVolume(merged);
-  if (bnf?.seriesTitle == null && google != null && bnf != null) {
+  if (bnf?.seriesNumber == null && google != null && bnf != null) {
     final alone = guessVolume(google);
     if (alone != null &&
         (guess == null || alone.confidence.index > guess.confidence.index)) {

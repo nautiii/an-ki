@@ -153,6 +153,63 @@ void main() {
       },
     );
 
+    // Notices déposées par l'éditeur à la sortie, enregistrées le 29 novembre
+    // 2026 : le numéro est en 200 $h, sans titre de partie, à côté d'une
+    // collection d'éditeur sans numéro (« Pika shônen », « Seinen »).
+    test('Gachiakuta 16: the number of the part, not the collection', () async {
+      final catalog = catalogAnswering(fixture('bnf_gachiakuta_16.xml'));
+
+      expect(
+        await catalog.fetchByIsbn('9791043306358'),
+        const BookMetadata(
+          title: 'Gachiakuta',
+          authors: ['Kei Urana', 'Hideyoshi Andou'],
+          publisher: 'Pika éditions',
+          publishedDate: '2026',
+          seriesTitle: 'Gachiakuta',
+          seriesNumber: 16,
+          isbn: '9791043306358',
+        ),
+      );
+    });
+
+    test('MAD 4: a « Seinen » collection is not the series', () async {
+      final catalog = catalogAnswering(fixture('bnf_mad_4.xml'));
+
+      expect(
+        await catalog.fetchByIsbn('9782820355171'),
+        const BookMetadata(
+          title: 'MAD',
+          // « $c Auteur du texte » : un auteur écrit en toutes lettres.
+          authors: ['Yusuke Otori'],
+          publisher: 'Crunchyroll',
+          publishedDate: '2026',
+          seriesTitle: 'MAD',
+          seriesNumber: 4,
+          isbn: '9782820355171',
+        ),
+      );
+    });
+
+    test('Chiruran 27: the complement stays the subtitle, the translator '
+        'written out is no author', () async {
+      final catalog = catalogAnswering(fixture('bnf_chiruran_27.xml'));
+
+      expect(
+        await catalog.fetchByIsbn('9782382815908'),
+        const BookMetadata(
+          title: 'Chiruran',
+          subtitle: 'shinsen gumi requiem',
+          authors: ["Shin'ya Umemura"],
+          publisher: 'Mangetsu',
+          publishedDate: '2026',
+          seriesTitle: 'Chiruran',
+          seriesNumber: 27,
+          isbn: '9782382815908',
+        ),
+      );
+    });
+
     test('no record: null', () async {
       final catalog = catalogAnswering(fixture('bnf_no_record.xml'));
 
@@ -186,6 +243,50 @@ void main() {
       expect(metadata!.title, 'Alors, tout tombe');
       expect(metadata.seriesTitle, 'Blacksad');
       expect(metadata.seriesNumber, 7);
+    });
+
+    test(
+      'a part number without a part title makes the title a series',
+      () async {
+        final metadata = await parse(
+          field('200', {'a': 'Frieren', 'h': 'Vol. 14'}) +
+              field('225', {'a': 'Shonen'}),
+        );
+
+        expect(metadata!.title, 'Frieren');
+        expect(metadata.seriesTitle, 'Frieren');
+        expect(metadata.seriesNumber, 14);
+      },
+    );
+
+    test('a part that is no number keeps the collection', () async {
+      final metadata = await parse(
+        field('200', {'a': 'Spy x family', 'h': 'saison 1'}) +
+            field('225', {'a': 'Crunchyroll'}),
+      );
+
+      expect(metadata!.seriesTitle, 'Crunchyroll');
+      expect(metadata.seriesNumber, isNull);
+    });
+
+    test('a linked series keeps its name, the part gives the number', () async {
+      final metadata = await parse(
+        field('200', {'a': 'Naruto', 'h': '1'}) +
+            field('461', {'t': 'Naruto, Konoha shinden'}),
+      );
+
+      expect(metadata!.seriesTitle, 'Naruto, Konoha shinden');
+      expect(metadata.seriesNumber, 1);
+    });
+
+    test('a numbered collection wins over the number of the part', () async {
+      final metadata = await parse(
+        field('200', {'a': 'Blue lock', 'h': '4'}) +
+            field('225', {'a': 'Blue lock', 'v': '3'}),
+      );
+
+      expect(metadata!.seriesTitle, 'Blue lock');
+      expect(metadata.seriesNumber, 3);
     });
 
     test('461 wins over 225 when both are numbered', () async {

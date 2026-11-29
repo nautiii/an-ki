@@ -16,7 +16,7 @@ class const BookMetadata({
   final String? publishedDate,
   final String? imageUrl,
 
-  /// Titre de la série quand la source le structure (BnF 225/461), sans le
+  /// Titre de la série quand la source le structure (BnF 225, 461, 200 `$h`), sans le
   /// numéro.
   final String? seriesTitle,
 

@@ -55,6 +55,54 @@ void main() {
     expect(identified?.guess?.number, 11);
   });
 
+  test('a publisher collection without number lets Google number it', () {
+    // Gachiakuta 17, notice d'éditeur sans 200 $h : « Pika shônen » seul.
+    final identified = identifyVolume(
+      '9791043308635',
+      bnf: const BookMetadata(
+        title: 'Gachiakuta',
+        authors: ['Kei Urana'],
+        seriesTitle: 'Pika Shônen',
+      ),
+      google: const BookMetadata(
+        title: 'Gachiakuta Tome 17',
+        authors: ['Kei Urana'],
+        publishedDate: '2026-08-26',
+      ),
+    );
+
+    expect(identified?.metadata.publishedDate, '2026-08-26');
+    expect(
+      identified?.guess,
+      const VolumeGuess(
+        seriesName: 'Gachiakuta',
+        number: 17,
+        confidence: GuessConfidence.medium,
+      ),
+    );
+  });
+
+  test('at equal confidence, the merge keeps the BnF series', () {
+    final identified = identifyVolume(
+      '9782344064559',
+      bnf: const BookMetadata(
+        title: 'One Piece - Tome 113',
+        authors: [],
+        seriesTitle: 'Shonen One Piece',
+      ),
+      google: const BookMetadata(title: 'One Piece Vol. 113', authors: []),
+    );
+
+    expect(
+      identified?.guess,
+      const VolumeGuess(
+        seriesName: 'One Piece',
+        number: 113,
+        confidence: GuessConfidence.medium,
+      ),
+    );
+  });
+
   test('Google alone is guessed once', () {
     final identified = identifyVolume(
       _isbn,

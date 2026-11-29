@@ -19,7 +19,7 @@ final bnfCatalogProvider = Provider<BnfCatalog>(
 
 /// Catalogue de la Bibliothèque nationale de France, interrogé en SRU : sans
 /// clé (licence ouverte), et les notices disent la série et le numéro du tome
-/// dans des champs structurés (UNIMARC 225 et 461).
+/// dans des champs structurés (UNIMARC 225, 461, et 200 `$h`).
 ///
 /// Convertit une réponse `unimarcxchange` ↔ [BookMetadata]. Ni logique métier,
 /// ni texte d'UI, ni état. Une notice naît au dépôt légal : un tome paru depuis
@@ -163,18 +163,19 @@ BookMetadata? _metadataFromRecord(XmlElement record, String? isbn) {
   }
 
   // 200 : $a titre, $e complément du titre ; $h et $i quand le titre est celui
-  // d'une partie (« $a Blacksad $h 7 $i Alors, tout tombe »).
+  // d'une partie (« $a Blacksad $h 7 $i Alors, tout tombe »). Les notices
+  // que l'éditeur dépose à la sortie n'ont souvent que le numéro, sans titre
+  // de partie (« $a Gachiakuta $h 16 ») : $a est alors la série.
   final titleField = tagged('200').firstOrNull;
   if (titleField == null) return null;
   final part = titleField.first('i');
   final title = part ?? titleField.first('a');
   if (title == null) return null;
-  final partSeries = part == null || titleField.first('a') == null
+  final partNumber = parseVolumeNumber(titleField.first('h') ?? '');
+  final partSeries =
+      titleField.first('a') == null || (part == null && partNumber == null)
       ? null
-      : _Series(
-          titleField.first('a')!,
-          parseVolumeNumber(titleField.first('h') ?? ''),
-        );
+      : _Series(titleField.first('a')!, partNumber);
 
   final authors = <String>[
     for (final field in [...tagged('700'), ...tagged('701'), ...tagged('702')])
@@ -289,11 +290,21 @@ final _dayMonthYear = RegExp(r'(?<!\d)(?:(\d{1,2})/)?(\d{1,2})/(\d{4})(?!\d)');
 /// postfacier.
 const _notAuthorRoles = {'730', '080', '075'};
 
+/// Les mêmes fonctions, écrites en toutes lettres.
+final _notAuthorWords = RegExp(r'traduct|préfac|postfac', caseSensitive: false);
+
 /// « Prénom Nom » d'un champ 700/701/702 ; null pour un traducteur ou un
-/// préfacier, ou sans nom.
+/// préfacier (code `$4`, ou en toutes lettres en `$c` dans les notices
+/// d'éditeur : « $c Traducteur »), ou sans nom.
 String? _authorName(_DataField field) {
   final role = field.first('4');
   if (role != null && _notAuthorRoles.contains(role)) return null;
+  // « Auteur et traducteur » reste un auteur.
+  if (field.first('c') case final written?
+      when _notAuthorWords.hasMatch(written) &&
+          !written.toLowerCase().contains('auteur')) {
+    return null;
+  }
   final surname = field.first('a');
   if (surname == null) return null;
   final forename = field.first('b');
