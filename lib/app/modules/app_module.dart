@@ -22,7 +22,7 @@ class const AppModule({
   required final bool enabledByDefault,
 
   /// Demande un compte : un invité ne peut pas l'activer, et ses données ne
-  /// suivent donc jamais une reprise d'invité (Finances, D17).
+  /// suivent donc jamais une reprise d'invité (Finances, D20).
   final bool requiresAccount = false,
 
   /// Icônes de son onglet, au repos et sélectionné.

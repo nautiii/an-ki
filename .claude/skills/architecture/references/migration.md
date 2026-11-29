@@ -15,6 +15,19 @@ what you discover.
 ## 1. Not verified outside the tests
 
 Delete each line once done:
+- Finances, lot 1 (D20, 2026-11-29, branch `feat/finances-lot1`), never run on a device
+  (the session had no emulator). First on the emulator with a test account and a fictitious
+  CSV, the debug build started with `--dart-define=FINANCE_ALLOW_CAPTURE=true` for the captures:
+  Réglages › Modules turns Finances on (« Disponible avec un compte » for a guest); the tab
+  asks for the fingerprint or the device code by itself, once; « Importer un relevé » opens the
+  system file picker, the report sheet, the month (summary, categories, operations), a category
+  filters, an operation's sheet moves it; « Verrouiller »; after 5 min in the background or on
+  another tab it asks again. Then, without the define: a screenshot is refused and the recent
+  apps show a blank Finances, the other tabs capture normally. Then on the maintainer's phone,
+  with a real export from the BoursoBank app: the header line is recognised (else note it for
+  `bourso_statement.dart`), the categories look right, a second import of the same file adds
+  nothing; the « hors budget » switch on internal transfers; erasing Finances data from
+  Réglages › Modules, then deleting a test account, leaves no `financeMonths` in the console.
 - Livres redesign and its sheets (ux B9, 2026-11-24 → 25, 8d67a6d → f7ab712), one session on the
   maintainer's phone with their real account, about 30 min, online then in airplane mode; it
   also clears the « real barcode » items of steps 6 to 8 below. In order:

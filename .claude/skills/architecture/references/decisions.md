@@ -24,6 +24,7 @@ when"; changing one is a **system** change (brief + approval) and updates this f
 - D17 Launcher shortcuts with quick_actions
 - D18 Volume covers from the BnF, kept on the phone
 - D19 HCT tones from material_color_utilities, pinned to the SDK's version
+- D20 Finances: bank-statement imports, encrypted on the phone
 - Sources
 
 ---
@@ -649,6 +650,70 @@ package is the one Flutter itself builds schemes with, so no new code ships.
 
 **Revisit when** Flutter is upgraded: if the SDK pins another version of
 material_color_utilities, `flutter pub get` fails to resolve until this pin follows it.
+
+---
+
+## D20 — Finances: bank-statement imports, encrypted on the phone
+
+**Decision.** A third module, Finances (`finances` feature, off by default), shows the
+maintainer's spending and income month by month: totals, categories, operations, a monthly
+budget later. Scope: the BoursoBank current account and its cards only. Lot 1 reads the CSV
+the BoursoBank app exports (picked with `file_selector` 1.1.0, flutter.dev); every document is
+encrypted on the phone with ChaCha20-Poly1305 (RFC 8439, `pointycastle` 4.0.0, bouncycastle.org)
+under a random key kept by `flutter_secure_storage`, so Firestore and its offline cache hold
+ciphertext only (approved 2026-11-29, after the briefs of 2026-11-28).
+
+**Why.** The aim is statistics on operations, not wealth: savings, PEA/CTO and the Amundi PEE are
+out (a transfer to them counts as « hors budget »). PSD2 opens payment accounts only and FIDA was
+withdrawn (Commission work programme, 2026-11-04); the free automatic route (Enable Banking's
+restricted mode) needs a backend and brings no categories, while the CSV carries BoursoBank's
+own categories. Operations reveal habits, health or beliefs: encrypted on the phone, a stolen
+Google account, a faulty rule or Google itself see ciphertext only, and D8's offline cache stays.
+ChaCha20-Poly1305 rather than the AES-GCM of the brief: pointycastle's GCM decrypted two years of
+operations (24 × 50 KB) in 1.6 s, ChaCha20-Poly1305 in 60 ms (AOT, measured 2026-11-29).
+
+**Rejected.**
+- *webcrypto 0.6.2 (BoringSSL)*: its build hook compiles BoringSSL, so every `flutter test` and
+  APK build needs cmake and a C compiler on the maintainer's PC.
+- *Plaintext documents with Firestore persistence off for the module*: no offline, and a stolen
+  account reads every operation.
+- *Aggregators now* (Enable Banking, Powens, Bridge, Tink): a backend (Blaze, Functions, Secret
+  Manager, App Check) or a paid B2B contract before the first useful screen; Enable Banking is
+  lot 4, behind its own decision (backend relay or device key).
+- *Scraping BoursoBank or Amundi*: forbidden — no bank credential ever goes through AnKi.
+
+**How.**
+- Data: `user/{uid}/financeMonths/{yyyy-MM}` (one document per month) and
+  `user/{uid}/financeSettings/main` (category rules, categories left out of the budget, last
+  import), each an envelope `v`, `keyId`, `nonce`, `ct`, `updatedAt`; the plaintext is JSON, the
+  associated data the document path, so a document moved to another path or account fails to
+  open. Kept 24 months. No IBAN, account number, balance or card digits leave the parser.
+- Key: 32 random bytes per account on this phone (`finance_key_<uid>`, in a storage namespace
+  of its own with `resetOnError: false`: flutter_secure_storage's default erases everything on
+  a read error, which would lose the only copy). Created at the first import, online only: the
+  server must first confirm that no Finances document exists, or an empty cache would let a
+  new key overwrite another phone's months. Another phone, a reinstall or a restored backup
+  can't read the documents, nor a key the storage no longer opens: the module says so and
+  offers to erase everything and import again (`FinanceReset`). No recovery phrase yet.
+- The module requires an account (`AppModule.requiresAccount`, a D13 extension): a guest can't
+  turn it on, so it has no guest transfer.
+- Behind its own lock (biometrics or the device's code), whatever the app-wide fingerprint
+  setting: closed at each start and account change, and again after 5 minutes away (the app in
+  the background or another tab); the decrypted data lives only while an unlocked Finances
+  screen shows it (`autoDispose`). `FLAG_SECURE` while visible
+  (channel `an_ki/screen_privacy` in `MainActivity`), lifted only in a debug build run with
+  `--dart-define=FINANCE_ALLOW_CAPTURE=true` for device-runner, on fictitious data.
+- Account deletion erases its documents and this phone's key (module eraser).
+
+**Limits.** The two CSV layouts known on 2026-11-29 (English headers, and the French ones of
+2026 whose first « Solde » column is the amount) are recognized from public descriptions, not
+from a real file: the maintainer's header line confirms them. Amounts are euros. Categories are
+BoursoBank's strings; a duplicate pending/booked operation, if exports carry pending ones, isn't
+detected. iOS can't block screenshots (a veil covers the app switcher only).
+
+**Revisit when** the module opens to other users (consent, privacy policy, AIPD), lot 4 brings
+automatic sync (then: backend relay or device key), a second phone must read the data (a
+recovery phrase wrapping the key), or BoursoBank changes its export again.
 
 ---
 

@@ -171,6 +171,7 @@ feature and is not part of it.
 | `birthday` | auth, user |
 | `reminders` | auth, birthday |
 | `books` | auth, user |
+| `finances` | auth, user |
 | `settings` | auth, user, birthday |
 
 Today (2026-11-08) the graph is the target: the edges `settings -> reminders` (the Birthdays
@@ -184,7 +185,8 @@ deferred).
 ### Modules
 
 A **module** is a bundle of features that the user turns on or off, assembled in `app/modules/`
-(decision D13): Anniversaires = `birthday` + `reminders` (always on), Livres = `books`. Roles:
+(decision D13): Anniversaires = `birthday` + `reminders` (always on), Livres = `books`,
+Finances = `finances` (decision D20: off by default, accounts only). Roles:
 the **foundations** `auth` and `user` serve every module and import none; the **host** `settings`
 lists the modules and hosts their sections, and imports a module only along a declared edge
 (`settings -> birthday`); a **module's features** never import another module's. The registry is

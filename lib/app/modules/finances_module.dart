@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 /// Finances : la feature `finances`, éteinte par défaut et réservée aux
-/// comptes (décision D17). Son onglet est le bilan du mois, derrière son
+/// comptes (décision D20). Son onglet est le bilan du mois, derrière son
 /// propre verrou ; pas d'action flottante : l'import, mensuel, est dans sa
 /// barre, et ne se montre que Finances ouvert.
 final financesModule = AppModule(

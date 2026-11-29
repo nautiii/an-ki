@@ -31,7 +31,7 @@ class const SealedData({
 /// sous d'autres données associées (un autre chemin) ne s'ouvre pas.
 ///
 /// Choisi plutôt qu'AES-GCM, que pointycastle calcule vingt fois plus
-/// lentement en Dart pur (décision D17).
+/// lentement en Dart pur (décision D20).
 class FinanceCipher {
   FinanceCipher([Random? random]) : _random = random ?? Random.secure();
 

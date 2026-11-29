@@ -55,7 +55,7 @@ Map<String, Object?> volumeDoc() => {
   'addedAt': DateTime.utc(2026, 11, 8),
 };
 
-/// Enveloppe de Finances (D17), telle que l'app l'écrit : rien en clair.
+/// Enveloppe de Finances (D20), telle que l'app l'écrit : rien en clair.
 Map<String, Object?> sealed({Object? nonce, Object? ct, Object? v = 1}) => {
   'v': v,
   'keyId': '0123456789abcdef',

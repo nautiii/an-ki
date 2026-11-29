@@ -160,7 +160,7 @@ class _ModuleRow extends ConsumerWidget {
     );
 
     // Un module qui demande un compte ne s'active pas en invité : ses données
-    // ne seraient liées à aucun compte récupérable (Finances, D17).
+    // ne seraient liées à aucun compte récupérable (Finances, D20).
     final needsAccount = module.requiresAccount && ref.watch(isGuestProvider);
 
     if (module.alwaysOn) {

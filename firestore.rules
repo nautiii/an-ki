@@ -24,7 +24,7 @@ service cloud.firestore {
         && !('transferTo' in request.resource.data);
     }
 
-    // Enveloppe de Finances (D17) : un document scellé sur le téléphone,
+    // Enveloppe de Finances (D20) : un document scellé sur le téléphone,
     // exactement ses cinq champs, typés. Aucun montant ni libellé ne passe en
     // clair, et rien d'autre ne s'y glisse.
     function isSealed(data) {
@@ -62,7 +62,7 @@ service cloud.firestore {
         allow delete: if isMarkedFor(resource.data);
       }
 
-      // Finances (D17) : un mois par document (`yyyy-MM`) et des réglages
+      // Finances (D20) : un mois par document (`yyyy-MM`) et des réglages
       // (`main`), scellés, réservés à leur propriétaire. Pas de reprise
       // d'invité : un invité n'active pas le module.
       match /financeMonths/{monthId} {

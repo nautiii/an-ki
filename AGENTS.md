@@ -48,7 +48,8 @@ go_router 17 (pinned, decision D9) · Firebase Auth (Google through google_sign_
 anonymous) and Cloud Firestore (offline persistence on, no Storage) · flutter_local_notifications
 with timezone, replanned daily by workmanager · local_auth with flutter_secure_storage (fingerprint
 lock) · mobile_scanner (ISBN) · flutter_contacts (import) · image_picker (photos) · share_plus
-(system share sheet) · gen-l10n (French template, English).
+(system share sheet) · file_selector (CSV statements) · pointycastle (ChaCha20-Poly1305, Finances
+encrypted on the phone) · gen-l10n (French template, English).
 Every dependency is pinned to an exact version.
 
 ## Commands
@@ -79,7 +80,7 @@ lib/app/            composition root — MaterialApp, route table, shell (tabs),
 lib/core/           feature-agnostic — common/ (dumb shared widgets), theme/, services/ (plugin wrappers),
                     providers/, routing/ (route paths), extensions/, config/, constants/;
                     never imports app/ or a feature
-lib/features/<f>/   auth · user · birthday · books · reminders · settings — domain/, data/, providers/, screens/, widgets/
+lib/features/<f>/   auth · user · birthday · books · finances · reminders · settings — domain/, data/, providers/, screens/, widgets/
 lib/l10n/           intl_fr.arb (template) + intl_en.arb; app_localizations*.dart are generated
 test/               mirrors lib/; test/support/ holds the widget harness and shared fakes
 scripts/            PowerShell: run, build and deploy
@@ -154,5 +155,9 @@ is in `.claude/skills/architecture/references/migration.md`.
   (`user/{uid}.reminders`), and a birthday may have its own or none (`birthday/{id}.reminders`).
   The J-0 one carries « Souhaiter » (Android), which opens AnKi on the share sheet.
 - **Book** — scanned by ISBN and looked up on Google Books; the seed of the gift-ideas feature.
+- **Finances** — the third module (decision D20, accounts only): the operations of the BoursoBank
+  current account, imported from its CSV export, by month and category. Every document is sealed
+  on the phone (`user/{uid}/financeMonths/{yyyy-MM}`, `financeSettings/main`); the key never
+  leaves it, and the module has its own lock.
 - **Session** — the signed-in Firebase user: Google, email or anonymous, with an optional
   biometric lock.

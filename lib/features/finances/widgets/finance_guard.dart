@@ -12,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Lancé avec `--dart-define=FINANCE_ALLOW_CAPTURE=true`, un build de debug
 /// laisse capturer Finances : les captures de device-runner, sur des
-/// données fictives (décision D17). Un build de release protège toujours.
+/// données fictives (décision D20). Un build de release protège toujours.
 const financeAllowsCapture =
     kDebugMode && bool.fromEnvironment('FINANCE_ALLOW_CAPTURE');
 
