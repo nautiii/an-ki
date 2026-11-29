@@ -168,7 +168,7 @@ final ideaRepositoryProvider = Provider<IdeaRepository>(
   ```
   One explicit `match` per collection: the rules are closed by default (firebase skill,
   `references/rules.md`).
-  Existing top-level collections (`birthday`, `books`) keep `where('uid', isEqualTo: uid)` on
+  The existing top-level collection (`birthday`) keeps `where('uid', isEqualTo: uid)` on
   every query (rules are not filters: a query without it is rejected) and set `uid` on create.
   Ownership on update and delete is the rules' job — `resource.data.uid == request.auth.uid`,
   plus `request.resource.data.uid == resource.data.uid` on update so a document can't change

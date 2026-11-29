@@ -64,22 +64,6 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
     }
 
-    // Livres scannés : le propriétaire est le champ `uid`.
-    match /books/{bookId} {
-      allow read: if request.auth != null
-        && resource.data.uid == request.auth.uid;
-      allow delete: if request.auth != null
-        && (resource.data.uid == request.auth.uid || isMarkedFor(resource.data));
-      // Une mise à jour ne peut pas changer le propriétaire du document, sauf
-      // la reprise d'un document marqué.
-      allow update: if request.auth != null
-        && ((resource.data.uid == request.auth.uid
-            && request.resource.data.uid == resource.data.uid)
-          || isTakenOver(resource.data));
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid;
-    }
-
     // Groupes prédéfinis, communs à tous : lus par tout utilisateur connecté,
     // jamais écrits par l'app. Les anciens groupes partagés (sans
     // `predefined`) ne se lisent plus : chacun a sa copie privée.

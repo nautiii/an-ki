@@ -51,10 +51,10 @@ Delete each line once done:
 - Modules the user turns on (B9 step 4, 2026-11-09), on the maintainer's phone with their real
   account: an existing profile (no `modules` field) opens on Anniversaires alone, no bar, its
   reminders still scheduled; Réglages › Modules turns Livres on (the bar and the « Livres » tab
-  appear, the old scanned books show) and off; the choice follows to a second device signed in
+  appear) and off; the choice follows to a second device signed in
   to the same account; a guest who turned Livres on and opens an existing Google account
   (B5.5) finds Livres on there; « Effacer les données Livres… » on a test account only, once
-  online (`books` gone in the console) and once in airplane mode (refused, nothing erased).
+  online (`bookSeries` and `bookVolumes` gone in the console) and once in airplane mode (refused, nothing erased).
 - Livres step 10, discovery card (2026-11-11, branch `claude/books-discovery-480fbc`), on the
   maintainer's phone with their real account, Livres never chosen: after the agenda, below the
   guest backup card when both show, « Nouveau · Livres » appears (never above the hero, never
@@ -90,7 +90,7 @@ Delete each line once done:
   emulator: the « Déjà dans votre collection » notice (2 s, maybe missed by the screenshot) and
   any write-refused snackbar.
 - Livres step 7, shelf and series pages (2026-11-10, branch `claude/books-shelf-c8be56`): on the
-  phone, Livres on, an account with legacy `books` → the
+  phone, Livres on → the
   shelf lists their series A to Z (cover, else initials; the last volume in big digits;
   « Prochain : tome N · date inconnue »; « Il vous manque … » where volumes are missing) and
   « À classer (n) » for the volumes without a series; search « pi » finds One Piece; a series
@@ -107,10 +107,8 @@ Delete each line once done:
   Piece », a recent volume) → the sheet, « Ajouter », the volume in the carousel with its cover;
   in the console `user/{uid}/bookVolumes/{isbn}` with `seriesId`, `number`, `lookup: found`, and
   its `bookSeries` document; a second volume of the same series joins it. Scan in airplane mode
-  → « Pas de connexion… » and nothing written (the old sheet still needs a lookup first). An
-  account with legacy `books`: open the Livres tab once online → its volumes appear, each legacy
-  document carries `importedAt`, reopening imports nothing more; deleting a volume and reopening
-  doesn't bring it back. Account deletion erases `bookSeries`, `bookVolumes` and legacy `books`;
+  → « Pas de connexion… » and nothing written (the old sheet still needs a lookup first). Account
+  deletion erases `bookSeries` and `bookVolumes`;
   a guest with volumes moving to a Google account that already has a series of the same name
   ends with one series.
 - B5.5 (2026-11-05; rules of c626403 deployed the same day), behind the maintainer on a test
@@ -160,20 +158,10 @@ ux-ui backlog (`ux-backlog.md`), not here.
 
 ## 3. Remaining steps
 
-Recommended order: M10 only on a concrete need; the legacy `books` cleanup once the Books module
-runs on the maintainer's devices. Sizes: S < 1 h, M ≈ half a day, L ≈ a day (agent + review).
-
-### Legacy `books` cleanup · S · after the Books module (decision D13, D8 amended 2026-11-08)
-- The Books module (ux B9) imports the top-level `books` lazily at the first opening of its tab
-  (marker `importedAt` on each old document) and keeps them as the way back.
-- Once the maintainer's devices run it: delete the `books` rules, the composite index in
-  `firestore.indexes.json`, the legacy code (repository, import, the old-collection part of the
-  erasers) and, in the console, the leftover documents. Rules and index go through the firebase
-  skill (emulator first, maintainer's deploy).
+Recommended order: M10 only on a concrete need. Sizes: S < 1 h, M ≈ half a day, L ≈ a day (agent + review).
 
 ### M10 — Per-user collections · L · system change, only on a concrete need
-- Left out of M8: move `birthday` to `user/{uid}/…` (`books` moved with the Books module, D8
-  amended 2026-11-08) — data migration with dual read,
+- Left out of M8: move `birthday` to `user/{uid}/…` (`books` is gone, D8 amended) — data migration with dual read,
   rules update deployed by the maintainer, one release of overlap.
 - Worth it only for a concrete need: sharing, rules complexity, cost. Brief and approval first;
   the plan is in the firebase skill, `references/migrations.md` §6.

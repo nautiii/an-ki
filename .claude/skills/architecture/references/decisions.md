@@ -152,8 +152,9 @@ persistence). UI flows don't await Firestore writes. New collections live under
 `user/{uid}/<collection>`; the top-level `birthday` collection keeps `uid` filtering until step
 M10 (only on a concrete need). Client timestamps from `clockProvider`. Amended 2026-11-08: the
 Books module stores its data under `user/{uid}/bookSeries` and `user/{uid}/bookVolumes` (D13);
-the top-level `books` collection is legacy, imported lazily and kept until its cleanup
-(`migration.md`).
+the legacy top-level `books` collection was dropped from the code and the rules file on
+2026-11-28 after the console showed it empty; the production rules deploy and the index deletion
+are held (firebase `console.md` §11).
 
 **Why.** Persistence is on by default on Android/iOS; listeners emit local writes immediately
 while write futures resolve only on server acknowledgement — awaiting them freezes the UI

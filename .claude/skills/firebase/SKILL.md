@@ -40,7 +40,7 @@ use `demo-anki`, which can't reach production).
   the record kept gets what it lacks (`GuestMergePlan.fills`). Optional biometric
   lock: a token on the profile document.
 - **Firestore** (standard edition, offline persistence on): `user/{uid}` and its
-  `categories`, `bookSeries` and `bookVolumes` subcollections; top-level `birthday`, legacy `books`
+  `categories`, `bookSeries` and `bookVolumes` subcollections; top-level `birthday`
   (owned through a `uid` field) and the
   shared `category`. Photos are base64 inside birthday documents.
 - **Files**: `firestore.rules`, `firestore.indexes.json` (a copy of production's),

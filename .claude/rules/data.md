@@ -51,7 +51,7 @@ Patterns with code: architecture skill, `references/patterns.md` §1–4; decisi
 ## Firestore layout and rules
 
 - New per-user collections live under `user/{uid}/<collection>`: isolation comes from the path.
-- The top-level `birthday` and `books` documents (until step M10) carry `uid`: every query filters
+- The top-level `birthday` documents (until step M10) carry `uid`: every query filters
   `where('uid', isEqualTo: uid)` (rules are not filters — a query without it is rejected) and
   every create sets it. `category` documents are the predefined groups only (`predefined: true`),
   read-only for signed-in users and queried with that filter; groups live in

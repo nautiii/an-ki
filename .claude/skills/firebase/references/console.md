@@ -15,6 +15,7 @@ handing over, quote the runbook's commands with the project id and say what to c
 8. Usage, quotas, budget
 9. Production data and test accounts
 10. Older groups out of `category` (applied 2026-11-04)
+11. Legacy `books` closed (held since 2026-11-28)
 
 ---
 
@@ -140,3 +141,21 @@ skipped: the current file contains everything it brought): older shared groups c
 and `other`, the app with the filtered query installed, `firestore.rules.hold` deleted, rules
 deployed. Step 6 stays optional and not done: delete the old non-predefined `category` documents
 (unreadable now). Kept as a record, not a runbook: a new hold gets its own section.
+
+## 11. Legacy `books` closed (held since 2026-11-28)
+
+The rules no longer open the top-level `books` and `firestore.indexes.json` no longer lists its
+index: the Books module reads `user/{uid}/bookSeries` and `bookVolumes` only, and the console
+showed no `books` collection left (2026-11-27). `firestore.rules.hold` keeps these rules off
+production until:
+
+1. Every device signed in to AnKi runs an APK built from the legacy removal or later
+   (`scripts/build_and_deploy.ps1`): an older one still queries `books` when Livres opens, on
+   account deletion and on a guest takeover, and its account deletion would fail.
+2. The console still shows no `books` collection (Firestore › Data).
+3. Delete `firestore.rules.hold` (commit it), then deploy the rules (§1). Then delete the index:
+   Firestore › Indexes › Composite, the `books` one (`uid` ↑, `scannedAt` ↓) › Delete; or
+   `firebase deploy --only firestore:indexes --project an-ki-9b02b`, which lists every index
+   missing from the file and deletes them all on one « yes »: answer yes only if the `books`
+   index is the only one listed (§2). Until then an export (§3) writes the `books` index back
+   into `firestore.indexes.json`: don't commit it.

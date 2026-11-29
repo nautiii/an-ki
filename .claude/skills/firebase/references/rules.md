@@ -21,7 +21,7 @@ change like a schema change: test first, prove it in the emulator, deploy delibe
 | `user/{uid}` | owner | owner | owner | owner, or its marked address |
 | `user/{uid}/categories/{id}` | owner | owner | owner | owner, or its marked address |
 | `user/{uid}/bookSeries/{id}`, `user/{uid}/bookVolumes/{id}` | owner | owner | owner | owner, or its marked address |
-| `birthday/{id}`, `books/{id}` | `resource.data.uid` = caller | `request.resource.data.uid` = caller | owner, `uid` unchanged; or its marked address, taking it (`uid` its own, mark removed) | owner, or its marked address |
+| `birthday/{id}` | `resource.data.uid` = caller | `request.resource.data.uid` = caller | owner, `uid` unchanged; or its marked address, taking it (`uid` its own, mark removed) | owner, or its marked address |
 | `category/{id}` | signed-in, `resource.data.predefined == true` | nobody | nobody | nobody |
 | anything else | nobody | nobody | nobody | nobody |
 
@@ -41,7 +41,7 @@ disagree, the tests win and this table gets fixed.
    `allow read, write: if true`, no `request.time` deadline left from a quick start.
 2. **Ownership by path for new data.** `user/{uid}/<collection>/{id}` with
    `request.auth.uid == userId`: one condition, no field to forge, queries need no filter.
-3. **Ownership by field for the legacy top-level collections** (`birthday`, `books`, until M10):
+3. **Ownership by field for the legacy top-level collection** (`birthday`, until M10):
    read and delete check `resource.data.uid`; create checks `request.resource.data.uid`; update
    checks both and pins the owner (`request.resource.data.uid == resource.data.uid`).
 4. **Split `write`** into `create`, `update`, `delete` as soon as their conditions differ — the

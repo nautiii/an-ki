@@ -337,11 +337,12 @@ void main() {
       });
 
       group('books/{id}', () {
-        test('follows the ownership of birthdays', () async {
-          await db.seed('books/k2', bookOf(bob));
+        // L'ancienne liste de livres a rejoint l'étagère (`bookVolumes`) :
+        // plus aucune règle ne l'ouvre, même à son propriétaire.
+        test('is closed, even to its owner', () async {
+          await db.seed('books/k2', bookOf(alice));
 
-          expect(await db.canCreate(alice, 'books/k1', bookOf(alice)), isTrue);
-          expect(await db.canCreate(alice, 'books/k3', bookOf(bob)), isFalse);
+          expect(await db.canCreate(alice, 'books/k1', bookOf(alice)), isFalse);
           expect(
             await db.canQuery(
               alice,
@@ -350,13 +351,14 @@ void main() {
               isEqualTo: alice,
               orderByDescending: 'scannedAt',
             ),
-            isTrue,
+            isFalse,
           );
-          expect(await db.canQuery(alice, 'books'), isFalse);
           expect(await db.canGet(alice, 'books/k2'), isFalse);
-          expect(await db.canUpdate(alice, 'books/k1', {'uid': bob}), isFalse);
-          expect(await db.canDelete(bob, 'books/k1'), isFalse);
-          expect(await db.canDelete(alice, 'books/k1'), isTrue);
+          expect(
+            await db.canUpdate(alice, 'books/k2', {'title': 'x'}),
+            isFalse,
+          );
+          expect(await db.canDelete(alice, 'books/k2'), isFalse);
         });
       });
 
@@ -532,34 +534,6 @@ void main() {
             isFalse,
           );
           expect(await db.canGet(bob, 'birthday/b1'), isFalse);
-        });
-
-        test('books follow birthdays', () async {
-          await db.seed('books/k1', marked(bookOf(guest)));
-          await db.seed('books/k2', marked(bookOf(guest)));
-          await db.seed('books/k3', bookOf(guest));
-
-          expect(
-            await db.canUpdate(
-              carol,
-              'books/k1',
-              {'uid': carol},
-              removing: ['transferTo'],
-            ),
-            isFalse,
-          );
-          expect(
-            await db.canUpdate(
-              bob,
-              'books/k1',
-              {'uid': bob},
-              removing: ['transferTo'],
-            ),
-            isTrue,
-          );
-          expect(await db.canDelete(carol, 'books/k2'), isFalse);
-          expect(await db.canDelete(bob, 'books/k2'), isTrue);
-          expect(await db.canDelete(bob, 'books/k3'), isFalse);
         });
 
         test(

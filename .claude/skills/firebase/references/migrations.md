@@ -93,7 +93,7 @@ Decision 2026-11-04: no users besides the maintainer's devices, so the lazy in-a
 
 Only on a concrete need (sharing, rules complexity, cost): `architecture/references/migration.md`
 §3.
-- `birthday/{id}` → `user/{uid}/birthdays/{id}`, `books/{id}` → `user/{uid}/books/{id}`, same
+- `birthday/{id}` → `user/{uid}/birthdays/{id}`; same
   ids; owner by path, so the `uid` field and filter go.
 - The birth date becomes `day`, `month` and an optional `year`, read from the old timestamp *in
   the device's timezone* — the day the user has been seeing — which ends the timezone shift of
@@ -102,9 +102,7 @@ Only on a concrete need (sharing, rules complexity, cost): `architecture/referen
   the new path, dual read merging by id meanwhile, account deletion erasing both paths.
 - With ownership by path, the guest takeover can no longer change `uid`: copy to
   `user/{target}/…`, delete the guest's, and rewrite `isMarkedFor` / `isTakenOver`.
-- Rules: the new paths before release N; `birthday` and `books` closed after N+1; then the
-  composite index on `books` can go (a subcollection ordered by `scannedAt` needs only the
-  automatic single-field index).
+- Rules: the new paths before release N; `birthday` closed after N+1.
 
 ## 7. Brief
 
