@@ -1,15 +1,21 @@
 import 'package:an_ki/core/common/anki_avatar.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/features/books/providers/cover_images.dart';
+import 'package:an_ki/features/books/widgets/cover_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Couverture d'une série ou d'un tome, au format d'un livre (2:3).
 ///
-/// Sans image, ou tant qu'elle n'est pas chargée (hors ligne : jamais), une
-/// « jaquette » lotus : à partir de 72 dp le nom composé en haut, en dessous
+/// L'image passe par le cache du téléphone ([CoverImage]) : téléchargée une
+/// fois, puis lue du disque, décodée à la taille affichée.
+///
+/// Sans image, ou tant qu'elle n'est pas chargée (hors ligne sans copie :
+/// jamais), une « jaquette » lotus : à partir de 72 dp le nom composé en haut, en dessous
 /// les initiales, avec la pliure côté dos et le bandeau du bas dès 48 dp. Un
 /// repli qui reste un livre, jamais un trou ni une icône d'erreur.
 /// Décorative : le nom est lu à côté.
-class SeriesCover extends StatelessWidget {
+class SeriesCover extends ConsumerWidget {
   const SeriesCover({
     super.key,
     required this.name,
@@ -30,7 +36,7 @@ class SeriesCover extends StatelessWidget {
   static const double defaultWidth = 56;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final background = onLotus
         ? colorScheme.surface
@@ -60,8 +66,12 @@ class SeriesCover extends StatelessWidget {
           height: width * 1.5,
           child: url == null || url.isEmpty
               ? fallback
-              : Image.network(
-                  url,
+              : Image(
+                  image: ResizeImage(
+                    CoverImage(url, ref.watch(coverLoaderProvider)),
+                    width: (width * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                  ),
                   fit: BoxFit.cover,
                   // Le repli reste dessous tant que l'image n'est pas là.
                   frameBuilder: (context, child, frame, synchronous) =>

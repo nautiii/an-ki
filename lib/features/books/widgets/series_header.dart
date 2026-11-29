@@ -4,15 +4,18 @@ import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
+import 'package:an_ki/features/books/providers/cover_images.dart';
+import 'package:an_ki/features/books/widgets/cover_image.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/series_tile.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// En-tête de la page d'une série : sa couverture floutée en fond sous un
 /// voile de surface (une bande lotus sans image), la couverture nette au
 /// centre, le nom, le dernier tome en gros chiffres (S6) et « 106 tomes sur
 /// 108 ». Lu d'un trait par TalkBack.
-class SeriesHeader extends StatelessWidget {
+class SeriesHeader extends ConsumerWidget {
   const SeriesHeader({super.key, required this.entry, required this.topInset});
 
   final ShelfEntry entry;
@@ -32,7 +35,7 @@ class SeriesHeader extends StatelessWidget {
   static const double veil = 0.55;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
@@ -49,12 +52,14 @@ class SeriesHeader extends StatelessWidget {
           if (hasImage)
             ImageFiltered(
               imageFilter: ImageFilter.blur(sigmaX: 32, sigmaY: 32),
-              child: Image.network(
-                url,
+              child: Image(
+                // Sous un flou de 32, 64 px de large suffisent.
+                image: ResizeImage(
+                  CoverImage(url, ref.watch(coverLoaderProvider)),
+                  width: 64,
+                ),
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
-                // Sous un flou de 32, 64 px de large suffisent.
-                cacheWidth: 64,
                 // Image en échec (hors ligne sans cache) : la bande lotus.
                 errorBuilder: (context, _, _) => ColoredBox(
                   color: Theme.of(context).colorScheme.secondaryContainer,

@@ -26,6 +26,7 @@ import 'package:an_ki/features/books/domain/series_artwork.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/domain/volume_identification.dart';
 import 'package:an_ki/features/books/domain/volume_number.dart';
+import 'package:an_ki/features/books/providers/cover_images.dart';
 import 'package:an_ki/features/books/providers/volume_lookup.dart';
 import 'package:an_ki/features/reminders/data/reminder_preferences_repository.dart';
 import 'package:an_ki/features/reminders/domain/reminder_preferences.dart';
@@ -1279,6 +1280,8 @@ List<Object> get defaultTestOverrides => [
   shareServiceProvider.overrideWithValue(FakeShareService()),
   contactLinkRepositoryProvider.overrideWithValue(FakeContactLinkRepository()),
   phoneContactServiceProvider.overrideWithValue(FakePhoneContactService()),
+  // Pas de cache ni de réseau : chaque couverture garde son repli.
+  coverLoaderProvider.overrideWithValue((_) async => null),
 ];
 
 /// Réglage des rappels gardé en mémoire : chaque enregistrement est émis

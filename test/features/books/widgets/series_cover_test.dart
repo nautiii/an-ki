@@ -1,3 +1,4 @@
+import 'package:an_ki/features/books/providers/cover_images.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +60,41 @@ void main() {
 
         expect(find.text('OP'), findsOneWidget);
       });
+    });
+
+    testWidgets('reads the image through the phone cache, once', (
+      tester,
+    ) async {
+      final asked = <String>[];
+      await tester.pumpHarness(
+        const Column(
+          children: [
+            SeriesCover(name: 'One Piece', imageUrl: 'https://img/cached.jpg'),
+            SeriesCover(name: 'One Piece', imageUrl: 'https://img/cached.jpg'),
+          ],
+        ),
+        overrides: [
+          coverLoaderProvider.overrideWithValue((url) async {
+            asked.add(url);
+            return transparentPng;
+          }),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Image), findsNWidgets(2));
+      // Deux couvertures de même adresse : une seule lecture du cache.
+      expect(asked, ['https://img/cached.jpg']);
+    });
+
+    testWidgets('no copy and no network: the initials stay', (tester) async {
+      await tester.pumpHarness(
+        const SeriesCover(name: 'One Piece', imageUrl: 'https://img/none.jpg'),
+        overrides: [coverLoaderProvider.overrideWithValue((_) async => null)],
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('OP'), findsOneWidget);
     });
 
     testWidgets('is a 2:3 cover of the asked width', (tester) async {
