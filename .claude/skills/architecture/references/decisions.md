@@ -20,7 +20,9 @@ when"; changing one is a **system** change (brief + approval) and updates this f
 - D13 Modules: a static registry in `app/`, activation in the profile
 - D14 Book metadata and release dates
 - D15 Series artwork from AniList
-- D16 Launcher shortcuts with quick_actions
+- D16 Contact link: a number picked by the user, kept on this phone
+- D17 Launcher shortcuts with quick_actions
+- D18 Volume covers from the BnF, kept on the phone
 - Sources
 
 ---
@@ -377,14 +379,15 @@ same day AniList found One Piece, Blue Lock, Spy x Family and L'Attaque des Tita
 synonym) by their shelf names, and nothing for Tintin (BD: initials or a volume cover).
 
 **Rejected.**
-- *BnF `catalogue.bnf.fr/couverture?idArk=`*: real covers (400×620), but undocumented, many
-  empty or 500 answers, and the server refused every connection after about forty requests.
+- *BnF `catalogue.bnf.fr/couverture?idArk=`* for the series row: real covers (400×620), but
+  undocumented, many empty or 500 answers, and the server refused every connection after about
+  forty requests. Used since for each volume's own cover, one request at a time (D18).
 - *Open Library covers by ISBN*: 1 out of 7.
 - *Google Books image by ISBN (`books/content?vid=ISBN…`)*: a placeholder, not a cover.
 
 **How.** AniList allows free non-commercial use, 30 to 90 requests a minute depending on its API's state
 (a 429 stops the pass, nothing marked); the image is loaded
-from AniList's CDN by `Image.network` (no disk cache, as for the other covers). The search leaves
+from AniList's CDN once, then read from the phone's cover cache (D18). The search leaves
 from the phone with the series name only.
 
 **Revisit when** AniList limits or changes its API, wrong images show up in use, the shelf needs
@@ -430,7 +433,7 @@ follow them to a new phone.
 
 ---
 
-## D16 — Launcher shortcuts with quick_actions
+## D17 — Launcher shortcuts with quick_actions
 
 **Decision.** The long-press shortcuts on the launcher icon (ux P3) go through `quick_actions`
 1.1.1 (flutter.dev), wrapped by `AppShortcutService` in `core/services/`. Every shortcut is
@@ -466,6 +469,41 @@ the day icons in dark mode (cause not established; the day icons stay readable t
 **Revisit when** pinning a person to the home screen is wanted (with the home-screen widget, P1),
 an upgrade of the plugin changes its launch intent, or a pinned « Souhaiter à … » must be disabled
 at sign-out.
+
+---
+
+## D18 — Volume covers from the BnF, kept on the phone
+
+**Decision.** A scanned volume shows its own French cover, served by the BnF catalogue at
+`catalogue.bnf.fr/couverture?appName=NE&idArk=<ark>&couverture=1` (the ARK is the `id` of the
+SRU record already fetched: no extra API call), else Google Books' thumbnail. At the scan the
+cover is downloaded once into the phone's cache (which also proves it exists: no cover answers
+HTTP 500); a later catch-up pass only checks it with `HEAD`. Every cover (BnF, Google, AniList)
+loads through `CoverStore` instead of `Image.network`: files in the app cache folder, images over
+100 KB reduced to 480 px JPEG, least recently seen dropped past 100 MB, covers from
+`catalogue.bnf.fr` fetched one at a time. `path_provider` 2.1.6 (already compiled in through
+share_plus) and `image` 4.12.0 (pure Dart, already resolved through the icon and splash
+generators) become direct pinned dependencies. Volumes still incomplete (unknown, no cover, no
+day, unsorted) are asked again in silence at 2, 7 and 30 days, one at a time and 10 per pass,
+once the shelf's other searches (pending volumes, release dates) are over; a pass where a
+catalogue failed leaves the schedule as it was. Approved 2026-11-29; partly reverses D15's
+rejection of the BnF covers and its « no disk cache ».
+
+**Why.** Measured 2026-11-29: Google Books has no cover for the French manga volumes tested
+(Gachiakuta 16 and 17, Chiruran 27: `no_cover_thumb`), the BnF served the real cover of 9
+records out of 14 (every one since 2022 but Kingdom 60; 600 to 1000 px, 240 to 710 KB) and no
+refusal over about 35 requests in ten minutes. Without a disk cache every launch downloaded every
+image again: the shelf looked slow.
+
+**Rejected.**
+- *`cached_network_image`*: five more packages, `sqflite` (native) among them, for what 250 lines
+  and their tests do.
+- *Covers stored in Firestore* (base64, like birthday photos): a permanent copy of publishers'
+  and Google's images, and every volume document heavier for every read.
+- *Keeping the BnF images as downloaded*: about 450 KB each, 135 MB for 300 volumes.
+
+**Revisit when** the BnF refuses or changes its cover service, covers turn out wrong in use, the
+cache grows a problem on the phone, or the app is published (cover rights).
 
 ---
 
