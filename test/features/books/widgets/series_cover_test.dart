@@ -113,6 +113,13 @@ void main() {
       expect(find.text('B'), findsNothing);
     });
 
+    testWidgets('a large cover without a name shows a book', (tester) async {
+      // Un tome inconnu des catalogues n'a pas de titre : pas d'aplat vide.
+      await tester.pumpHarness(const SeriesCover(name: '', width: 120));
+
+      expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
+    });
+
     testWidgets('on lotus, the fallback takes the canvas', (tester) async {
       await tester.pumpHarness(
         const SeriesCover(name: 'Blacksad', width: 40, onLotus: true),

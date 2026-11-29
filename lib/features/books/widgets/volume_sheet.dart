@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/features/books/domain/series_artwork.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_view.dart';
 import 'package:an_ki/features/books/widgets/classify_sheet.dart';
@@ -45,13 +46,16 @@ class VolumeSheet extends ConsumerWidget {
     });
     final volume = ref.watch(volumeByIdProvider(volumeId)).value;
     if (volume == null) return const SizedBox(height: AppSpacing.xxl);
-    final seriesName = switch (volume.seriesId) {
-      final id? => ref.watch(seriesEntryProvider(id)).value?.series.name,
+    final series = switch (volume.seriesId) {
+      final id? => ref.watch(seriesEntryProvider(id)).value?.series,
       null => null,
     };
     return _VolumeDetails(
       volume: volume,
-      seriesName: seriesName,
+      seriesName: series?.name,
+      // Sans couverture du tome, l'image de sa série : jamais celle d'un
+      // autre tome, qui tromperait.
+      seriesImageUrl: series == null ? null : artworkUrlOf(series),
       missingPrevious: ref.watch(missingPreviousProvider(volumeId)),
     );
   }
@@ -61,6 +65,7 @@ class _VolumeDetails extends StatelessWidget {
   const _VolumeDetails({
     required this.volume,
     required this.seriesName,
+    required this.seriesImageUrl,
     required this.missingPrevious,
   });
 
@@ -68,6 +73,9 @@ class _VolumeDetails extends StatelessWidget {
 
   /// Nom de la série du tome ; null s'il est à classer.
   final String? seriesName;
+
+  /// L'image de la série (AniList), montrée quand le tome n'a pas la sienne.
+  final String? seriesImageUrl;
 
   /// Numéros d'avant que sa série n'a pas : « J'ai aussi les tomes 1 à 4 ».
   final List<int> missingPrevious;
@@ -104,6 +112,10 @@ class _VolumeDetails extends StatelessWidget {
         children: [
           _Header(
             volume: volume,
+            imageUrl: switch (volume.imageUrl) {
+              final url? when url.isNotEmpty => url,
+              _ => seriesImageUrl,
+            },
             coverName: seriesName ?? volume.title,
             title: title,
             overline: classified
@@ -177,6 +189,7 @@ class _VolumeDetails extends StatelessWidget {
 class _Header extends StatelessWidget {
   const _Header({
     required this.volume,
+    required this.imageUrl,
     required this.coverName,
     required this.title,
     required this.overline,
@@ -184,13 +197,16 @@ class _Header extends StatelessWidget {
 
   final Volume volume;
 
+  /// L'image de la couverture : celle du tome, sinon celle de sa série.
+  final String? imageUrl;
+
   /// Le nom que porte une couverture sans image : celui de la série.
   final String coverName;
   final String title;
   final String? overline;
 
-  /// Largeur de la couverture.
-  static const double coverWidth = 88;
+  /// Largeur de la couverture : le visuel de la feuille.
+  static const double coverWidth = 120;
 
   @override
   Widget build(BuildContext context) {
@@ -201,70 +217,81 @@ class _Header extends StatelessWidget {
       position: DecorationPosition.foreground,
       decoration: ShapeDecoration(
         shape: RoundedSuperellipseBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.sm)),
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadii.md)),
           side: BorderSide(color: colors.glassBorder),
         ),
       ),
       child: DecoratedBox(
         decoration: ShapeDecoration(
           shape: const RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AppRadii.sm)),
+            borderRadius: BorderRadius.all(Radius.circular(AppRadii.md)),
           ),
           shadows: colors.floatingShadow,
         ),
         child: SeriesCover(
           name: coverName,
-          imageUrl: volume.imageUrl,
+          imageUrl: imageUrl,
           width: coverWidth,
         ),
       ),
     );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // La série et le titre, lus d'un trait comme titre : naviguer
+        // par titres dit de quelle série est le tome.
+        MergeSemantics(
+          child: Semantics(
+            header: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (overline != null)
+                  Text(
+                    overline,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                Text(
+                  title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (volume.authors.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            volume.authors.join(', '),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+    // Texte agrandi : la couverture au-dessus, le titre sur toute la
+    // largeur plutôt que coupé en plein mot à côté d'elle.
+    if (MediaQuery.textScalerOf(context).scale(16) / 16 > 1.5) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(child: cover),
+          const SizedBox(height: AppSpacing.md),
+          details,
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ExcludeSemantics(child: cover),
         const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // La série et le titre, lus d'un trait comme titre : naviguer
-              // par titres dit de quelle série est le tome.
-              MergeSemantics(
-                child: Semantics(
-                  header: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (overline != null)
-                        Text(
-                          overline,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      Text(
-                        title,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (volume.authors.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  volume.authors.join(', '),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+        Expanded(child: details),
       ],
     );
   }

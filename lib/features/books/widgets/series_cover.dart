@@ -205,21 +205,31 @@ class _Jacket extends StatelessWidget {
               pad,
               pad + band,
             ),
-            child: Align(
-              alignment: AlignmentDirectional.topStart,
-              child: Text(
-                name,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                textScaler: TextScaler.noScaling,
-                style: (big ? textTheme.titleLarge : textTheme.titleSmall)
-                    ?.copyWith(
+            // Un livre sans titre (inconnu des catalogues) : une icône de
+            // livre, comme en petit, plutôt qu'un aplat vide.
+            child: name.trim().isEmpty
+                ? Center(
+                    child: Icon(
+                      Icons.menu_book_rounded,
                       color: ink,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
+                      size: width / 3,
                     ),
-              ),
-            ),
+                  )
+                : Align(
+                    alignment: AlignmentDirectional.topStart,
+                    child: Text(
+                      name,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: TextScaler.noScaling,
+                      style: (big ? textTheme.titleLarge : textTheme.titleSmall)
+                          ?.copyWith(
+                            color: ink,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                    ),
+                  ),
           ),
         ],
       ),

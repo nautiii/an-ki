@@ -5,6 +5,7 @@ import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
 import 'package:an_ki/features/books/providers/volume_lookup.dart';
 import 'package:an_ki/features/books/widgets/classify_sheet.dart';
+import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_undo.dart';
 import 'package:an_ki/features/books/widgets/volume_sheet.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ Volume _volume({
   String title = 'Romance Dawn',
   LookupState lookup = LookupState.found,
   String? publishedDate = '2013-06-28',
+  String? imageUrl,
 }) => Volume(
   id: id,
   seriesId: seriesId,
@@ -37,6 +39,7 @@ Volume _volume({
   title: title,
   authors: const ['Eiichirō Oda'],
   publishedDate: publishedDate,
+  imageUrl: imageUrl,
   lookup: lookup,
   addedAt: DateTime(2026, 11, 9),
 );
@@ -105,6 +108,94 @@ void main() {
     expect(find.text('Inconnu des catalogues'), findsNothing);
     expect(find.text('Changer de série ou de numéro'), findsOneWidget);
     expect(find.text('Classer'), findsNothing);
+  });
+
+  group('cover', () {
+    final illustrated = Series(
+      id: 's1',
+      name: 'One Piece',
+      keys: const ['one piece'],
+      complete: false,
+      artwork: SeriesArtwork(
+        url: 'https://anilist/op.jpg',
+        forName: 'One Piece',
+        checkedAt: DateTime(2026, 11, 9),
+      ),
+    );
+
+    String? shownImage(WidgetTester tester) =>
+        tester.widget<SeriesCover>(find.byType(SeriesCover)).imageUrl;
+
+    testWidgets('the volume shows its own cover, large', (tester) async {
+      await openSheet(
+        tester,
+        RecordingBookshelfRepository(
+          series: [illustrated],
+          volumes: [_volume(imageUrl: 'https://bnf/v1.jpg')],
+        ),
+      );
+
+      expect(shownImage(tester), 'https://bnf/v1.jpg');
+      expect(tester.getSize(find.byType(SeriesCover)), const Size(120, 180));
+    });
+
+    testWidgets('without its own, the image of its series', (tester) async {
+      await openSheet(
+        tester,
+        RecordingBookshelfRepository(
+          series: [illustrated],
+          volumes: [_volume()],
+        ),
+      );
+
+      expect(shownImage(tester), 'https://anilist/op.jpg');
+    });
+
+    testWidgets('an empty cover address counts as none', (tester) async {
+      await openSheet(
+        tester,
+        RecordingBookshelfRepository(
+          series: [illustrated],
+          volumes: [_volume(imageUrl: '')],
+        ),
+      );
+
+      expect(shownImage(tester), 'https://anilist/op.jpg');
+    });
+
+    testWidgets('never the cover of another volume', (tester) async {
+      // La série n'a pas d'image : la jaquette, pas la couverture du tome 5.
+      await openSheet(
+        tester,
+        RecordingBookshelfRepository(
+          series: const [_series],
+          volumes: [
+            _volume(),
+            _volume(id: 'v2', number: 5, imageUrl: 'https://bnf/v2.jpg'),
+          ],
+        ),
+      );
+
+      final cover = tester.widget<SeriesCover>(find.byType(SeriesCover));
+      expect(cover.imageUrl, isNull);
+      expect(cover.name, 'One Piece');
+    });
+
+    testWidgets('a volume to sort without cover keeps the jacket', (
+      tester,
+    ) async {
+      await openSheet(
+        tester,
+        RecordingBookshelfRepository(
+          series: [illustrated],
+          volumes: [_volume(seriesId: null, number: null)],
+        ),
+      );
+
+      final cover = tester.widget<SeriesCover>(find.byType(SeriesCover));
+      expect(cover.imageUrl, isNull);
+      expect(cover.name, 'Romance Dawn');
+    });
   });
 
   testWidgets('reads the series and the title as one heading', (tester) async {
@@ -181,6 +272,44 @@ void main() {
       ),
     );
     expect(find.text('Retirer de la collection'), findsOneWidget);
+  });
+
+  testWidgets('at 200 % text, the cover sits above the title', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await openSheet(
+      tester,
+      RecordingBookshelfRepository(
+        series: const [_series],
+        volumes: [_volume()],
+      ),
+      phone: const Size(360, 640),
+    );
+
+    // Le titre prend toute la largeur au lieu des 176 dp laissés à côté.
+    final cover = tester.getRect(find.byType(SeriesCover));
+    final title = tester.getRect(find.text('Romance Dawn'));
+    expect(title.top, greaterThanOrEqualTo(cover.bottom));
+    expect(title.left, cover.left);
+  });
+
+  testWidgets('at normal size, the title sits beside the cover', (
+    tester,
+  ) async {
+    await openSheet(
+      tester,
+      RecordingBookshelfRepository(
+        series: const [_series],
+        volumes: [_volume()],
+      ),
+      phone: const Size(360, 640),
+    );
+
+    final cover = tester.getRect(find.byType(SeriesCover));
+    final title = tester.getRect(find.text('Romance Dawn'));
+    expect(title.left, greaterThan(cover.right));
+    expect(title.top, lessThan(cover.bottom));
   });
 
   testWidgets('adds the previous volumes, then « Annuler »', (tester) async {
