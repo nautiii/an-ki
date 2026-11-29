@@ -9,6 +9,8 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/category_repository.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/finances/data/finance_key_store.dart';
+import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/features/settings/providers/account_deletion.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../support/fake_providers.dart';
+import '../../../support/finance_fakes.dart';
 
 const _user = UserProfile(
   id: 'user-1',
@@ -30,6 +33,7 @@ void main() {
   late FakeAuthRepository auth;
   late RecordingBirthdayRepository birthdays;
   late RecordingBookshelfRepository books;
+  late FakeFinanceRepository finances;
   late RecordingCategoryRepository categories;
   late RecordingUserRepository users;
 
@@ -48,6 +52,8 @@ void main() {
         biometricServiceProvider.overrideWithValue(FakeBiometricService()),
         birthdayRepositoryProvider.overrideWithValue(birthdays),
         bookshelfRepositoryProvider.overrideWithValue(books),
+        financeRepositoryProvider.overrideWithValue(finances),
+        financeKeyStoreProvider.overrideWithValue(FakeFinanceKeyStore()),
         categoryRepositoryProvider.overrideWithValue(categories),
         userRepositoryProvider.overrideWithValue(users),
         currentUidProvider.overrideWithValue(uid),
@@ -75,6 +81,7 @@ void main() {
     auth = FakeAuthRepository(user: MockUser(uid: 'user-1'));
     birthdays = RecordingBirthdayRepository();
     books = RecordingBookshelfRepository();
+    finances = FakeFinanceRepository();
     categories = RecordingCategoryRepository(const []);
     users = RecordingUserRepository(stored: _user);
   });
@@ -87,6 +94,7 @@ void main() {
     expect(auth.reauthPasswords, ['pw']);
     expect(birthdays.erasedUids, ['user-1']);
     expect(books.erasedUids, ['user-1']);
+    expect(finances.erasedUids, ['user-1']);
     expect(categories.erasedUids, ['user-1']);
     expect(users.deleted, ['user-1']);
     expect(auth.calls, [
@@ -104,13 +112,17 @@ void main() {
       onDelete: () => erasedFirst
         ..addAll(birthdays.erasedUids.map((_) => 'birthdays'))
         ..addAll(categories.erasedUids.map((_) => 'groups'))
-        ..addAll(books.erasedUids.map((_) => 'books')),
+        ..addAll(books.erasedUids.map((_) => 'books'))
+        ..addAll(finances.erasedUids.map((_) => 'finances')),
     );
     final container = makeContainer();
 
     expect(await delete(container, password: 'pw'), isTrue);
 
-    expect(erasedFirst, unorderedEquals(['birthdays', 'groups', 'books']));
+    expect(
+      erasedFirst,
+      unorderedEquals(['birthdays', 'groups', 'books', 'finances']),
+    );
   });
 
   test('keeps the profile when the birthdays cannot be erased', () async {
@@ -122,6 +134,7 @@ void main() {
     // Le premier effaceur en échec arrête tout.
     expect(categories.erasedUids, isEmpty);
     expect(books.erasedUids, isEmpty);
+    expect(finances.erasedUids, isEmpty);
     expect(users.deleted, isEmpty);
     expect(auth.calls, isNot(contains('deleteCurrentUser')));
   });

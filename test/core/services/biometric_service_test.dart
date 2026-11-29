@@ -75,6 +75,35 @@ void main() {
     });
   });
 
+  group('device lock', () {
+    test(
+      'canAuthenticateDevice follows the platform, false when it throws',
+      () async {
+        expect(await service.canAuthenticateDevice(), isTrue);
+
+        channels.deviceSupported = false;
+        expect(await service.canAuthenticateDevice(), isFalse);
+
+        channels.throwPlatformException = true;
+        expect(await service.canAuthenticateDevice(), isFalse);
+      },
+    );
+
+    test('authenticateDevice accepts the device code as well', () async {
+      channels.authenticateResult = true;
+      expect(await service.authenticateDevice(reason: 'Finances ?'), isTrue);
+      final arguments = channels.authenticateArguments! as Map;
+      expect(arguments['localizedReason'], 'Finances ?');
+      expect(arguments['biometricOnly'], isFalse);
+
+      channels.authenticateResult = false;
+      expect(await service.authenticateDevice(reason: 'Finances ?'), isFalse);
+
+      channels.throwPlatformException = true;
+      expect(await service.authenticateDevice(reason: 'Finances ?'), isFalse);
+    });
+  });
+
   test('generateToken produces distinct non-empty tokens', () {
     final a = service.generateToken();
     final b = service.generateToken();

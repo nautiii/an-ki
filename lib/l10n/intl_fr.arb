@@ -2403,5 +2403,289 @@
   "inboxSeeSeries": "Voir",
   "@inboxSeeSeries": {
     "description": "« À classer » : action de la snackbar, ouvre la série où le tome a été rangé"
+  },
+  "moduleFinances": "Finances",
+  "@moduleFinances": {
+    "description": "Nom du module Finances, libellé de son onglet"
+  },
+  "moduleFinancesDescription": "Vos dépenses et vos rentrées, mois par mois, chiffrées sur ce téléphone",
+  "@moduleFinancesDescription": {
+    "description": "Modules : ce que fait Finances, en une phrase"
+  },
+  "moduleRequiresAccount": "Disponible avec un compte",
+  "@moduleRequiresAccount": {
+    "description": "Modules : pour un invité, sous un module qui demande un compte (Finances)"
+  },
+  "financeUnlockReason": "Déverrouillez Finances",
+  "@financeUnlockReason": {
+    "description": "Texte de l'invite du système (biométrie ou code du téléphone) qui ouvre Finances"
+  },
+  "financeLockedTitle": "Finances est verrouillé",
+  "@financeLockedTitle": {
+    "description": "Finances verrouillé : titre"
+  },
+  "financeLockedMessage": "Vos opérations restent chiffrées. Ouvrez avec votre empreinte ou le code du téléphone.",
+  "@financeLockedMessage": {
+    "description": "Finances verrouillé : explication"
+  },
+  "financeNoScreenLockTitle": "Protégez d'abord votre téléphone",
+  "@financeNoScreenLockTitle": {
+    "description": "Finances sans verrouillage d'écran du téléphone : titre"
+  },
+  "financeNoScreenLockMessage": "Finances s'ouvre avec le verrouillage de votre téléphone. Ajoutez un code, un schéma ou une empreinte dans ses réglages, puis revenez ici.",
+  "@financeNoScreenLockMessage": {
+    "description": "Finances sans verrouillage d'écran : ce qu'il faut faire"
+  },
+  "financeNoScreenLockDone": "C'est fait",
+  "@financeNoScreenLockDone": {
+    "description": "Finances sans verrouillage d'écran : relit le verrouillage du téléphone"
+  },
+  "financeLock": "Verrouiller",
+  "@financeLock": {
+    "description": "Finances : infobulle du bouton qui referme le module"
+  },
+  "financeImport": "Importer un relevé",
+  "@financeImport": {
+    "description": "Finances : bouton et infobulle de l'import d'un relevé CSV"
+  },
+  "financeFirstTitle": "Vos dépenses, mois par mois",
+  "@financeFirstTitle": {
+    "description": "Finances sans données : titre"
+  },
+  "financeFirstMessage": "Importez le relevé CSV de votre compte BoursoBank\u00a0: AnKi range vos opérations par catégorie et les chiffre sur ce téléphone.",
+  "@financeFirstMessage": {
+    "description": "Finances sans données : à quoi sert le module"
+  },
+  "financeFirstHelp": "Dans l'app BoursoBank, exportez les opérations de votre compte courant au format CSV, puis choisissez le fichier ici.",
+  "@financeFirstHelp": {
+    "description": "Finances sans données : comment obtenir le relevé"
+  },
+  "financeForeignTitle": "Opérations chiffrées sur un autre téléphone",
+  "@financeForeignTitle": {
+    "description": "Finances : des données scellées par la clé d'un autre téléphone, titre"
+  },
+  "financeForeignMessage": "Elles ne s'ouvrent qu'avec la clé de ce téléphone-là, ou d'avant une réinstallation. Effacez-les pour importer vos relevés ici.",
+  "@financeForeignMessage": {
+    "description": "Finances : données d'un autre téléphone, explication"
+  },
+  "financeStartOver": "Effacer et recommencer",
+  "@financeStartOver": {
+    "description": "Finances : efface les données illisibles ici"
+  },
+  "financeStartOverTitle": "Effacer ces opérations\u00a0?",
+  "@financeStartOverTitle": {
+    "description": "Dialogue d'effacement des données illisibles : titre"
+  },
+  "financeStartOverMessage": "Elles disparaîtront de votre compte, aussi pour l'autre téléphone. Vos relevés restent disponibles dans l'app BoursoBank.",
+  "@financeStartOverMessage": {
+    "description": "Dialogue d'effacement des données illisibles : conséquence"
+  },
+  "financeUnreadableMonths": "{count, plural, =1{1 mois chiffré sur un autre téléphone, illisible ici} other{{count} mois chiffrés sur un autre téléphone, illisibles ici}}",
+  "@financeUnreadableMonths": {
+    "description": "Finances : bandeau des mois scellés ailleurs",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeErrorTitle": "Finances indisponible",
+  "@financeErrorTitle": {
+    "description": "Finances : erreur de lecture, titre"
+  },
+  "financePreviousMonth": "Mois précédent",
+  "@financePreviousMonth": {
+    "description": "Finances : infobulle de la flèche vers le mois précédent"
+  },
+  "financeNextMonth": "Mois suivant",
+  "@financeNextMonth": {
+    "description": "Finances : infobulle de la flèche vers le mois suivant"
+  },
+  "financeSpent": "Dépensé",
+  "@financeSpent": {
+    "description": "Bilan du mois : libellé des dépenses"
+  },
+  "financeIncome": "Rentrées",
+  "@financeIncome": {
+    "description": "Bilan du mois : libellé des rentrées ; titre de leurs catégories"
+  },
+  "financeBalance": "Solde du mois",
+  "@financeBalance": {
+    "description": "Bilan du mois : rentrées moins dépenses"
+  },
+  "financeComparedToDate": "{amount} à la même date en {month}",
+  "@financeComparedToDate": {
+    "description": "Bilan du mois en cours : dépenses du mois précédent au même jour",
+    "placeholders": {
+      "amount": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "financeComparedMonth": "{amount} en {month}",
+  "@financeComparedMonth": {
+    "description": "Bilan d'un mois passé : dépenses du mois précédent",
+    "placeholders": {
+      "amount": { "type": "String" },
+      "month": { "type": "String" }
+    }
+  },
+  "financeLastImport": "Dernier import le {date}",
+  "@financeLastImport": {
+    "description": "Bilan du mois : date du dernier relevé importé",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "financeByCategory": "Par catégorie",
+  "@financeByCategory": {
+    "description": "Finances : titre des catégories de dépenses"
+  },
+  "financeExcluded": "Hors budget",
+  "@financeExcluded": {
+    "description": "Finances : titre des catégories qui ne comptent ni en dépense ni en rentrée"
+  },
+  "financeCategorySemantics": "{category}, {amount}, {count, plural, =1{1 opération} other{{count} opérations}}",
+  "@financeCategorySemantics": {
+    "description": "Finances : ce que TalkBack lit d'une ligne de catégorie",
+    "placeholders": {
+      "category": { "type": "String" },
+      "amount": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "financeUncategorized": "À catégoriser",
+  "@financeUncategorized": {
+    "description": "Finances : opération sans catégorie"
+  },
+  "financeOperations": "Opérations",
+  "@financeOperations": {
+    "description": "Finances : titre de la liste des opérations"
+  },
+  "financeShowAllCategories": "Toutes les catégories",
+  "@financeShowAllCategories": {
+    "description": "Finances : infobulle qui retire le filtre par catégorie"
+  },
+  "financeNoOperationInCategory": "Aucune opération dans cette catégorie ce mois-ci.",
+  "@financeNoOperationInCategory": {
+    "description": "Finances : liste filtrée vide"
+  },
+  "financeLoading": "Chargement de vos finances",
+  "@financeLoading": {
+    "description": "Finances : chargement, lu par TalkBack"
+  },
+  "financeOperationCategory": "Catégorie",
+  "@financeOperationCategory": {
+    "description": "Feuille d'une opération : titre du choix de catégorie"
+  },
+  "financeNewCategory": "Nouvelle catégorie",
+  "@financeNewCategory": {
+    "description": "Feuille d'une opération : champ d'une nouvelle catégorie"
+  },
+  "financeAddCategory": "Ajouter la catégorie",
+  "@financeAddCategory": {
+    "description": "Feuille d'une opération : infobulle du bouton qui ajoute la catégorie tapée"
+  },
+  "financeApplyToLabel": "Toutes les opérations «\u00a0{label}\u00a0»",
+  "@financeApplyToLabel": {
+    "description": "Feuille d'une opération : appliquer la catégorie à toutes celles de ce libellé",
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "financeApplyToLabelDetail": "Celles déjà importées et les prochaines",
+  "@financeApplyToLabelDetail": {
+    "description": "Feuille d'une opération : précision de l'interrupteur précédent"
+  },
+  "financeCounted": "Compter «\u00a0{category}\u00a0» dans le budget",
+  "@financeCounted": {
+    "description": "Feuille d'une opération : la catégorie compte en dépense ou en rentrée",
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "financeCountedDetail": "Désactivez-le pour les virements vers vos propres comptes",
+  "@financeCountedDetail": {
+    "description": "Feuille d'une opération : précision de l'interrupteur précédent"
+  },
+  "financeImported": "Relevé importé",
+  "@financeImported": {
+    "description": "Compte rendu d'un import : titre"
+  },
+  "financeImportAdded": "{count, plural, =0{Aucune nouvelle opération\u00a0: ce relevé était déjà importé.} =1{1 nouvelle opération} other{{count} nouvelles opérations}}",
+  "@financeImportAdded": {
+    "description": "Compte rendu d'un import : opérations ajoutées",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportKnown": "{count, plural, =1{1 déjà connue, laissée telle quelle} other{{count} déjà connues, laissées telles quelles}}",
+  "@financeImportKnown": {
+    "description": "Compte rendu d'un import : opérations déjà importées",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportUncategorized": "{count, plural, =1{1 à catégoriser} other{{count} à catégoriser}}",
+  "@financeImportUncategorized": {
+    "description": "Compte rendu d'un import : nouvelles opérations sans catégorie",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportTooOld": "{count, plural, =1{1 de plus de 24 mois, ignorée} other{{count} de plus de 24 mois, ignorées}}",
+  "@financeImportTooOld": {
+    "description": "Compte rendu d'un import : opérations hors de la conservation",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportSkipped": "{count, plural, =1{1 ligne illisible, ignorée} other{{count} lignes illisibles, ignorées}}",
+  "@financeImportSkipped": {
+    "description": "Compte rendu d'un import : lignes sans date ou montant lisible",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "financeImportFileNote": "Le fichier reste en clair dans vos téléchargements\u00a0: supprimez-le depuis l'app Fichiers.",
+  "@financeImportFileNote": {
+    "description": "Compte rendu d'un import : rappel de supprimer le relevé"
+  },
+  "financeImportDone": "Voir le mois",
+  "@financeImportDone": {
+    "description": "Compte rendu d'un import : ferme la feuille"
+  },
+  "financeErrorUnknownFormat": "Ce fichier n'est pas un relevé BoursoBank reconnu. Exportez les opérations de votre compte au format CSV, puis réessayez.",
+  "@financeErrorUnknownFormat": {
+    "description": "Import : fichier sans les colonnes d'un relevé"
+  },
+  "financeErrorEmptyStatement": "Ce relevé ne contient aucune opération lisible.",
+  "@financeErrorEmptyStatement": {
+    "description": "Import : relevé sans opération"
+  },
+  "financeErrorFileTooLarge": "Ce fichier est trop gros pour un relevé (5\u00a0Mo au plus).",
+  "@financeErrorFileTooLarge": {
+    "description": "Import : fichier trop gros"
+  },
+  "financeErrorUnreadableFile": "Ce fichier n'a pas pu être lu. Réessayez, ou exportez-le à nouveau.",
+  "@financeErrorUnreadableFile": {
+    "description": "Import : fichier illisible"
+  },
+  "financeErrorForeignData": "Des opérations chiffrées sur un autre téléphone sont déjà là\u00a0: effacez-les avant d'importer ici.",
+  "@financeErrorForeignData": {
+    "description": "Import refusé : données d'un autre téléphone"
+  },
+  "financeErrorUndecryptable": "Ces données ne s'ouvrent pas sur ce téléphone.",
+  "@financeErrorUndecryptable": {
+    "description": "Finances : document illisible avec la clé de ce téléphone"
+  },
+  "financeErrorKeyStorage": "Le stockage sécurisé du téléphone ne répond pas. Redémarrez AnKi, puis réessayez\u00a0; s'il ne répond toujours pas, effacez et recommencez.",
+  "@financeErrorKeyStorage": {
+    "description": "Finances : clé illisible dans le stockage sécurisé"
+  },
+  "financeErrorStorage": "La modification n'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.",
+  "@financeErrorStorage": {
+    "description": "Finances : écriture refusée par Firestore"
+  },
+  "financeErrorFirstImportOffline": "Le premier import se fait en ligne\u00a0: AnKi vérifie d'abord qu'aucune donnée Finances n'existe déjà sur votre compte. Vérifiez votre connexion et réessayez.",
+  "@financeErrorFirstImportOffline": {
+    "description": "Import : premier import sur ce téléphone, hors ligne"
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -245,6 +246,8 @@ Map<String, Object?> _encodeValue(Object? value) => switch (value) {
   final double number => {'doubleValue': number},
   final String text => {'stringValue': text},
   final DateTime time => {'timestampValue': time.toUtc().toIso8601String()},
+  // Avant les listes : des octets sont aussi une `List<int>`.
+  final Uint8List bytes => {'bytesValue': base64Encode(bytes)},
   final List<Object?> items => {
     'arrayValue': {'values': items.map(_encodeValue).toList()},
   },

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:an_ki/app/modules/birthdays_module.dart';
 import 'package:an_ki/app/modules/books_module.dart';
+import 'package:an_ki/app/modules/finances_module.dart';
 import 'package:an_ki/app/modules/module_registry.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
@@ -29,13 +30,28 @@ Iterable<String> _paths(List<RouteBase> routes, [String parent = '']) sync* {
 }
 
 void main() {
-  test('Birthdays then Books, in the order of their tabs', () {
+  test('Birthdays, Books then Finances, in the order of their tabs', () {
     expect(
       [for (final module in appModules) module.id],
-      ['birthdays', 'books'],
+      ['birthdays', 'books', 'finances'],
     );
     expect(birthdaysModule.rootPath, AppRoutes.birthdays);
     expect(booksModule.rootPath, AppRoutes.books);
+    expect(financesModule.rootPath, AppRoutes.finances);
+  });
+
+  test('Finances is off by default and needs an account', () {
+    expect(financesModule.enabledByDefault, isFalse);
+    expect(financesModule.alwaysOn, isFalse);
+    expect(financesModule.requiresAccount, isTrue);
+    expect(financesModule.primaryAction, isNull);
+    expect(
+      [
+        for (final module in appModules)
+          if (module.requiresAccount) module.id,
+      ],
+      ['finances'],
+    );
   });
 
   test('each module has its own id and its own root path', () {
@@ -89,6 +105,7 @@ void main() {
   test('Birthdays keeps the reminders in sync while it is on', () {
     expect(birthdaysModule.effects, [reminderSyncProvider]);
     expect(booksModule.effects, isEmpty);
+    expect(financesModule.effects, isEmpty);
   });
 
   test('names and describes each module', () {
@@ -96,6 +113,12 @@ void main() {
 
     expect(birthdaysModule.name(l10n), 'Anniversaires');
     expect(booksModule.name(l10n), 'Livres');
+    expect(financesModule.name(l10n), 'Finances');
+    expect(
+      financesModule.description(l10n),
+      'Vos dépenses et vos rentrées, mois par mois, chiffrées sur ce '
+      'téléphone',
+    );
     expect(
       birthdaysModule.description(l10n),
       'Qui fête quoi, et quand le souhaiter',
@@ -113,6 +136,8 @@ void main() {
     // Les anniversaires suivent un invité par GuestMerge, et leurs doublons.
     expect(birthdaysModule.data?.guestTransfer, isNull);
     expect(booksModule.data?.guestTransfer, isNotNull);
+    // Un invité n'active pas Finances : rien à reprendre.
+    expect(financesModule.data?.guestTransfer, isNull);
   });
 
   group('active modules', () {
@@ -141,6 +166,7 @@ void main() {
         retry: (_, _) => null,
         overrides: [
           currentUidProvider.overrideWith((ref) => ref.watch(_uid)),
+          isGuestProvider.overrideWith((ref) => ref.watch(_guest)),
           userRepositoryProvider.overrideWithValue(profiles),
         ],
       );
@@ -170,6 +196,15 @@ void main() {
 
       await profiles.emit(_profile('u1', {'books': false}));
       expect(activeIds(), ['birthdays']);
+    });
+
+    test('a guest never has Finances, even chosen', () async {
+      signIn('u1');
+      await profiles.emit(_profile('u1', {'finances': true, 'books': true}));
+      expect(activeIds(), ['birthdays', 'books', 'finances']);
+
+      container.read(_guest.notifier).set(true);
+      expect(activeIds(), ['birthdays', 'books']);
     });
 
     test('an old profile without choices has Birthdays only', () async {
@@ -222,6 +257,16 @@ void main() {
 
 /// Session du test : l'uid connecté, ou null.
 final _uid = NotifierProvider<_Uid, String?>(_Uid.new);
+
+/// La session est celle d'un invité.
+final _guest = NotifierProvider<_Guest, bool>(_Guest.new);
+
+class _Guest extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool guest) => state = guest;
+}
 
 class _Uid extends Notifier<String?> {
   @override

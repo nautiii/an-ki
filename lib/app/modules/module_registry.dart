@@ -1,6 +1,7 @@
 import 'package:an_ki/app/modules/app_module.dart';
 import 'package:an_ki/app/modules/birthdays_module.dart';
 import 'package:an_ki/app/modules/books_module.dart';
+import 'package:an_ki/app/modules/finances_module.dart';
 import 'package:an_ki/app/modules/module_activation.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
@@ -11,7 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Modules d'AnKi, dans l'ordre de leurs onglets : seul endroit qui les
 /// connaît tous. Un nouveau module : son fichier dans `app/modules/` et une
 /// ligne ici.
-final appModules = <AppModule>[birthdaysModule, booksModule];
+final appModules = <AppModule>[birthdaysModule, booksModule, financesModule];
 
 /// Onglets que la barre flottante peut tenir (S5). Un test du registre échoue
 /// au-delà : un 5e module demande l'onglet « Plus » (D13).
@@ -60,7 +61,10 @@ class _ActiveModuleIds extends Notifier<Set<String>?> {
     final choices = uid == null
         ? const <String, bool>{}
         : _choicesOf(ref.watch(userProfileProvider), uid);
-    return choices == null ? null : activeModuleIds(registry, choices);
+    final guest = ref.watch(isGuestProvider);
+    return choices == null
+        ? null
+        : activeModuleIds(registry, choices, guest: guest);
   }
 
   @override

@@ -159,6 +159,10 @@ class _ModuleRow extends ConsumerWidget {
       userProfileProvider.select((profile) => profile.value != null),
     );
 
+    // Un module qui demande un compte ne s'active pas en invité : ses données
+    // ne seraient liées à aucun compte récupérable (Finances, D17).
+    final needsAccount = module.requiresAccount && ref.watch(isGuestProvider);
+
     if (module.alwaysOn) {
       return ListTile(
         leading: icon,
@@ -200,11 +204,25 @@ class _ModuleRow extends ConsumerWidget {
           SwitchListTile(
             secondary: icon,
             title: title,
-            subtitle: subtitle,
-            value: enabled,
+            subtitle: needsAccount
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      subtitle,
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        l10n.moduleRequiresAccount,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  )
+                : subtitle,
+            value: enabled && !needsAccount,
             // Sans document de profil (premier lancement hors ligne), rien
             // ne s'enregistrerait : l'interrupteur attend, inactif.
-            onChanged: !canSave
+            onChanged: !canSave || needsAccount
                 ? null
                 : (value) {
                     unawaited(HapticFeedback.selectionClick());

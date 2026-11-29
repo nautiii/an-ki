@@ -23,6 +23,7 @@ const featureDependencies = <String, Set<String>>{
   'user': {'auth'},
   'birthday': {'auth', 'user'},
   'books': {'auth', 'user'},
+  'finances': {'auth', 'user'},
   'reminders': {'auth', 'birthday'},
   'settings': {'auth', 'user', 'birthday'},
 };
@@ -32,6 +33,7 @@ const featureDependencies = <String, Set<String>>{
 const moduleFeatures = <String, Set<String>>{
   'birthdays': {'birthday', 'reminders'},
   'books': {'books'},
+  'finances': {'finances'},
 };
 
 /// Fondations : elles servent tous les modules et n'en importent aucun.

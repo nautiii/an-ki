@@ -1,15 +1,19 @@
 import 'package:an_ki/app/modules/app_module.dart';
 
 /// Ids des modules actifs, dans l'ordre du [registry] : un module toujours
-/// actif l'est ; sinon le choix explicite de l'utilisateur ([choices], par
-/// id) ; sinon son réglage par défaut. Un choix pour un id que le registre
-/// ne connaît pas (module retiré, version plus récente) est ignoré.
+/// actif l'est ; un module qui demande un compte ne l'est jamais pour un
+/// invité ([guest]) ; sinon le choix explicite de l'utilisateur ([choices],
+/// par id) ; sinon son réglage par défaut. Un choix pour un id que le
+/// registre ne connaît pas (module retiré, version plus récente) est ignoré.
 Set<String> activeModuleIds(
   List<AppModule> registry,
-  Map<String, bool> choices,
-) => {
+  Map<String, bool> choices, {
+  bool guest = false,
+}) => {
   for (final module in registry)
-    if (module.alwaysOn || (choices[module.id] ?? module.enabledByDefault))
+    if (module.alwaysOn ||
+        (!(guest && module.requiresAccount) &&
+            (choices[module.id] ?? module.enabledByDefault)))
       module.id,
 };
 

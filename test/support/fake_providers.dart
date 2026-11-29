@@ -5,6 +5,7 @@ import 'package:an_ki/core/services/biometric_service.dart';
 import 'package:an_ki/core/services/contacts_service.dart';
 import 'package:an_ki/core/services/device_settings.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
+import 'package:an_ki/core/services/screen_privacy_service.dart';
 import 'package:an_ki/features/auth/data/auth_repository.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/category_repository.dart';
@@ -29,6 +30,9 @@ import 'package:an_ki/features/books/domain/volume_identification.dart';
 import 'package:an_ki/features/books/domain/volume_number.dart';
 import 'package:an_ki/features/books/providers/cover_images.dart';
 import 'package:an_ki/features/books/providers/volume_lookup.dart';
+import 'package:an_ki/features/finances/data/finance_key_store.dart';
+import 'package:an_ki/features/finances/data/finance_repository.dart';
+import 'package:an_ki/features/finances/data/statement_file_picker.dart';
 import 'package:an_ki/features/reminders/data/reminder_preferences_repository.dart';
 import 'package:an_ki/features/reminders/domain/reminder_preferences.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
@@ -36,6 +40,8 @@ import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
+
+import 'finance_fakes.dart';
 
 class MockUser extends Fake implements firebase_auth.User {
   MockUser({this.uid = 'fake-uid', this.isAnonymous = false});
@@ -1172,6 +1178,22 @@ class FakeBiometricService extends Fake implements BiometricService {
     return authenticates;
   }
 
+  /// Verrouillage d'écran du téléphone, et réponse à son invite.
+  bool deviceSecure = true;
+  bool deviceAuthenticates = true;
+
+  /// Invites du verrouillage d'écran demandées, dans l'ordre.
+  final deviceReasons = <String>[];
+
+  @override
+  Future<bool> canAuthenticateDevice() async => deviceSecure;
+
+  @override
+  Future<bool> authenticateDevice({required String reason}) async {
+    deviceReasons.add(reason);
+    return deviceAuthenticates;
+  }
+
   @override
   String generateToken() => 'generated-token';
 
@@ -1291,6 +1313,10 @@ List<Object> get defaultTestOverrides => [
   phoneContactServiceProvider.overrideWithValue(FakePhoneContactService()),
   // Pas de cache ni de réseau : chaque couverture garde son repli.
   coverLoaderProvider.overrideWithValue((_) async => null),
+  financeRepositoryProvider.overrideWithValue(FakeFinanceRepository()),
+  financeKeyStoreProvider.overrideWithValue(FakeFinanceKeyStore()),
+  statementFilePickerProvider.overrideWithValue(FakeStatementFilePicker()),
+  screenPrivacyServiceProvider.overrideWithValue(FakeScreenPrivacyService()),
 ];
 
 /// Réglage des rappels gardé en mémoire : chaque enregistrement est émis

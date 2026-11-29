@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:an_ki/core/services/screen_privacy_service.dart';
+import 'package:an_ki/features/finances/data/finance_key_store.dart';
+import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/app/modules/module_data_hooks.dart';
 import 'package:an_ki/app/app.dart';
 import 'package:an_ki/app/bootstrap/notification_strings.dart';
@@ -27,6 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'fake_providers.dart';
+import 'finance_fakes.dart';
 
 /// Notifications sans plugin : aucun toucher, sauf ceux que le test envoie
 /// par [tap] ou donne comme [launch]. L'autorisation vaut [access] (accordée
@@ -222,6 +226,11 @@ extension AppTesterExt on WidgetTester {
           ),
           bookshelfRepositoryProvider.overrideWithValue(
             FakeBookshelfRepository(),
+          ),
+          financeRepositoryProvider.overrideWithValue(FakeFinanceRepository()),
+          financeKeyStoreProvider.overrideWithValue(FakeFinanceKeyStore()),
+          screenPrivacyServiceProvider.overrideWithValue(
+            FakeScreenPrivacyService(),
           ),
           reminderPreferencesRepositoryProvider.overrideWithValue(
             RecordingReminderPreferencesRepository(),
