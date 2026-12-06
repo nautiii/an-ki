@@ -687,7 +687,9 @@ operations (24 × 50 KB) in 1.6 s, ChaCha20-Poly1305 in 60 ms (AOT, measured 202
   `user/{uid}/financeSettings/main` (category rules, categories left out of the budget, last
   import), each an envelope `v`, `keyId`, `nonce`, `ct`, `updatedAt`; the plaintext is JSON, the
   associated data the document path, so a document moved to another path or account fails to
-  open. Kept 24 months. No IBAN, account number, balance or card digits leave the parser.
+  open. Kept 24 months. No IBAN, account number, balance or card digits leave the parser:
+  labels lose them too, with any number or reference of six digits or more
+  (`cleanBankLabel`).
 - Key: 32 random bytes per account on this phone (`finance_key_<uid>`, in a storage namespace
   of its own with `resetOnError: false`: flutter_secure_storage's default erases everything on
   a read error, which would lose the only copy). Created at the first import, online only: the
@@ -699,17 +701,30 @@ operations (24 × 50 KB) in 1.6 s, ChaCha20-Poly1305 in 60 ms (AOT, measured 202
   turn it on, so it has no guest transfer.
 - Behind its own lock (biometrics or the device's code), whatever the app-wide fingerprint
   setting: closed at each start and account change, and again after 5 minutes away (the app in
-  the background or another tab); the decrypted data lives only while an unlocked Finances
-  screen shows it (`autoDispose`). `FLAG_SECURE` while visible
-  (channel `an_ki/screen_privacy` in `MainActivity`), lifted only in a debug build run with
-  `--dart-define=FINANCE_ALLOW_CAPTURE=true` for device-runner, on fictitious data.
+  the background, another tab or a page over it). The decrypted data lives only while an
+  unlocked Finances screen shows it (`autoDispose`): another tab or a page over Finances
+  unmounts its content, and its sheets and dialogs stay on screen only while it is open
+  (`FinancePopupGuard`); a « Souhaiter » from a notification closes them before going home, as
+  the launcher shortcuts do. With the app in the background, the data stays in memory until the
+  return, where the lock decides before the first frame. An import that ends once Finances is
+  closed or hidden says only « Relevé importé », with no figure. The price: back on the tab,
+  the month reloads from the top behind a short skeleton (the chosen month and filter stay), an
+  exception to `navigation.md`'s « a tab keeps its scroll and state » to keep, not fix.
+  `FLAG_SECURE` while visible (channel `an_ki/screen_privacy` in `MainActivity`), lifted only
+  in a debug build run with `--dart-define=FINANCE_ALLOW_CAPTURE=true` for device-runner, on
+  fictitious data; a veil covers Finances and its sheets while the app loses the focus (app
+  switcher).
 - Account deletion erases its documents and this phone's key (module eraser).
 
 **Limits.** The two CSV layouts known on 2026-11-29 (English headers, and the French ones of
 2026 whose first « Solde » column is the amount) are recognized from public descriptions, not
 from a real file: the maintainer's header line confirms them. Amounts are euros. Categories are
-BoursoBank's strings; a duplicate pending/booked operation, if exports carry pending ones, isn't
-detected. iOS can't block screenshots (a veil covers the app switcher only).
+BoursoBank's strings. Exports carry pending operations: one whose date, amount or label changes
+once booked counts twice (open, its brief comes next). Two phones importing for the first time
+at the same moment can both find the server empty and create two keys: each then reads the
+other's months as unreadable and offers to erase them, and a settings document sealed by the
+other key is overwritten at the next import. iOS can't block screenshots (a veil covers the app
+switcher only).
 
 **Revisit when** the module opens to other users (consent, privacy policy, AIPD), lot 4 brings
 automatic sync (then: backend relay or device key), a second phone must read the data (a
