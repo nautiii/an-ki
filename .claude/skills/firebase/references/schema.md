@@ -354,7 +354,8 @@ settings id `main`.
 Plaintext (JSON, inside `ct`), read tolerantly (unknown keys ignored, a malformed entry
 skipped):
 - month `{yyyy-MM}`: `{"ops": [{"id", "d" (day of month), "a" (amount in cents, signed), "l"
-  (label), "c" (category, `''` = to categorize), "s" (BoursoBank's subcategory, optional)}]}`.
+  (label, without card, IBAN or account numbers; `''` when nothing else was left), "c"
+  (category, `''` = to categorize), "s" (BoursoBank's subcategory, optional)}]}`.
   The id hashes the operation's date, amount, raw bank label and rank among identical ones in
   the file, so importing a statement again adds nothing; the raw label itself isn't kept.
 - `main`: `{"rules": {folded label: category}, "excluded": [categories left out of the budget],

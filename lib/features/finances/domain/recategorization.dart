@@ -26,9 +26,10 @@ class const RecategorizationPlan({
 /// Range [operation] dans [category] (espaces retirés ; vide : à
 /// catégoriser). Avec [applyToLabel], aussi toutes les opérations de [months]
 /// au même libellé (sans accents ni majuscules), et les imports suivants par
-/// une règle ; sans, la règle existante de ce libellé reste. [counted] dit si
-/// la catégorie compte dans le budget (sinon : hors budget, ni dépense ni
-/// rentrée).
+/// une règle ; sans, la règle existante de ce libellé reste. Une opération
+/// sans libellé (la banque n'avait mis que des numéros) change seule, sans
+/// règle. [counted] dit si la catégorie compte dans le budget (sinon : hors
+/// budget, ni dépense ni rentrée).
 RecategorizationPlan planRecategorization({
   required Map<MonthId, FinanceMonth> months,
   required FinanceSettings settings,
@@ -39,9 +40,10 @@ RecategorizationPlan planRecategorization({
 }) {
   final chosen = category.trim();
   final label = foldForMatching(operation.label);
+  final byLabel = applyToLabel && label.isNotEmpty;
   bool moves(FinanceOperation candidate) =>
       candidate.category != chosen &&
-      (applyToLabel
+      (byLabel
           ? foldForMatching(candidate.label) == label
           : candidate.id == operation.id);
 
@@ -58,9 +60,9 @@ RecategorizationPlan planRecategorization({
   ]..sort((a, b) => b.id.compareTo(a.id));
 
   final rules = Map.of(settings.labelRules);
-  if (applyToLabel && chosen.isEmpty) {
+  if (byLabel && chosen.isEmpty) {
     rules.remove(label);
-  } else if (applyToLabel) {
+  } else if (byLabel) {
     rules[label] = chosen;
   }
   final excluded = Set.of(settings.excludedCategories);

@@ -12,6 +12,13 @@ void main() {
     expect(settings.categoryFor('Kiosque'), isNull);
   });
 
+  test('an empty label has no category, even under an empty rule', () {
+    const withEmptyRule = FinanceSettings(labelRules: {'': 'Courses'});
+
+    expect(withEmptyRule.categoryFor(''), isNull);
+    expect(withEmptyRule.categoryFor('  '), isNull);
+  });
+
   test('knows the categories left out of the budget', () {
     expect(settings.isExcluded('Virements internes'), isTrue);
     expect(settings.isExcluded('virements internes'), isFalse);

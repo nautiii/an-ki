@@ -33,9 +33,20 @@ final market = FinanceOperation(
   category: 'Alimentation',
 );
 
+/// Une opération dont la banque n'avait mis que des numéros.
+final unlabelled = FinanceOperation(
+  id: 'u',
+  day: DateTime(2026, 11, 5),
+  amountCents: -900,
+  label: '',
+  category: 'Presse',
+);
+
 /// Garde en vie les données et le contrôleur, comme l'écran de Finances.
 class _Host extends ConsumerWidget {
-  const _Host();
+  const _Host(this.operation);
+
+  final FinanceOperation operation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,7 +56,7 @@ class _Host extends ConsumerWidget {
       ..watch(financeEditorProvider);
     return Center(
       child: FilledButton(
-        onPressed: () => OperationSheet.show(context, kiosk),
+        onPressed: () => OperationSheet.show(context, operation),
         child: const Text('Ouvrir'),
       ),
     );
@@ -55,9 +66,12 @@ class _Host extends ConsumerWidget {
 void main() {
   late RecordingFinanceRepository repository;
 
-  Future<void> openSheet(WidgetTester tester) async {
+  Future<void> openSheet(
+    WidgetTester tester, {
+    FinanceOperation? operation,
+  }) async {
     await tester.pumpHarness(
-      const _Host(),
+      _Host(operation ?? kiosk),
       overrides: [
         currentUidProvider.overrideWithValue('u1'),
         financeRepositoryProvider.overrideWithValue(repository),
@@ -75,7 +89,10 @@ void main() {
   setUp(() {
     repository = RecordingFinanceRepository(
       months: {
-        november: FinanceMonth(id: november, operations: [kiosk, market]),
+        november: FinanceMonth(
+          id: november,
+          operations: [kiosk, market, unlabelled],
+        ),
       },
       keyId: 'k1',
       settings: const FinanceSettings(excludedCategories: {'Alimentation'}),
@@ -159,5 +176,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('dans le budget'), findsNothing);
+  });
+
+  testWidgets('an operation without a label is named so and moves alone', (
+    tester,
+  ) async {
+    await openSheet(tester, operation: unlabelled);
+
+    final scheme = Theme.of(tester.element(find.byType(OperationSheet)))
+        .colorScheme;
+    expect(
+      tester.widget<Text>(find.text('Opération sans libellé')).style?.color,
+      scheme.onSurfaceVariant,
+    );
+    expect(find.textContaining('Toutes les opérations'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Alimentation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+
+    expect(
+      repository.months[november]?.operations.map(
+        (operation) => operation.category,
+      ),
+      ['Presse', 'Alimentation', 'Alimentation'],
+    );
+    expect(repository.settings.labelRules, isEmpty);
   });
 }

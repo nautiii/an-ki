@@ -19,8 +19,12 @@ class const FinanceSettings({
   static const empty = FinanceSettings();
 
   /// Catégorie que l'utilisateur a choisie pour [label] ; null s'il n'en a
-  /// pas choisi.
-  String? categoryFor(String label) => labelRules[foldForMatching(label)];
+  /// pas choisi, ou si le libellé est vide : rien ne le relie à d'autres
+  /// opérations.
+  String? categoryFor(String label) {
+    final folded = foldForMatching(label);
+    return folded.isEmpty ? null : labelRules[folded];
+  }
 
   bool isExcluded(String category) => excludedCategories.contains(category);
 

@@ -625,6 +625,7 @@
     }
   },
   "financeUncategorized": "To categorize",
+  "financeUnlabelledOperation": "Unlabelled operation",
   "financeOperations": "Operations",
   "financeShowAllCategories": "All categories",
   "financeNoOperationInCategory": "No operation in this category this month.",

@@ -35,6 +35,8 @@ void main() {
     expect(context.shortDate(DateTime(2026, 11, 3)), '3 novembre');
     expect(context.categoryName(''), 'À catégoriser');
     expect(context.categoryName('Loisirs'), 'Loisirs');
+    expect(context.operationLabel(''), 'Opération sans libellé');
+    expect(context.operationLabel('Kiosque'), 'Kiosque');
   });
 
   test('every failure has its words, the unexpected the generic ones', () {

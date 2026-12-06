@@ -3326,6 +3326,12 @@ abstract class AppLocalizations {
   /// **'À catégoriser'**
   String get financeUncategorized;
 
+  /// Finances : opération dont le libellé de la banque n'avait que des numéros, qu'AnKi retire
+  ///
+  /// In fr, this message translates to:
+  /// **'Opération sans libellé'**
+  String get financeUnlabelledOperation;
+
   /// Finances : titre de la liste des opérations
   ///
   /// In fr, this message translates to:

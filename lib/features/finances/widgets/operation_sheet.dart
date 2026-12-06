@@ -37,7 +37,9 @@ class OperationSheet extends ConsumerStatefulWidget {
 class _OperationSheetState extends ConsumerState<OperationSheet> {
   final _newCategory = TextEditingController();
   late String _category = widget.operation.category;
-  bool _applyToLabel = true;
+
+  /// Sans libellé, rien ne réunit d'autres opérations : celle-ci seule.
+  late bool _applyToLabel = widget.operation.label.isNotEmpty;
   late bool _counted;
 
   /// Catégories créées dans cette feuille, pas encore enregistrées.
@@ -115,7 +117,14 @@ class _OperationSheetState extends ConsumerState<OperationSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(operation.label, style: theme.textTheme.titleLarge),
+            Text(
+              context.operationLabel(operation.label),
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: operation.label.isEmpty
+                    ? theme.colorScheme.onSurfaceVariant
+                    : null,
+              ),
+            ),
             const SizedBox(height: AppSpacing.xxs),
             Text(
               '${context.operationDay(operation.day)} · '
@@ -161,13 +170,14 @@ class _OperationSheetState extends ConsumerState<OperationSheet> {
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _applyToLabel,
-              onChanged: (value) => setState(() => _applyToLabel = value),
-              title: Text(l10n.financeApplyToLabel(operation.label)),
-              subtitle: Text(l10n.financeApplyToLabelDetail),
-            ),
+            if (operation.label.isNotEmpty)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _applyToLabel,
+                onChanged: (value) => setState(() => _applyToLabel = value),
+                title: Text(l10n.financeApplyToLabel(operation.label)),
+                subtitle: Text(l10n.financeApplyToLabelDetail),
+              ),
             if (_category.isNotEmpty)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

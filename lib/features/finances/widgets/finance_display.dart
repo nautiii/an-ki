@@ -40,4 +40,9 @@ extension FinanceDisplay on BuildContext {
   /// Nom d'une catégorie ; « À catégoriser » pour la catégorie vide.
   String categoryName(String category) =>
       category.isEmpty ? l10n.financeUncategorized : category;
+
+  /// Libellé d'une opération ; « Opération sans libellé » quand la banque
+  /// n'avait mis que des numéros, qu'AnKi ne garde pas.
+  String operationLabel(String label) =>
+      label.isEmpty ? l10n.financeUnlabelledOperation : label;
 }

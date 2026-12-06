@@ -113,4 +113,26 @@ void main() {
   test('changing nothing writes nothing', () {
     expect(recategorize(category: 'Alimentation').isEmpty, isTrue);
   });
+
+  test('an operation without a label moves alone, with no rule', () {
+    final first = op('x', '');
+    final plan = planRecategorization(
+      months: {
+        november: FinanceMonth(id: november, operations: [first, op('y', '')]),
+      },
+      settings: FinanceSettings.empty,
+      operation: first,
+      category: 'Courses',
+      applyToLabel: true,
+      counted: true,
+    );
+
+    expect(
+      plan.changedMonths.single.operations.map(
+        (operation) => operation.category,
+      ),
+      ['Courses', 'Alimentation'],
+    );
+    expect(plan.settings, isNull);
+  });
 }

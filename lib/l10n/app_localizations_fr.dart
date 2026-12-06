@@ -2411,6 +2411,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get financeUncategorized => 'À catégoriser';
 
   @override
+  String get financeUnlabelledOperation => 'Opération sans libellé';
+
+  @override
   String get financeOperations => 'Opérations';
 
   @override

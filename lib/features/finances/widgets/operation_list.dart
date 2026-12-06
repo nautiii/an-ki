@@ -143,9 +143,14 @@ class OperationTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       title: Text(
-        operation.label,
+        context.operationLabel(operation.label),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        // Sans libellé, le texte d'AnKi en retrait : il ne passe pas pour
+        // un commerçant.
+        style: operation.label.isEmpty
+            ? TextStyle(color: scheme.onSurfaceVariant)
+            : null,
       ),
       subtitle: Text(
         subtitle,

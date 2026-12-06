@@ -2555,6 +2555,10 @@
   "@financeUncategorized": {
     "description": "Finances : opération sans catégorie"
   },
+  "financeUnlabelledOperation": "Opération sans libellé",
+  "@financeUnlabelledOperation": {
+    "description": "Finances : opération dont le libellé de la banque n'avait que des numéros, qu'AnKi retire"
+  },
   "financeOperations": "Opérations",
   "@financeOperations": {
     "description": "Finances : titre de la liste des opérations"
