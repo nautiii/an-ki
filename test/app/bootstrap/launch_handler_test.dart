@@ -27,6 +27,21 @@ import '../../support/fake_mobile_scanner_platform.dart';
 import '../../support/fake_providers.dart';
 import '../../support/network_image_mock.dart';
 
+/// Un dialogue qui refuse de se fermer, comme la suppression du compte en
+/// cours, ouvert sur l'accueil.
+Future<void> showBlockingDialog(WidgetTester tester) async {
+  unawaited(
+    showDialog<void>(
+      context: tester.element(find.byType(HomeScreen)),
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(content: Text('Suppression en cours')),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('notification taps', () {
     const lea = Birthday(
@@ -86,6 +101,71 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(share.shared, [message]);
         expect(find.text('Léa Martin a reçu vos vœux'), findsOneWidget);
+      });
+    });
+
+    testWidgets('« Souhaiter » first closes the sheet and dialog left open', (
+      tester,
+    ) async {
+      final notifications = SilentNotificationService();
+      final share = FakeShareService();
+      await mockNetworkImages(() async {
+        await pumpSignedInApp(
+          tester,
+          notifications: notifications,
+          share: share,
+        );
+        // Une feuille, puis un dialogue par-dessus, comme une opération de
+        // Finances et sa confirmation.
+        final context = tester.element(find.byType(HomeScreen));
+        unawaited(
+          showModalBottomSheet<void>(
+            context: context,
+            useRootNavigator: true,
+            builder: (_) => const Text('Feuille ouverte'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        unawaited(
+          showDialog<void>(
+            context: context,
+            builder: (_) => const AlertDialog(content: Text('Dialogue ouvert')),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        notifications.tap(wishTap);
+        // Le tap, puis une seule image : retirés d'un coup, sans animation
+        // de sortie qui les laisserait lire.
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Feuille ouverte'), findsNothing);
+        expect(find.text('Dialogue ouvert'), findsNothing);
+
+        await tester.pumpAndSettle();
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(share.shared, [message]);
+      });
+    });
+
+    testWidgets('« Souhaiter » leaves a dialog that refuses to close, and '
+        'drops the wish', (tester) async {
+      final notifications = SilentNotificationService();
+      final share = FakeShareService();
+      await mockNetworkImages(() async {
+        await pumpSignedInApp(
+          tester,
+          notifications: notifications,
+          share: share,
+        );
+        await showBlockingDialog(tester);
+
+        notifications.tap(wishTap);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Suppression en cours'), findsOneWidget);
+        expect(share.shared, isEmpty);
       });
     });
 
@@ -240,6 +320,22 @@ void main() {
       );
       await tester.settleApp();
     }
+
+    testWidgets('a shortcut leaves a dialog that refuses to close', (
+      tester,
+    ) async {
+      final shortcuts = FakeAppShortcutService();
+      await mockNetworkImages(() async {
+        await pumpSignedInApp(tester, shortcuts: shortcuts);
+        await showBlockingDialog(tester);
+
+        shortcuts.touch('add');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Suppression en cours'), findsOneWidget);
+        expect(find.byType(AddBirthdaySheet), findsNothing);
+      });
+    });
 
     testWidgets('« Ajouter » that launched the app opens the add sheet over '
         'the agenda', (tester) async {

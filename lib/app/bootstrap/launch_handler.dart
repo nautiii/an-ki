@@ -114,12 +114,36 @@ class _LaunchHandlerState extends ConsumerState<LaunchHandler> {
         if (router.state.matchedLocation == page) return;
         unawaited(router.push(page));
       case WishLaunch(:final birthdayId):
+        if (!_closePopups()) return;
         _wishRequest = birthdayId;
         GoRouter.of(context).go(AppRoutes.birthdays);
         _fulfilWishRequest(ref.read(birthdaysListProvider));
       case ShortcutLaunch(:final shortcutId):
         _shortcutRequest = shortcutId;
         _fulfilShortcutRequest(ref.read(activeModulesProvider));
+    }
+  }
+
+  /// Retire d'un coup les feuilles et dialogues ouverts, jusqu'à la page du
+  /// dessus : `go` ne retire que les pages, et ce qu'ils montrent (une
+  /// opération de Finances déchiffrée, par exemple) resterait par-dessus la
+  /// destination ; sans animation de sortie, qui le laisserait lire une fois
+  /// Finances caché. Une fiche en cours de saisie se perd, comme glissée vers
+  /// le bas. Faux si l'un d'eux refuse de se fermer (une suppression de compte
+  /// en cours) : la demande tombe, l'app reste où elle est.
+  bool _closePopups() {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    while (true) {
+      Route<Object?>? top;
+      // Lit la route du dessus sans rien dépiler.
+      navigator.popUntil((route) {
+        top = route;
+        return true;
+      });
+      final route = top;
+      if (route == null || route.settings is Page<Object?>) return true;
+      if (route.popDisposition == RoutePopDisposition.doNotPop) return false;
+      navigator.removeRoute(route);
     }
   }
 
@@ -149,13 +173,8 @@ class _LaunchHandlerState extends ConsumerState<LaunchHandler> {
       for (final shortcut in module.shortcuts) {
         if (shortcut.id != shortcutId) continue;
         void open() {
-          if (!mounted) return;
-          // Une feuille ou un dialogue ouvert ne reste pas sous la nouvelle :
-          // le raccourci ne les empile pas (go ne retire que les pages).
-          Navigator.of(
-            context,
-            rootNavigator: true,
-          ).popUntil((route) => route.settings is Page<Object?>);
+          // Le raccourci n'empile pas sa feuille sur une autre.
+          if (!mounted || !_closePopups()) return;
           GoRouter.of(context).go(module.rootPath);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) shortcut.run(context, ref);
