@@ -257,16 +257,34 @@ void main() {
       expect(await repository.hasData('u2'), isTrue);
     });
 
-    test('without the server, the first import must wait', () async {
+    for (final code in ['unavailable', 'deadline-exceeded']) {
+      test('without the server ($code), the first import must wait', () async {
+        whenCalling(Invocation.method(#get, null))
+            .on(firestore.doc('user/u1/financeSettings/main'))
+            .thenThrow(
+              FirebaseException(plugin: 'cloud_firestore', code: code),
+            );
+
+        await expectLater(
+          repository.hasData('u1'),
+          throwsA(FinanceFailure.firstImportOffline),
+        );
+      });
+    }
+
+    test('a server that refuses the read is not called offline', () async {
       whenCalling(Invocation.method(#get, null))
           .on(firestore.doc('user/u1/financeSettings/main'))
           .thenThrow(
-            FirebaseException(plugin: 'cloud_firestore', code: 'unavailable'),
+            FirebaseException(
+              plugin: 'cloud_firestore',
+              code: 'permission-denied',
+            ),
           );
 
       await expectLater(
         repository.hasData('u1'),
-        throwsA(FinanceFailure.firstImportOffline),
+        throwsA(FinanceFailure.storage),
       );
     });
   });

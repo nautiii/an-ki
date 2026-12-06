@@ -132,14 +132,21 @@ class FinanceRepository {
   /// Le compte [uid] a déjà des données de Finances, lues sur le serveur :
   /// avant de créer une clé, un téléphone vérifie qu'il n'écrase pas celles
   /// d'un autre, que son cache (vide, hors ligne) ne montre pas. Lève
-  /// [FinanceFailure.firstImportOffline] sans réponse du serveur.
+  /// [FinanceFailure.firstImportOffline] sans réponse du serveur (hors
+  /// ligne, réseau trop lent), [FinanceFailure.storage] s'il refuse la
+  /// lecture (droits).
   Future<bool> hasData(String uid) async {
     try {
       final months = await _months(uid).limit(1).get(_server);
       if (months.docs.isNotEmpty) return true;
       return (await _settings(uid).get(_server)).exists;
-    } on FirebaseException catch (_, stack) {
-      Error.throwWithStackTrace(FinanceFailure.firstImportOffline, stack);
+    } on FirebaseException catch (error, stack) {
+      Error.throwWithStackTrace(
+        const {'unavailable', 'deadline-exceeded'}.contains(error.code)
+            ? FinanceFailure.firstImportOffline
+            : FinanceFailure.storage,
+        stack,
+      );
     }
   }
 
