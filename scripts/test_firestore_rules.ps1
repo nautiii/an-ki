@@ -56,9 +56,31 @@ if ($env:CLAUDECODE -and -not $env:JAVA_TOOL_OPTIONS) {
 
 # Pas de bloc param : un `--plain-name` se lierait à -Config par position.
 $rest = @($args)
+
+# cmd exécute ces arguments (voir plus bas) : un `&` ou un `|` lancerait une
+# autre commande, `firebase deploy` compris. Le script étant pré-autorisé
+# pour les agents, on refuse tout métacaractère de cmd et tout caractère de
+# contrôle (un saut de ligne couperait la commande).
+$unsafe = '[&|<>^"%!()\x00-\x1f]'
+$bad = @($rest | Where-Object { "$_" -match $unsafe })
+if ($bad.Count -gt 0) {
+    Write-Host "Argument refusé (& | < > ^ `" % ! ( ) ou caractère de contrôle) : $($bad[0])" -ForegroundColor Red
+    exit 1
+}
 $configArgs = @()
 if ($rest.Count -ge 2 -and $rest[0] -eq '-Config') {
-    $configArgs = @('--config', (Resolve-Path $rest[1]).Path)
+    # -LiteralPath : pas de joker qui mènerait à un fichier au nom dangereux,
+    # et le chemin résolu, passé à firebase.cmd, est contrôlé à son tour.
+    if (-not (Test-Path -LiteralPath $rest[1] -PathType Leaf)) {
+        Write-Host "Fichier de configuration introuvable : $($rest[1])" -ForegroundColor Red
+        exit 1
+    }
+    $configPath = (Resolve-Path -LiteralPath $rest[1]).Path
+    if ($configPath -match $unsafe) {
+        Write-Host "Chemin de configuration refusé : $configPath" -ForegroundColor Red
+        exit 1
+    }
+    $configArgs = @('--config', $configPath)
     $rest = @($rest | Select-Object -Skip 2)
 }
 
