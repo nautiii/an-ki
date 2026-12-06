@@ -44,9 +44,6 @@ class _FinanceGuardState extends ConsumerState<FinanceGuard> {
   /// L'app est au premier plan.
   bool _foreground = true;
 
-  /// L'app a perdu le focus (sélecteur d'apps, invite du système).
-  bool _veiled = false;
-
   /// La fenêtre est protégée.
   bool _secured = false;
 
@@ -59,8 +56,6 @@ class _FinanceGuardState extends ConsumerState<FinanceGuard> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onInactive: () => setState(() => _veiled = true),
-      onResume: () => setState(() => _veiled = false),
       onHide: () => _update(foreground: false),
       onShow: () => _update(foreground: true),
     );
@@ -142,18 +137,116 @@ class _FinanceGuardState extends ConsumerState<FinanceGuard> {
         WidgetsBinding.instance.addPostFrameCallback((_) => _promptOnce());
       }
     });
+    return _FinanceVeil(child: widget.child);
+  }
+}
+
+/// Ouvre une feuille de Finances au-dessus de la barre d'onglets, sous la
+/// garde de [FinancePopupGuard].
+Future<void> showFinanceSheet(BuildContext context, WidgetBuilder builder) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => FinancePopupGuard(child: builder(context)),
+    );
+
+/// Garde d'une feuille ou d'un dialogue ouvert depuis Finances. Ouvert
+/// au-dessus de l'écran, hors de [FinanceGuard] : il ne reste à l'écran que
+/// Finances ouvert, et se ferme dès qu'il se verrouille (délai, bouton,
+/// changement de compte), sans animation qui le laisserait lire ; son propre
+/// voile le cache quand l'app perd le premier plan.
+class FinancePopupGuard extends ConsumerStatefulWidget {
+  const FinancePopupGuard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<FinancePopupGuard> createState() => _FinancePopupGuardState();
+}
+
+class _FinancePopupGuardState extends ConsumerState<FinancePopupGuard> {
+  ModalRoute<Object?>? _route;
+
+  @override
+  void initState() {
+    super.initState();
+    // L'état, pas seulement son changement : une feuille ouverte alors que
+    // Finances est déjà fermé (un import fini pendant l'invite) part aussi.
+    ref.listenManual(financeLockProvider, (_, next) {
+      // Hors de la notification, qui peut tomber en pleine construction, et
+      // avant l'image suivante.
+      if (!isFinanceOpen(next)) scheduleMicrotask(_close);
+    }, fireImmediately: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  void _close() {
+    final route = _route;
+    if (mounted && route != null && route.isActive) {
+      route.navigator?.removeRoute(route);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => _FinanceVeil(child: widget.child);
+}
+
+/// Voile de Finances : tant que l'app n'a plus le focus (sélecteur d'apps,
+/// invite du système), il cache [child] à l'écran et au lecteur d'écran.
+class _FinanceVeil extends StatefulWidget {
+  const _FinanceVeil({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FinanceVeil> createState() => _FinanceVeilState();
+}
+
+class _FinanceVeilState extends State<_FinanceVeil> {
+  late final AppLifecycleListener _lifecycle;
+
+  /// L'app a perdu le focus.
+  bool _veiled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onInactive: () => setState(() => _veiled = true),
+      onResume: () => setState(() => _veiled = false),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    // Le voile prend la taille du contenu : une feuille garde la sienne.
     return Stack(
-      fit: StackFit.expand,
       children: [
         ExcludeSemantics(excluding: _veiled, child: widget.child),
         if (_veiled)
-          ColoredBox(
-            color: Theme.of(context).colorScheme.surface,
-            child: Center(
-              child: Icon(
-                Icons.lock_rounded,
-                size: AppSpacing.xxl,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Positioned.fill(
+            child: ColoredBox(
+              color: scheme.surface,
+              child: Center(
+                child: Icon(
+                  Icons.lock_rounded,
+                  size: AppSpacing.xxl,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),

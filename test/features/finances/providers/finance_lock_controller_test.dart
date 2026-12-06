@@ -151,6 +151,31 @@ void main() {
       isFalse,
     );
   });
+
+  test('only an up-to-date open lock counts as open', () async {
+    final container = ProviderContainer.test(
+      retry: (_, _) => null,
+      overrides: [
+        currentUidProvider.overrideWith((ref) => ref.watch(_uid)),
+        biometricServiceProvider.overrideWithValue(biometrics),
+        clockProvider.overrideWithValue(() => now),
+      ],
+    );
+    container.listen(financeLockProvider, (_, _) {});
+    final controller = await lock(container);
+    expect(isFinanceOpen(container.read(financeLockProvider)), isFalse);
+    await controller.unlock(reason: 'r');
+    expect(isFinanceOpen(container.read(financeLockProvider)), isTrue);
+
+    container.read(_uid.notifier).set('u2');
+    final rebuilding = container.read(financeLockProvider);
+
+    // Pendant la reconstruction, l'ancien « ouvert » se lit encore, mais ne
+    // compte pas.
+    expect(rebuilding.value?.unlocked, isTrue);
+    expect(isFinanceOpen(rebuilding), isFalse);
+    expect(isFinanceOpen(null), isFalse);
+  });
 }
 
 final _uid = NotifierProvider<_Uid, String?>(_Uid.new);

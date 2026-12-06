@@ -8,6 +8,7 @@ import 'package:an_ki/features/finances/providers/finance_editor.dart';
 import 'package:an_ki/features/finances/providers/finance_month_view.dart';
 import 'package:an_ki/features/finances/providers/finance_providers.dart';
 import 'package:an_ki/features/finances/widgets/finance_display.dart';
+import 'package:an_ki/features/finances/widgets/finance_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,13 +23,7 @@ class OperationSheet extends ConsumerStatefulWidget {
   final FinanceOperation operation;
 
   static Future<void> show(BuildContext context, FinanceOperation operation) =>
-      showModalBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => OperationSheet(operation: operation),
-      );
+      showFinanceSheet(context, (_) => OperationSheet(operation: operation));
 
   @override
   ConsumerState<OperationSheet> createState() => _OperationSheetState();
@@ -157,6 +152,11 @@ class _OperationSheetState extends ConsumerState<OperationSheet> {
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: _newCategory,
+              // Le clavier n'apprend ni ne suggère les catégories : elles
+              // disent des habitudes.
+              autocorrect: false,
+              enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _addCategory(),

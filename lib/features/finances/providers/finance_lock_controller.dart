@@ -74,3 +74,8 @@ final financeLockProvider =
     AsyncNotifierProvider<FinanceLockController, FinanceLock>(
       FinanceLockController.new,
     );
+
+/// Finances est ouvert, d'après une valeur à jour du verrou : pendant qu'il
+/// se reconstruit (changement de compte), l'ancien « ouvert » ne compte pas.
+bool isFinanceOpen(AsyncValue<FinanceLock>? lock) =>
+    lock is AsyncData<FinanceLock> && lock.value.unlocked;

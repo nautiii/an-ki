@@ -74,6 +74,7 @@ void main() {
       _Host(operation ?? kiosk),
       overrides: [
         currentUidProvider.overrideWithValue('u1'),
+        unlockedFinanceLock,
         financeRepositoryProvider.overrideWithValue(repository),
         financeKeyStoreProvider.overrideWithValue(
           FakeFinanceKeyStore(keys: {'u1': financeKey('k1')}),
@@ -147,6 +148,11 @@ void main() {
     tester,
   ) async {
     await openSheet(tester);
+    // Le clavier n'apprend pas les catégories.
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.autocorrect, isFalse);
+    expect(field.enableSuggestions, isFalse);
+    expect(field.enableIMEPersonalizedLearning, isFalse);
 
     await tester.enterText(find.byType(TextField), '  Journaux ');
     await tester.tap(find.byTooltip('Ajouter la catégorie'));

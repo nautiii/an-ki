@@ -4,6 +4,8 @@ import 'package:an_ki/features/finances/widgets/import_result_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/fake_providers.dart';
+import '../../../support/finance_fakes.dart';
 import '../../../support/test_harness.dart';
 
 void main() {
@@ -15,6 +17,7 @@ void main() {
           child: const Text('Ouvrir'),
         ),
       ),
+      overrides: [...defaultTestOverrides, unlockedFinanceLock],
     );
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();

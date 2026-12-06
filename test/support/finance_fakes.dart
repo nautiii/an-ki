@@ -7,10 +7,12 @@ import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/features/finances/data/statement_file_picker.dart';
 import 'package:an_ki/features/finances/domain/finance_failure.dart';
 import 'package:an_ki/features/finances/domain/finance_key.dart';
+import 'package:an_ki/features/finances/domain/finance_lock.dart';
 import 'package:an_ki/features/finances/domain/finance_month.dart';
 import 'package:an_ki/features/finances/domain/finance_settings.dart';
 import 'package:an_ki/features/finances/domain/finance_vault.dart';
 import 'package:an_ki/features/finances/domain/month_id.dart';
+import 'package:an_ki/features/finances/providers/finance_lock_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Relevés fictifs : les en-têtes des deux présentations connues de
@@ -235,13 +237,23 @@ class FakeStatementFilePicker extends Fake implements StatementFilePicker {
   Exception? failure;
   int picks = 0;
 
+  /// Tant qu'il n'est pas complété, le sélecteur reste ouvert.
+  Completer<void>? gate;
+
   @override
   Future<Uint8List?> pickStatement() async {
     picks++;
+    if (gate case final gate?) await gate.future;
     if (failure case final error?) throw error;
     return bytes;
   }
 }
+
+/// Finances déverrouillé, sans invite : pour une feuille ouverte hors de
+/// l'écran de Finances, que `FinancePopupGuard` fermerait sinon.
+Object get unlockedFinanceLock => financeLockProvider.overrideWithBuild(
+  (ref, notifier) => const FinanceLock(deviceSecure: true, unlocked: true),
+);
 
 /// Protection de l'écran : relève chaque demande, dans l'ordre.
 class FakeScreenPrivacyService extends Fake implements ScreenPrivacyService {

@@ -1,6 +1,7 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/finances/domain/statement_import.dart';
+import 'package:an_ki/features/finances/widgets/finance_guard.dart';
 import 'package:flutter/material.dart';
 
 /// Compte rendu d'un import : ce qui est arrivé, ce qui reste à faire, et le
@@ -11,13 +12,7 @@ class ImportResultSheet extends StatelessWidget {
   final ImportReport report;
 
   static Future<void> show(BuildContext context, ImportReport report) =>
-      showModalBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => ImportResultSheet(report: report),
-      );
+      showFinanceSheet(context, (_) => ImportResultSheet(report: report));
 
   @override
   Widget build(BuildContext context) {

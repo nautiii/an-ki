@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:an_ki/core/providers/clock_provider.dart';
@@ -13,10 +14,14 @@ import 'package:an_ki/features/finances/domain/finance_failure.dart';
 import 'package:an_ki/features/finances/domain/finance_month.dart';
 import 'package:an_ki/features/finances/domain/finance_operation.dart';
 import 'package:an_ki/features/finances/domain/month_id.dart';
+import 'package:an_ki/features/finances/providers/finance_lock_controller.dart';
+import 'package:an_ki/features/finances/providers/finance_providers.dart';
 import 'package:an_ki/features/finances/screens/finances_screen.dart';
+import 'package:an_ki/features/finances/widgets/import_result_sheet.dart';
 import 'package:an_ki/features/finances/widgets/operation_sheet.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
@@ -44,6 +49,31 @@ FinanceOperation op(
   category: category,
 );
 
+/// L'écran de Finances, montré ou caché comme un onglet.
+class _Tab extends StatefulWidget {
+  const _Tab();
+
+  @override
+  State<_Tab> createState() => _TabState();
+}
+
+class _TabState extends State<_Tab> {
+  bool visible = true;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      TextButton(
+        onPressed: () => setState(() => visible = !visible),
+        child: const Text('Basculer'),
+      ),
+      Expanded(
+        child: TickerMode(enabled: visible, child: const FinancesScreen()),
+      ),
+    ],
+  );
+}
+
 void main() {
   late FakeBiometricService biometrics;
   late RecordingFinanceRepository repository;
@@ -51,9 +81,12 @@ void main() {
   late FakeStatementFilePicker picker;
   late FakeScreenPrivacyService privacy;
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    Widget screen = const FinancesScreen(),
+  }) async {
     await tester.pumpHarness(
-      const FinancesScreen(),
+      screen,
       overrides: [
         currentUidProvider.overrideWithValue('u1'),
         authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
@@ -155,6 +188,46 @@ void main() {
 
       expect(privacy.secured, isTrue);
     });
+
+    testWidgets('another tab drops the month and its decrypted data', (
+      tester,
+    ) async {
+      await pumpScreen(tester, screen: const _Tab());
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(FinancesScreen)),
+      );
+      expect(find.text('Novembre 2026'), findsOneWidget);
+
+      await tester.tap(find.text('Basculer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Novembre 2026'), findsNothing);
+      expect(container.exists(financeVaultProvider), isFalse);
+
+      await tester.tap(find.text('Basculer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Novembre 2026'), findsOneWidget);
+      // Revenu avant cinq minutes : resté ouvert, sans nouvelle invite.
+      expect(biometrics.deviceReasons, hasLength(1));
+    });
+
+    testWidgets('an operation sheet closes as soon as Finances locks', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      await tester.tap(find.text('Cinéma Étoile'));
+      await tester.pumpAndSettle();
+      expect(find.byType(OperationSheet), findsOneWidget);
+
+      ProviderScope.containerOf(tester.element(find.byType(FinancesScreen)))
+          .read(financeLockProvider.notifier)
+          .lock();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OperationSheet), findsNothing);
+      expect(find.text('Finances est verrouillé'), findsOneWidget);
+    });
   });
 
   group('month', () {
@@ -250,6 +323,51 @@ void main() {
       expect(find.text('Dernier import le 29 novembre'), findsOneWidget);
     });
 
+    testWidgets('a statement picked once Finances locked: a word, no report', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      final gate = picker.gate = Completer<void>();
+
+      await tester.tap(find.byTooltip('Importer un relevé'));
+      await tester.pump();
+      // Le sélecteur de fichiers ouvert plus de cinq minutes : Finances se
+      // referme avant que le relevé arrive.
+      ProviderScope.containerOf(tester.element(find.byType(FinancesScreen)))
+          .read(financeLockProvider.notifier)
+          .lock();
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(picker.picks, 1);
+      expect(find.byType(ImportResultSheet), findsNothing);
+      expect(find.widgetWithText(SnackBar, 'Relevé importé'), findsOneWidget);
+      expect(find.text('Finances est verrouillé'), findsOneWidget);
+    });
+
+    testWidgets('a statement that arrives on another tab: a word, no report '
+        'on return', (tester) async {
+      await pumpScreen(tester, screen: const _Tab());
+      final gate = picker.gate = Completer<void>();
+
+      await tester.tap(find.byTooltip('Importer un relevé'));
+      await tester.pump();
+      await tester.tap(find.text('Basculer'));
+      await tester.pump();
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(picker.picks, 1);
+      expect(find.byType(ImportResultSheet), findsNothing);
+      expect(find.widgetWithText(SnackBar, 'Relevé importé'), findsOneWidget);
+
+      await tester.tap(find.text('Basculer'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ImportResultSheet), findsNothing);
+      expect(find.text('Novembre 2026'), findsOneWidget);
+    });
+
     testWidgets('a file that is not a statement says why', (tester) async {
       picker.failure = FinanceFailure.unknownFormat;
       await pumpScreen(tester);
@@ -284,6 +402,24 @@ void main() {
 
       expect(repository.erasedUids, ['u1']);
       expect(find.text('Vos dépenses, mois par mois'), findsOneWidget);
+    });
+
+    testWidgets('the erase confirmation closes when Finances locks', (
+      tester,
+    ) async {
+      keys = FakeFinanceKeyStore();
+      await pumpScreen(tester);
+      await tester.tap(find.text('Effacer et recommencer'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      ProviderScope.containerOf(tester.element(find.byType(FinancesScreen)))
+          .read(financeLockProvider.notifier)
+          .lock();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(repository.erasedUids, isEmpty);
     });
 
     testWidgets('a key that cannot be read says so and retries', (

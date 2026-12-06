@@ -35,9 +35,14 @@ class FinancesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lock = ref.watch(financeLockProvider);
-    // Ouvert seulement par une valeur à jour : pendant que le verrou se
-    // reconstruit (changement de compte), l'ancien « ouvert » ne compte pas.
-    final unlocked = lock is AsyncData<FinanceLock> && lock.value.unlocked;
+    final unlocked = isFinanceOpen(lock);
+    // Hors de l'écran (un autre onglet, une page par-dessus), le contenu se
+    // démonte : ses données déchiffrées quittent la mémoire (`autoDispose`).
+    // De retour, le squelette attend que le verrou ait jugé l'absence
+    // (`resumed`), puis le mois se recharge.
+    final shown =
+        TickerMode.valuesOf(context).enabled &&
+        lock.value?.backgroundedAt == null;
     final bottom = MediaQuery.paddingOf(context).bottom;
     _announce(context, ref);
 
@@ -65,7 +70,8 @@ class FinancesScreen extends ConsumerWidget {
       AsyncValue(value: FinanceLock(deviceSecure: false)) => message(
         const FinanceNoScreenLockView(),
       ),
-      _ when unlocked => _UnlockedContent(message: message),
+      _ when unlocked && shown => _UnlockedContent(message: message),
+      _ when unlocked => const _FinanceSkeleton(),
       AsyncValue(hasValue: true) => message(const FinanceLockedView()),
       _ => const SliverToBoxAdapter(child: SizedBox.shrink()),
     };
@@ -87,29 +93,38 @@ class FinancesScreen extends ConsumerWidget {
 /// d'effacement, depuis l'onglet toujours monté : un refus du serveur arrivé
 /// Finances verrouillé se dit aussi. L'écoute garde leurs contrôleurs en vie.
 void _announce(BuildContext context, WidgetRef ref) {
-  void announce(Object? error) => ScaffoldMessenger.of(context)
+  void announce(String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(financeFailureText(context.l10n, error))),
-    );
+    ..showSnackBar(SnackBar(content: Text(text)));
+  void announceFailure(Object? error) =>
+      announce(financeFailureText(context.l10n, error));
 
   ref
     ..listen(statementImporterProvider, (previous, next) {
       switch (next) {
         case AsyncError(:final error):
-          announce(error);
+          announceFailure(error);
         case AsyncData(value: final ImportReport report)
             when previous is AsyncLoading:
           unawaited(HapticFeedback.lightImpact());
-          unawaited(ImportResultSheet.show(context, report));
+          // Finances refermé ou quitté pendant l'import (le sélecteur de
+          // fichiers ouvert plus de cinq minutes, un autre onglet) : un mot
+          // sans chiffre plutôt que le compte rendu ; les opérations sont là
+          // au retour.
+          if (isFinanceOpen(ref.read(financeLockProvider)) &&
+              TickerMode.valuesOf(context).enabled) {
+            unawaited(ImportResultSheet.show(context, report));
+          } else {
+            announce(context.l10n.financeImported);
+          }
         default:
       }
     })
     ..listen(financeEditorProvider, (_, next) {
-      if (next case AsyncError(:final error)) announce(error);
+      if (next case AsyncError(:final error)) announceFailure(error);
     })
     ..listen(financeResetProvider, (_, next) {
-      if (next case AsyncError(:final error)) announce(error);
+      if (next case AsyncError(:final error)) announceFailure(error);
     });
 }
 
