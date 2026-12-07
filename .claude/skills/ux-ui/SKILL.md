@@ -82,7 +82,7 @@ to go ahead.
 
 ### 2. Observe — evidence, not guesses
 - Read the screen and the providers and widgets it uses.
-- Snapshot **before** (light · dark · 200 % text) and read the audit; run the palette audit when
+- Snapshot **before** (dark · light · 200 % text) and read the audit; run the palette audit when
   colors are involved. Run the logo test on the before snapshot: where does the brand show?
 - Walk the flow as the user would: count taps, fields, decisions, waits and dead ends, and set
   them against the job's budget (patterns §O).
@@ -126,7 +126,7 @@ haptics → semantics → l10n FR + EN (`flutter gen-l10n`) → tests.
 - Snapshot **after** with the same scenes and compare the sheets side by side: every issue you
   fixed is gone from the audit, and nothing new appeared.
 - When the screen can be reached in the running app, have the `device-runner` agent capture it on
-  the emulator (the real font, emoji, system bars and Android's text scaling, light · dark ·
+  the emulator (the real font, emoji, system bars and Android's text scaling, dark · light ·
   200 %), or the report says « appareil : non vérifié » and why.
 - `bash .claude/hooks/verify-index.sh` (format, project norms, l10n, `dart analyze --fatal-infos`,
   tests).
@@ -178,9 +178,13 @@ flutter test build/ui_snapshots/_src/palette_audit_test.dart
   as `<label>/<scene>/<variant>`, captions), run `flutter test
   build/ui_snapshots/_src/compare_boards_test.dart`, read `build/ui_snapshots/boards/<board>.png`.
   One board for before / after, one for the candidates on the same scene.
-- Read `build/ui_snapshots/<label>/<scene>.png` (contact sheet: light | dark | light-text200) and the
-  printed audit; zoom with `<label>/<scene>/<variant>.png` (2×). Add `UiVariant.compact`
-  (360×640, 1.3×) to hunt overflows.
+- Scenes render at the maintainer's phone defaults (Honor Magic7 Pro: 366 × 800 dp at 560 dpi,
+  system bars ≈ 40 dp top and ≈ 22 dp bottom estimated from its screenshots, dark theme first);
+  the emulator (device skill) has the same screen, with bars of 39 and 24 dp.
+- Read `build/ui_snapshots/<label>/<scene>.png` (contact sheet: dark | light | dark-text200) and the
+  printed audit; zoom with `<label>/<scene>/<variant>.png` (3.5×, the phone's pixels). Add
+  `UiVariant.compact` (360×640, 1.3×, dark) to hunt overflows; a variant of your own is dark
+  unless it sets `brightness: Brightness.light`.
 - How to read the audit:
   - `RenderFlex overflowed … — lib/…:line` → a real layout bug (fixed heights, Text in a Row
     without `Expanded`).

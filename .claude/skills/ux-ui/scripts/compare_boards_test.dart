@@ -8,7 +8,7 @@
 //
 // 1. Adapter la section PLANCHES (chemins relatifs à build/ui_snapshots/, sans
 //    « .png » : « <label>/<scène>/<variante> », ou « <label>/<scène> » pour la
-//    planche clair | sombre | 200 % entière).
+//    planche sombre | clair | 200 % entière).
 // 2. flutter test build/ui_snapshots/_src/compare_boards_test.dart
 // 3. Lire build/ui_snapshots/boards/<planche>.png
 //
@@ -28,10 +28,10 @@ final List<Board> boards = [
     file: 'avant_apres',
     title: 'Accueil — avant / après',
     shots: [
-      ('before/home/light', 'Avant'),
-      ('after/home/light', 'Après'),
-      ('after/home/dark', 'Après · sombre'),
-      ('after/home/light-text200', 'Après · texte 200 %'),
+      ('before/home/dark', 'Avant'),
+      ('after/home/dark', 'Après'),
+      ('after/home/light', 'Après · clair'),
+      ('after/home/dark-text200', 'Après · texte 200 %'),
     ],
   ),
 ];
@@ -50,8 +50,9 @@ class Board {
 
 const _root = 'build/ui_snapshots';
 
-// Hauteur commune des captures sur la planche, en pixels de la planche.
-const double _shotHeight = 915;
+// Hauteur commune des captures sur la planche, en pixels de la planche : celle
+// du téléphone en dp, une capture pleine y garde l'échelle 1x.
+const double _shotHeight = 800;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

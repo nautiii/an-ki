@@ -64,7 +64,7 @@ haptics · 6. Focus & forms · 7. Testing
   `MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: …)`; never body text or buttons.
   One deliberate exception: the nav-pill labels (ux D20).
 - Screens must scroll when content can exceed the viewport.
-- Verify with the snapshot variants `light-text200` and `compact-360x640`.
+- Verify with the snapshot variants `dark-text200` and `compact-360x640`.
 
 ## 4. Color & contrast
 
@@ -124,5 +124,6 @@ layout overflow at 200 % and 360×640, light and dark, with the real theme.
 1. TalkBack: swipe through the screen — each element announced once, meaningful, in visual order;
    every action reachable (including swipe actions via the actions menu).
 2. Font size and display size at maximum.
-3. Dark theme; « Supprimer les animations » on (Accessibilité).
+3. Light theme, the phone and the emulator being dark by default; « Supprimer les animations »
+   on (Accessibilité).
 4. One-handed: primary action reachable with the thumb.

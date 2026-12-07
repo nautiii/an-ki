@@ -1,7 +1,9 @@
 // ignore_for_file: avoid_print
 //
 // UI SNAPSHOTS — outil du skill `ux-ui` (source : .claude/skills/ux-ui/scripts/).
-// Rend de vrais écrans avec AppTheme (clair / sombre / texte 200 %), écrit des
+// Rend de vrais écrans avec AppTheme (sombre / clair / texte 200 %), aux
+// réglages par défaut du téléphone du mainteneur (Honor Magic7 Pro : 366 × 800
+// dp à 560 dpi, barres système d'environ 40 et 22 dp, thème sombre), écrit des
 // PNG et imprime un audit : erreurs de layout (fichier:ligne), cibles tactiles,
 // libellés pour lecteurs d'écran, contraste (heuristique).
 //
@@ -9,7 +11,7 @@
 // 2. Adapter la section SCÈNES (écran, données, interaction).
 // 3. flutter test build/ui_snapshots/_src/ui_snapshot_test.dart --dart-define=UI_SNAPSHOT_LABEL=before
 // 4. Lire build/ui_snapshots/before/<scène>.png (planche) et <scène>.txt (audit) ;
-//    zoom 2x : build/ui_snapshots/before/<scène>/<variante>.png
+//    zoom 3,5x, les pixels du téléphone : build/ui_snapshots/before/<scène>/<variante>.png
 // build/ est ignoré par git : rien à nettoyer, rien ne fuit dans test/.
 //
 // Limites : pas d'emoji ; les plugins natifs appelés au build
@@ -54,8 +56,9 @@ import '../../../test/support/network_image_mock.dart';
 //
 // Une scène = un état d'écran. `act` joue une interaction avant la capture
 // (ouvrir une sheet, scroller, saisir du texte…). `prepare` installe des mocks
-// de plugins. Variantes par défaut : light, dark, light-text200 ; ajouter
-// UiVariant.compact (360×640) pour traquer les débordements.
+// de plugins. Variantes par défaut : dark (le téléphone tel quel), light,
+// dark-text200 ; ajouter UiVariant.compact (360×640) pour traquer les
+// débordements.
 //
 // Recettes (ajouter l'import de l'écran) :
 //   onglet      → build: () => const AppAt(AppRoutes.books),  // l'app routée, barre comprise
@@ -181,7 +184,7 @@ List<Birthday> sampleBirthdays() {
 /// Étagère d'exemple : six séries (trous, prochain tome daté au jour, au mois,
 /// paru, inconnu, séries closes), plus deux tomes « à classer ».
 ({List<Series> series, List<Volume> volumes}) sampleShelf() {
-  final added = DateTime(2026, 1, 1);
+  final added = DateTime(2026);
   final checked = DateTime.now().subtract(const Duration(days: 2));
   final nextYear = DateTime.now().year + 1;
   final volumes = <Volume>[];
@@ -376,11 +379,12 @@ class UiScene {
     this.prepare,
     this.act,
     this.variants = const [
-      UiVariant.light,
       UiVariant.dark,
-      UiVariant.largeText,
+      UiVariant.light,
+      UiVariant.darkLargeText,
     ],
-    this.size = const Size(412, 915),
+    // L'écran du téléphone : 1280 × 2800 px à 560 dpi.
+    this.size = const Size(1280 / _dpr, 2800 / _dpr),
     this.locale = const Locale('fr'),
   });
 
@@ -394,11 +398,13 @@ class UiScene {
   final Locale locale;
 }
 
-/// Une variante de rendu : thème × échelle de texte × taille d'écran.
+/// Une variante de rendu : thème × échelle de texte × taille d'écran ; sombre
+/// par défaut, comme le téléphone (une variante de prototype aussi, sauf
+/// `brightness: Brightness.light`).
 class UiVariant {
   const UiVariant(
     this.label, {
-    this.brightness = Brightness.light,
+    this.brightness = Brightness.dark,
     this.textScale = 1.0,
     this.size,
     this.auditContrast = true,
@@ -412,16 +418,16 @@ class UiVariant {
   final bool auditContrast;
   final bool auditTargets;
 
-  static const light = UiVariant('light', auditTargets: true);
-  static const dark = UiVariant('dark', brightness: Brightness.dark);
+  static const dark = UiVariant('dark', auditTargets: true);
+  static const light = UiVariant('light', brightness: Brightness.light);
   static const largeText = UiVariant(
     'light-text200',
+    brightness: Brightness.light,
     textScale: 2.0,
     auditContrast: false,
   );
   static const darkLargeText = UiVariant(
     'dark-text200',
-    brightness: Brightness.dark,
     textScale: 2.0,
     auditContrast: false,
   );
@@ -437,12 +443,16 @@ const String _label = String.fromEnvironment(
   'UI_SNAPSHOT_LABEL',
   defaultValue: 'current',
 );
-const double _dpr = 2.0;
+// La densité du téléphone (560 dpi) : mêmes arrondis au pixel que sur l'appareil.
+const double _dpr = 3.5;
 
-// Barre de statut et barre de navigation gestuelle simulées (vérifie SafeArea).
+// Barre d'état (poinçon de la caméra, 141 px mesurés ≈ 40 dp) et barre de
+// navigation gestuelle (≈ 22 dp, déduit de la barre d'onglets, 6 px plus bas que
+// sur l'émulateur et ses 24 dp), d'après les captures du téléphone du
+// 2026-12-06 (vérifie SafeArea).
 const FakeViewPadding _systemBars = FakeViewPadding(
-  top: 32 * _dpr,
-  bottom: 24 * _dpr,
+  top: 40 * _dpr,
+  bottom: 22 * _dpr,
 );
 
 void runUiSnapshots(List<UiScene> scenes) {
@@ -706,7 +716,7 @@ Future<String> _write(
   List<(UiVariant, ui.Image)> shots,
   List<String> report,
 ) async {
-  final root = 'build/ui_snapshots/$_label';
+  const root = 'build/ui_snapshots/$_label';
   final sheetPath = '$root/${scene.name}.png';
   await tester.runAsync(() async {
     await Directory('$root/${scene.name}').create(recursive: true);
