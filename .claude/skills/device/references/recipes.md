@@ -28,8 +28,8 @@ Everything here was run on the emulator; the checks owed on a device are listed 
 - The rest of the phone's defaults live in the system image's data: lost on `-wipe-data`, put
   back with
   `adb shell 'cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.hole; cmd overlay disable com.android.internal.display.cutout.emulation.emu01; cmd uimode night yes'`
-  (punch-hole camera, status bar 136 px = 39 dp as on MagicOS; dark theme, the baseline
-  `device.sh reset` restores).
+  (punch-hole camera, status bar 136 px = 39 dp, the phone's ≈ 141 px = 40 dp; dark theme, the
+  baseline `device.sh reset` restores).
 - Emulator flags (`"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd Honor_Magic7_Pro …`):
   `-no-snapshot-load` cold boot · `-no-snapshot-save` leave the snapshot as it is ·
   `-no-window` headless · `-timezone Europe/Paris` (`device.sh boot` passes it) ·
