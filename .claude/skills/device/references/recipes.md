@@ -22,8 +22,14 @@ Everything here was run on the emulator; the checks owed on a device are listed 
 - Hardware profile « Honor Magic7 Pro » (`~/.android/devices.xml`), AVD
   `~/.android/avd/Honor_Magic7_Pro.avd/` (`config.ini`): system image
   `android-36/google_apis/x86_64`, 2 GB RAM, 4 cores, quick boot, WHPX acceleration, screen
-  1280 × 2800 (portrait). If Android Studio offers to « repair » the AVD, check the size after:
-  it was once saved as landscape.
+  1280 × 2800 (portrait) at 560 dpi (`hw.lcd.density`), the phone's default display size,
+  measured on its screenshots 2026-12-06. If Android Studio offers to « repair » the AVD, check
+  size and density after: it was once saved as landscape, and once at 480 dpi.
+- The rest of the phone's defaults live in the system image's data: lost on `-wipe-data`, put
+  back with
+  `adb shell 'cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.hole; cmd overlay disable com.android.internal.display.cutout.emulation.emu01; cmd uimode night yes'`
+  (punch-hole camera, status bar 136 px = 39 dp as on MagicOS; dark theme, the baseline
+  `device.sh reset` restores).
 - Emulator flags (`"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd Honor_Magic7_Pro …`):
   `-no-snapshot-load` cold boot · `-no-snapshot-save` leave the snapshot as it is ·
   `-no-window` headless · `-timezone Europe/Paris` (`device.sh boot` passes it) ·
@@ -121,9 +127,9 @@ The manual pass of `ux-ui/references/accessibility.md`, with commands:
    With TalkBack on, a tap only moves the focus and speech can't be heard from here: the
    maintainer listens; the agent reads `device.sh ui`, which shows the same labels. The first
    start asks to let « Outils d'accessibilité Android » post notifications: decline.
-2. Largest text and display: `device.sh text 2.0`, `adb shell wm density 560`.
-3. Dark theme and reduced motion: `device.sh theme dark` (then cold-start the app, see SKILL.md
-   gotchas) and `device.sh motion off`.
+2. Largest text and display: `device.sh text 2.0`, `adb shell wm density 728` (1.3 × the default 560).
+3. Both themes and reduced motion: the emulator starts dark, so `device.sh theme light`, then
+   `theme dark` (cold-start the app after each, see SKILL.md gotchas), and `device.sh motion off`.
 4. One-handed reach: judge it on the screenshot, primary action in the bottom half.
 Finish with the TalkBack-off command of step 1, then `device.sh reset`: it doesn't turn
 TalkBack off (`enabled_accessibility_services` isn't saved).

@@ -560,7 +560,7 @@ cmd_reset() {
     # shellcheck disable=SC1090 # fichier écrit par save_baseline
     . "$file"
   elif is_emulator; then
-    night=no font_scale=null size= density= airplane=0 auto_time=1 timezone=$TZ_ID
+    night=yes font_scale=null size= density= airplane=0 auto_time=1 timezone=$TZ_ID
     animator_duration_scale=null transition_animation_scale=null window_animation_scale=null
   else
     say "rien à restaurer pour $SERIAL"
@@ -597,7 +597,10 @@ cmd_text() {
 cmd_size() {
   save_baseline
   case ${1:-} in
-    compact) sh_ wm size 1080x1920 ;; # 360 × 640 dp à 480 dpi
+    compact) # 360 × 640 dp à la densité courante (1260x2240 à 560 dpi)
+      local d
+      d=$(sh_ wm density | awk '/Override/ { o = $3 } /Physical/ { p = $3 } END { print (o ? o : p) }')
+      sh_ wm size "$((360 * d / 160))x$((640 * d / 160))" ;;
     reset) sh_ 'wm size reset; wm density reset' ;;
     [0-9]*x[0-9]*) sh_ wm size "$1" ;;
     *) die "size compact|reset|<largeur>x<hauteur>" ;;

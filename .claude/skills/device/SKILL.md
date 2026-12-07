@@ -18,7 +18,7 @@ skill and follows it); without it, the report says « appareil : non vérifié �
 
 | | `Honor_Magic7_Pro` emulator — default | Maintainer's phone, on request |
 |---|---|---|
-| What | 427 × 933 dp at 480 dpi, Android 16, Google APIs, French, Europe/Paris; serial printed by `claim` | over USB: `adb devices`, then `DEVICE=<serial>` before each command |
+| What | the phone's defaults: 366 × 800 dp at 560 dpi, punch-hole cutout (39 dp status bar), dark theme; Android 16, Google APIs, French, Europe/Paris; serial printed by `claim` | over USB: `adb devices`, then `DEVICE=<serial>` before each command |
 | Allowed | everything below, `adb root` included | drive the app and vary display settings; never `time`, `contact` or a wipe |
 | Best for | every check an agent runs | real performance, the camera (book scanner), MagicOS behaviour |
 
@@ -83,7 +83,7 @@ Bash tool. No Terminal panel: recipes §13.
    maintainer to press `r` in the tab. Hot restart (`R`) for provider wiring, `initState`,
    routes; a full relaunch (`stop_terminal_tab`, then step 2) for native code, plugins, the
    manifest or `pubspec.yaml`.
-6. **Vary.** `theme dark`, `text 2.0`, `size compact` (360 × 640 dp), `motion off`, `net off`,
+6. **Vary.** `theme light`, `text 2.0`, `size compact` (360 × 640 dp), `motion off`, `net off`,
    `tz`, `time`, `perm`, `contact`. The first display, motion, network, clock or time-zone
    variation records the device's settings; `release` (or `reset`) puts them back. Permissions
    and contacts aren't recorded. `perm reset <permission>` revokes and clears the flags, so a
@@ -137,8 +137,8 @@ gotchas (§17).
 - Revoking a permission makes Android kill the app (« Lost connection to device »): relaunch.
 - Reminders fire at 10:00 *device* time by default; the time and the leads (J-30, J-7, J-1) are
   set in Réglages › Anniversaires (0746d3b). The app's language comes from the profile, not Android.
-- A theme switch while the app runs can leave dark status-bar icons on a dark screen: cold-start
-  in dark mode before judging the bars. `theme dark` changes the app only when its theme is
+- A theme switch while the app runs can leave status-bar icons of the old theme (dark on dark,
+  light on light): cold-start the app after any switch before judging the bars. `theme dark|light` changes the app only when its theme is
   « Système » (Réglages › Préférences). A cold start opens in the theme of the last profile
   loaded on the device (ux D28); only the first launch after install follows the system until
   the profile loads. Measure startup in release only (debug is JIT).
