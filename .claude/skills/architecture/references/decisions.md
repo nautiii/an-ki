@@ -390,6 +390,19 @@ follows the purchases: the maintainer wants to see where the collection stands, 
 image is often the Japanese volume 1 (Tokyo Ghoul). A volume's sheet still falls back to
 AniList's image when the volume has no cover (maintainer's choice). The AniList lookup is kept.
 
+**Amended 2026-12-07 (next volume).** A volume not owned yet shows its own cover where one is
+known: « Paru · pas encore chez vous », « Prochaines sorties » and the next-volume card of the
+series page (there only when known, the header already shows the series). The release check
+(D14) keeps it on the series (`next.coverUrl`), the first one served of the BnF record's cover,
+Decitre's by ISBN (D18), then Google's thumbnail, downloaded to the phone. Case: Gachiakuta 18,
+out, showed volume 17's cover although the BnF and Decitre both served its own. From
+2026-12-08, a volume « paru » without a cover is checked once more when its last check came
+before that day or before its release (covers often come with the volume), then said checked
+even if nothing changed; when nothing is new and its cover couldn't be checked (network),
+nothing is written, so the next opening tries again. Once found, a cover stays (a Google
+thumbnail is not replaced by a later BnF or Decitre one), and Google isn't asked for a volume
+already out: one more search for a rare case.
+
 **Why.** Google Books thumbnails, the only volume covers, are missing for most French manga
 (measured 2026-11-14: its by-ISBN image is the « image not available » placeholder for 6 ISBNs
 out of 7), and the series row used the highest volume's, so it changed with each purchase. The

@@ -16,8 +16,10 @@ const releaseChecksPerOpening = 20;
 /// - jamais pour une série close, ni pour une date saisie par l'utilisateur
 ///   (la plus fiable) tant qu'elle porte sur un tome qu'il n'a pas, même
 ///   au-delà du prochain (un tome retiré, peut-être rattrapé : [_userAhead]) ;
-/// - jamais pour un tome déjà paru : rien de plus à en savoir avant qu'il
-///   l'achète ;
+/// - pour un tome déjà paru sans couverture, à partir de [nextCoversSince],
+///   une fois de plus quand sa dernière vérification était d'avant ce jour
+///   ou d'avant sa sortie (la couverture arrive souvent avec le tome) ;
+///   jamais sinon : rien d'autre à en savoir avant qu'il l'achète ;
 /// - toujours quand personne n'a cherché, ou que l'information est périmée
 ///   ([currentNextInfo]) ;
 /// - sinon quand la dernière vérification a [releaseCheckInterval] ou plus.
@@ -27,8 +29,105 @@ bool needsReleaseCheck(ShelfEntry entry, DateTime now) {
   final info = currentNextInfo(entry);
   if (info == null) return true;
   if (info.source == ReleaseSource.user) return false;
-  if (nextVolumeStatus(entry, now) == NextVolumeStatus.released) return false;
+  if (nextVolumeStatus(entry, now) == NextVolumeStatus.released) {
+    return info.coverUrl == null &&
+        !now.isBefore(nextCoversSince) &&
+        (info.checkedAt.isBefore(nextCoversSince) ||
+            (info.date?.isOnOrAfter(info.checkedAt) ?? false));
+  }
   return now.difference(info.checkedAt) >= releaseCheckInterval;
+}
+
+/// Jour à partir duquel la vérification garde la couverture du prochain
+/// tome : un tome déjà paru, vérifié avant sans elle, est revérifié une
+/// fois, à partir de ce jour (le lendemain de la livraison, pour qu'une
+/// vérification faite le jour même par la version d'avant ne lui ôte pas
+/// cette chance).
+final nextCoversSince = DateTime(2026, 12, 8);
+
+/// Adresses où chercher la couverture du tome [number] de [entry], dans
+/// l'ordre où les essayer : celles que la BnF sert pour ses notices
+/// [bnfRecords] de ce tome, puis celle de la librairie ([shopCoverOf], par
+/// ISBN) pour chaque notice ou volume de ce tome, puis les vignettes des
+/// volumes [google] de Google Books, plus petites. Aucune quand ce tome a
+/// déjà sa couverture : elle reste.
+List<String> coverCandidates(
+  ShelfEntry entry,
+  int number,
+  List<BookMetadata> bnfRecords, {
+  List<BookMetadata>? google,
+  required String? Function(String isbn) shopCoverOf,
+}) {
+  if (_known(entry, number)?.coverUrl != null) return const [];
+  final keys = entry.series.keys.toSet();
+  List<BookMetadata> ofVolume(List<BookMetadata> records) => [
+    for (final record in records)
+      if (describesVolume(record, keys, number)) record,
+  ];
+  final bnf = ofVolume(bnfRecords);
+  final fromGoogle = ofVolume(google ?? const []);
+  final candidates = <String>{
+    for (final record in bnf) ?record.catalogCoverUrl,
+    for (final record in [...bnf, ...fromGoogle])
+      if (record.isbn case final isbn?) ?shopCoverOf(isbn),
+    for (final record in fromGoogle) ?record.imageUrl,
+  };
+  return [
+    for (final url in candidates)
+      if (url.isNotEmpty) url,
+  ];
+}
+
+/// [info] (ce que [checkedRelease] dit à [now] du tome [number] de [entry] ;
+/// null : rien à écrire) avec la couverture [cover] que ses sources servent.
+/// Sans couverture trouvée, celle que ce tome avait reste. Quand [info] est
+/// null, ce que [entry] savait de ce tome, avec la couverture trouvée ; un
+/// tome paru sans couverture d'une source est aussi dit vérifié à [now],
+/// pour que sa vérification de plus ([needsReleaseCheck]) ne revienne pas ;
+/// null s'il n'y a rien de nouveau.
+NextVolumeInfo? coveredRelease(
+  ShelfEntry entry,
+  int number,
+  NextVolumeInfo? info,
+  String? cover,
+  DateTime now,
+) {
+  final known = _known(entry, number);
+  final base = info ?? known;
+  if (base == null) return null;
+  final url = cover ?? known?.coverUrl;
+  final recheck =
+      info == null &&
+      known != null &&
+      known.source != ReleaseSource.user &&
+      isReleasedWithoutCover(known, now);
+  if (info == null && url == known?.coverUrl && !recheck) return null;
+  return NextVolumeInfo(
+    number: base.number,
+    status: base.status,
+    date: base.date,
+    source: base.source,
+    checkedAt: recheck ? now : base.checkedAt,
+    coverUrl: url,
+  );
+}
+
+/// Vrai quand [covered] (ce que la vérification écrirait du tome [number] de
+/// [entry] à [now]) ne fait que redire un tome paru, sans couverture : rien
+/// de neuf que la couverture qu'on n'a pu vérifier (réseau). Ne rien écrire
+/// laisse alors la vérification revenir.
+bool awaitsCover(
+  ShelfEntry entry,
+  int number,
+  NextVolumeInfo covered,
+  DateTime now,
+) {
+  final known = _known(entry, number);
+  return known != null &&
+      isReleasedWithoutCover(covered, now) &&
+      covered.status == known.status &&
+      covered.date == known.date &&
+      covered.source == known.source;
 }
 
 /// Les séries de [entries] à vérifier à [now] ([needsReleaseCheck]) :
@@ -191,6 +290,12 @@ bool _bnfSettled(NextVolumeInfo? known) =>
     known.source == ReleaseSource.bnf &&
     (known.date != null || known.status == ReleaseStatus.released);
 
+/// Vrai quand [info] dit le tome paru à [now] (la source le dit, ou sa date
+/// est passée) sans lui connaître de couverture.
+bool isReleasedWithoutCover(NextVolumeInfo info, DateTime now) =>
+    info.coverUrl == null &&
+    (info.status == ReleaseStatus.released || _passed(info, now));
+
 /// Vrai quand la date de [info] est passée à [now].
 bool _passed(NextVolumeInfo info, DateTime now) =>
     !(info.date?.isOnOrAfter(now) ?? true);
@@ -256,17 +361,26 @@ ReleaseDate? enteredDateOf(ShelfEntry entry) {
 }
 
 /// La date de sortie [date] du tome [number], saisie par l'utilisateur à
-/// [now] : annoncée tant qu'elle n'est pas passée, parue sinon.
-NextVolumeInfo enteredRelease(int number, ReleaseDate date, DateTime now) =>
-    NextVolumeInfo(
-      number: number,
-      status: date.isOnOrAfter(now)
-          ? ReleaseStatus.announced
-          : ReleaseStatus.released,
-      date: date,
-      source: ReleaseSource.user,
-      checkedAt: now,
-    );
+/// [now] : annoncée tant qu'elle n'est pas passée, parue sinon. La
+/// couverture de ce tome déjà trouvée sur [series] reste.
+NextVolumeInfo enteredRelease(
+  int number,
+  ReleaseDate date,
+  DateTime now, {
+  Series? series,
+}) => NextVolumeInfo(
+  number: number,
+  status: date.isOnOrAfter(now)
+      ? ReleaseStatus.announced
+      : ReleaseStatus.released,
+  date: date,
+  source: ReleaseSource.user,
+  checkedAt: now,
+  coverUrl: switch (series?.next) {
+    final next? when next.number == number => next.coverUrl,
+    _ => null,
+  },
+);
 
 /// Un millésime de quatre chiffres.
 final _year = RegExp(r'\d{4}');

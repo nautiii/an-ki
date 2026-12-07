@@ -234,6 +234,26 @@ class CoverStore {
   }
 }
 
+/// La première de [candidates] que [covers] sert comme image, dans l'ordre
+/// (téléchargée dans le cache avec [download], seulement vérifiée sinon) ;
+/// `settled` faux quand aucune n'en sert et que l'une n'a pas pu être
+/// vérifiée (réseau).
+Future<({String? url, bool settled})> firstCover(
+  CoverStore covers,
+  List<String> candidates, {
+  bool download = true,
+}) async {
+  var settled = true;
+  for (final candidate in candidates) {
+    final served = download
+        ? await covers.fetch(candidate)
+        : await covers.exists(candidate);
+    if (served == true) return (url: candidate, settled: true);
+    if (served == null) settled = false;
+  }
+  return (url: null, settled: settled);
+}
+
 /// Hôtes servis une requête à la fois.
 const _oneAtATime = {'catalogue.bnf.fr'};
 

@@ -669,7 +669,8 @@ class ShelfEditor extends AsyncNotifier<void> {
 
   /// La date de sortie [date] du tome [number] de [seriesId], saisie par
   /// l'utilisateur (« date saisie par vous ») ; null l'efface, et la BnF
-  /// sera de nouveau interrogée à la prochaine ouverture de l'étagère.
+  /// sera de nouveau interrogée à la prochaine ouverture de l'étagère. La
+  /// couverture déjà trouvée pour ce tome reste.
   Future<void> enterReleaseDate(
     String seriesId,
     int number,
@@ -678,7 +679,12 @@ class ShelfEditor extends AsyncNotifier<void> {
     seriesId,
     date == null
         ? null
-        : enteredRelease(number, date, ref.read(clockProvider)()),
+        : enteredRelease(
+            number,
+            date,
+            ref.read(clockProvider)(),
+            series: _series().where((s) => s.id == seriesId).firstOrNull,
+          ),
   );
 
   // --- Interne ---

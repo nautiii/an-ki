@@ -4,9 +4,11 @@ import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/books/data/cover_store.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
+import 'package:an_ki/features/books/domain/release_check.dart';
 import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/shelf_failure.dart';
@@ -38,28 +40,61 @@ Volume _volume(String seriesId, int number) => Volume(
   addedAt: DateTime(2026),
 );
 
-BookMetadata _record(String series, int number, {String? date}) => BookMetadata(
+BookMetadata _record(
+  String series,
+  int number, {
+  String? date,
+  String? isbn,
+  String? cover,
+}) => BookMetadata(
   title: series,
   authors: const [],
   seriesTitle: series,
   seriesNumber: number,
   publishedDate: date,
+  isbn: isbn,
+  catalogCoverUrl: cover,
 );
+
+/// Couvertures : chaque adresse répond selon [answers] (faux par défaut :
+/// pas une image) ; null, le réseau a échoué.
+class _Covers extends Fake implements CoverStore {
+  _Covers([this.answers = const {}]);
+
+  final Map<String, bool?> answers;
+  final fetched = <String>[];
+
+  @override
+  Future<bool?> fetch(String url) async {
+    fetched.add(url);
+    return answers.containsKey(url) ? answers[url] : false;
+  }
+}
+
+const _bnf109 = 'https://catalogue.bnf.fr/couverture?idArk=ark:/12148/cb109';
+const _decitre109 =
+    'https://products-images.di-static.com/image/x/9782344000109-475x500-1.jpg';
 
 void main() {
   late RecordingBookshelfRepository shelf;
   late RecordingBnfCatalog bnf;
   late RecordingGoogleBooksCatalog google;
+  late _Covers covers;
 
-  ProviderContainer makeContainer({String? uid = 'u1', Override? session}) {
+  ProviderContainer makeContainer({
+    String? uid = 'u1',
+    Override? session,
+    DateTime? now,
+  }) {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
       overrides: [
         bookshelfRepositoryProvider.overrideWithValue(shelf),
         bnfCatalogProvider.overrideWithValue(bnf),
         googleBooksCatalogProvider.overrideWithValue(google),
+        coverStoreProvider.overrideWithValue(covers),
         session ?? currentUidProvider.overrideWithValue(uid),
-        clockProvider.overrideWithValue(() => _now),
+        clockProvider.overrideWithValue(() => now ?? _now),
       ],
     );
     container.listen(releaseCheckProvider, (_, _) {});
@@ -81,6 +116,7 @@ void main() {
       ('One Piece', 109): [_record('One Piece', 109, date: '2026-12-03')],
     });
     google = RecordingGoogleBooksCatalog();
+    covers = _Covers();
   });
 
   group('checkStale', () {
@@ -217,6 +253,151 @@ void main() {
       await checkOf(container).checkStale();
 
       expect(bnf.asked, isEmpty);
+    });
+
+    test('keeps the cover of the next volume, downloaded', () async {
+      bnf = RecordingBnfCatalog({
+        ('One Piece', 109): [
+          _record(
+            'One Piece',
+            109,
+            date: '2026-12-03',
+            isbn: '9782344000109',
+            cover: _bnf109,
+          ),
+        ],
+      });
+      covers = _Covers({_bnf109: true});
+      final container = makeContainer();
+
+      await checkOf(container).checkStale();
+      await flush();
+
+      expect(covers.fetched, [_bnf109]);
+      final op = shelf.series.firstWhere((s) => s.id == 'op');
+      expect(op.next!.coverUrl, _bnf109);
+      expect(op.next!.status, ReleaseStatus.announced);
+    });
+
+    test('without a BnF cover, Decitre gives it by ISBN', () async {
+      bnf = RecordingBnfCatalog({
+        ('One Piece', 109): [
+          _record(
+            'One Piece',
+            109,
+            date: '2026-12-03',
+            isbn: '9782344000109',
+            cover: _bnf109,
+          ),
+        ],
+      });
+      covers = _Covers({_decitre109: true});
+      final container = makeContainer();
+
+      await checkOf(container).checkStale();
+      await flush();
+
+      expect(covers.fetched, [_bnf109, _decitre109]);
+      final op = shelf.series.firstWhere((s) => s.id == 'op');
+      expect(op.next!.coverUrl, _decitre109);
+    });
+
+    test('a released volume without a cover is checked once more for it, '
+        'and waits when the cover could not be checked', () async {
+      final day = nextCoversSince.add(const Duration(hours: 9));
+      shelf = RecordingBookshelfRepository(
+        series: [
+          _series(
+            'op',
+            'One Piece',
+            next: NextVolumeInfo(
+              number: 109,
+              status: ReleaseStatus.released,
+              source: ReleaseSource.bnf,
+              checkedAt: DateTime(2026, 12),
+            ),
+          ),
+        ],
+        volumes: [_volume('op', 108)],
+      );
+      bnf = RecordingBnfCatalog({
+        ('One Piece', 109): [
+          _record('One Piece', 109, isbn: '9782344000109', cover: _bnf109),
+        ],
+      });
+      // Le réseau tombe : rien n'est écrit, la série reste due.
+      covers = _Covers({_bnf109: null});
+      final offline = makeContainer(now: day);
+
+      await checkOf(offline).checkStale();
+      await flush();
+
+      expect(bnf.asked, [('One Piece', 109)]);
+      expect(shelf.series.single.next!.checkedAt, DateTime(2026, 12));
+
+      // Il revient : la couverture est gardée, et plus rien n'est dû.
+      covers = _Covers({_bnf109: true});
+      final online = makeContainer(now: day);
+      await checkOf(online).checkStale();
+      await flush();
+
+      expect(
+        shelf.series.single.next,
+        NextVolumeInfo(
+          number: 109,
+          status: ReleaseStatus.released,
+          source: ReleaseSource.bnf,
+          checkedAt: day,
+          coverUrl: _bnf109,
+        ),
+      );
+      await checkOf(makeContainer(now: day)).checkStale();
+      expect(bnf.asked, hasLength(2));
+    });
+
+    test('a past Google date without a cover is checked once more, '
+        'not at every opening', () async {
+      final day = nextCoversSince.add(const Duration(hours: 9));
+      shelf = RecordingBookshelfRepository(
+        series: [
+          _series(
+            'op',
+            'One Piece',
+            next: NextVolumeInfo(
+              number: 109,
+              status: ReleaseStatus.announced,
+              date: const ReleaseDate(year: 2026, month: 11, day: 20),
+              source: ReleaseSource.googleBooks,
+              checkedAt: DateTime(2026, 12),
+            ),
+          ),
+        ],
+        volumes: [_volume('op', 108)],
+      );
+      // La BnF n'en a aucune notice.
+      bnf = RecordingBnfCatalog();
+
+      await checkOf(makeContainer(now: day)).checkStale();
+      await flush();
+
+      expect(shelf.series.single.next!.checkedAt, day);
+      await checkOf(makeContainer(now: day)).checkStale();
+      expect(bnf.asked, [('One Piece', 109)]);
+    });
+
+    test('news is written even when its cover could not be checked', () async {
+      bnf = RecordingBnfCatalog({
+        ('One Piece', 109): [_record('One Piece', 109, cover: _bnf109)],
+      });
+      covers = _Covers({_bnf109: null});
+      final container = makeContainer();
+
+      await checkOf(container).checkStale();
+      await flush();
+
+      final op = shelf.series.firstWhere((s) => s.id == 'op');
+      expect(op.next!.status, ReleaseStatus.released);
+      expect(op.next!.coverUrl, isNull);
     });
 
     test('a network failure stops the pass and writes nothing', () async {
@@ -460,6 +641,62 @@ void main() {
       expect(bnf.asked, [('One Piece', 109)]);
       expect(shelf.series.single.next!.status, ReleaseStatus.announced);
       expect(states, [isA<AsyncLoading<void>>(), const AsyncData<void>(null)]);
+    });
+
+    test('a cover not checked keeps the one more check due', () async {
+      final known = NextVolumeInfo(
+        number: 109,
+        status: ReleaseStatus.released,
+        source: ReleaseSource.bnf,
+        checkedAt: DateTime(2026, 12),
+      );
+      shelf = RecordingBookshelfRepository(
+        series: [_series('op', 'One Piece', next: known)],
+        volumes: [_volume('op', 108)],
+      );
+      bnf = RecordingBnfCatalog({
+        ('One Piece', 109): [_record('One Piece', 109, cover: _bnf109)],
+      });
+      covers = _Covers({_bnf109: null});
+      final container = makeContainer(
+        now: nextCoversSince.add(const Duration(hours: 9)),
+      );
+      await container.read(releaseCheckProvider.future);
+
+      await checkOf(container).checkSeries('op');
+      await flush();
+
+      expect(shelf.series.single.next, known);
+      expect(container.read(releaseCheckProvider), const AsyncData<void>(null));
+    });
+
+    test('keeps the cover found, even when nothing else changed', () async {
+      final entered = NextVolumeInfo(
+        number: 109,
+        status: ReleaseStatus.announced,
+        date: const ReleaseDate(year: 2026, month: 12),
+        source: ReleaseSource.user,
+        checkedAt: DateTime(2026, 11, 10),
+      );
+      shelf = RecordingBookshelfRepository(
+        series: [_series('op', 'One Piece', next: entered)],
+        volumes: [_volume('op', 108)],
+      );
+      // Une notice sans date : la date saisie reste.
+      bnf = RecordingBnfCatalog({
+        ('One Piece', 109): [_record('One Piece', 109, cover: _bnf109)],
+      });
+      covers = _Covers({_bnf109: true});
+      final container = makeContainer();
+      await container.read(releaseCheckProvider.future);
+
+      await checkOf(container).checkSeries('op');
+      await flush();
+
+      final next = shelf.series.single.next!;
+      expect(next.source, ReleaseSource.user);
+      expect(next.date, const ReleaseDate(year: 2026, month: 12));
+      expect(next.coverUrl, _bnf109);
     });
 
     test('another account signed in meanwhile: nothing published', () async {

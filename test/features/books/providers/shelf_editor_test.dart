@@ -2229,6 +2229,33 @@ void main() {
       expect(shelf.series.firstWhere((s) => s.id == 's1').next, isNull);
     });
 
+    test('a date entered keeps the cover found for that volume', () async {
+      final container = makeContainer();
+      await settle(container);
+      final editor = editorOf(container);
+      await editor.setNext(
+        's1',
+        NextVolumeInfo(
+          number: 109,
+          status: ReleaseStatus.released,
+          source: ReleaseSource.bnf,
+          checkedAt: _now,
+          coverUrl: 'https://c/109.jpg',
+        ),
+      );
+      await settle(container);
+
+      await editor.enterReleaseDate(
+        's1',
+        109,
+        const ReleaseDate(year: 2026, month: 12, day: 3),
+      );
+
+      final next = shelf.series.firstWhere((s) => s.id == 's1').next!;
+      expect(next.source, ReleaseSource.user);
+      expect(next.coverUrl, 'https://c/109.jpg');
+    });
+
     test('a failed correction is published as an error', () async {
       shelf = RecordingBookshelfRepository(
         volumes: [volume],

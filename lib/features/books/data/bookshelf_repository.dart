@@ -443,6 +443,7 @@ NextVolumeInfo? _nextFromMap(Object? raw) {
     date: date == null ? null : ReleaseDate.tryParse(date),
     source: source,
     checkedAt: checkedAt.toDate(),
+    coverUrl: _string(raw['coverUrl']),
   );
 }
 
@@ -476,6 +477,7 @@ Map<String, Object> _nextToMap(NextVolumeInfo next) => {
   if (next.date case final date?) 'date': date.iso,
   'source': next.source.name,
   'checkedAt': Timestamp.fromDate(next.checkedAt),
+  'coverUrl': ?next.coverUrl,
 };
 
 Volume _volumeFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {

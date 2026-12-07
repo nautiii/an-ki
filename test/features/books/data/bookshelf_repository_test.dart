@@ -61,6 +61,7 @@ void main() {
           'date': '2026-12',
           'source': 'user',
           'checkedAt': Timestamp.fromDate(_added),
+          'coverUrl': 'https://img/109.jpg',
         },
         'createdAt': Timestamp.fromDate(_added),
       });
@@ -93,6 +94,7 @@ void main() {
             date: const ReleaseDate(year: 2026, month: 12),
             source: ReleaseSource.user,
             checkedAt: _added,
+            coverUrl: 'https://img/109.jpg',
           ),
         ),
       ]);
@@ -733,6 +735,7 @@ void main() {
           date: const ReleaseDate(year: 2026, month: 12, day: 3),
           source: ReleaseSource.googleBooks,
           checkedAt: _added,
+          coverUrl: 'https://img/109.jpg',
         ),
       );
       var data = (await seriesOf('u1').doc('s1').get()).data()!;
@@ -744,6 +747,7 @@ void main() {
         'date': '2026-12-03',
         'source': 'googleBooks',
         'checkedAt': Timestamp.fromDate(_added),
+        'coverUrl': 'https://img/109.jpg',
       });
 
       await repository.setNextVolume('u1', 's1', null);

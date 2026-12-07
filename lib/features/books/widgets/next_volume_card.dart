@@ -7,6 +7,7 @@ import 'package:an_ki/features/books/domain/next_volume_status.dart';
 import 'package:an_ki/features/books/domain/release_check.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/widgets/release_date_sheet.dart';
+import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
 import 'package:flutter/material.dart';
 
@@ -132,47 +133,50 @@ class _Announced extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.event_rounded, size: 20, color: on),
-                      const SizedBox(width: AppSpacing.xs),
-                      Flexible(
+              child: _WithCover(
+                entry: entry,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.event_rounded, size: 20, color: on),
+                        const SizedBox(width: AppSpacing.xs),
+                        Flexible(
+                          child: Text(
+                            context.l10n.nextCardHeading(number),
+                            style: textTheme.labelLarge?.copyWith(color: on),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      words.releaseDate(date, today),
+                      style: textTheme.headlineMedium?.copyWith(
+                        color: on,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (!date.isMonthOnly)
+                      Text(
+                        words.releaseIn(date, today),
+                        style: textTheme.bodyLarge?.copyWith(color: on),
+                      ),
+                    if (source != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          end: AppSpacing.xs,
+                        ),
                         child: Text(
-                          context.l10n.nextCardHeading(number),
-                          style: textTheme.labelLarge?.copyWith(color: on),
+                          source,
+                          style: textTheme.labelMedium?.copyWith(color: on),
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    words.releaseDate(date, today),
-                    style: textTheme.headlineMedium?.copyWith(
-                      color: on,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (!date.isMonthOnly)
-                    Text(
-                      words.releaseIn(date, today),
-                      style: textTheme.bodyLarge?.copyWith(color: on),
-                    ),
-                  if (source != null) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        end: AppSpacing.xs,
-                      ),
-                      child: Text(
-                        source,
-                        style: textTheme.labelMedium?.copyWith(color: on),
-                      ),
-                    ),
                   ],
-                ],
+                ),
               ),
             ),
             Align(
@@ -217,7 +221,13 @@ class _Released extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.new_releases_rounded, color: colorScheme.primary),
+                  _LeadingCover(
+                    entry: entry,
+                    icon: Icon(
+                      Icons.new_releases_rounded,
+                      color: colorScheme.primary,
+                    ),
+                  ),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Column(
@@ -306,9 +316,12 @@ class _Unknown extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.schedule_rounded,
-                    color: colorScheme.onSurfaceVariant,
+                  _LeadingCover(
+                    entry: entry,
+                    icon: Icon(
+                      Icons.schedule_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
@@ -345,6 +358,51 @@ class _Unknown extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Largeur de la couverture qui remplace l'icône d'une carte.
+const _leadingCover = 40.0;
+
+/// La couverture du prochain tome de [entry] quand une source en a servi
+/// une, sinon [icon]. Décorative : le texte de la carte la nomme.
+class _LeadingCover extends StatelessWidget {
+  const _LeadingCover({required this.entry, required this.icon});
+
+  final ShelfEntry entry;
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context) => switch (nextVolumeCoverUrl(entry)) {
+    final url? => SeriesCover(
+      name: entry.series.name,
+      imageUrl: url,
+      width: _leadingCover,
+    ),
+    null => icon,
+  };
+}
+
+/// [child] précédé de la couverture du prochain tome de [entry] quand une
+/// source en a servi une ; [child] seul sinon.
+class _WithCover extends StatelessWidget {
+  const _WithCover({required this.entry, required this.child});
+
+  final ShelfEntry entry;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = nextVolumeCoverUrl(entry);
+    if (url == null) return child;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SeriesCover(name: entry.series.name, imageUrl: url),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(child: child),
+      ],
     );
   }
 }

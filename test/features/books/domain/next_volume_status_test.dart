@@ -238,6 +238,35 @@ void main() {
     });
   });
 
+  group('nextVolumeCoverUrl', () {
+    NextVolumeInfo covered(int number, String? url) => NextVolumeInfo(
+      number: number,
+      status: ReleaseStatus.released,
+      source: ReleaseSource.bnf,
+      checkedAt: DateTime(2026, 11),
+      coverUrl: url,
+    );
+
+    test('the cover a source gave for the next volume', () {
+      expect(
+        nextVolumeCoverUrl(entry(next: covered(109, 'https://c/109.jpg'))),
+        'https://c/109.jpg',
+      );
+    });
+
+    test('none without one, or once that volume is owned', () {
+      expect(nextVolumeCoverUrl(entry()), isNull);
+      expect(nextVolumeCoverUrl(entry(next: covered(109, null))), isNull);
+      expect(nextVolumeCoverUrl(entry(next: covered(109, ''))), isNull);
+      expect(
+        nextVolumeCoverUrl(
+          entry(ownedUpTo: 109, next: covered(109, 'https://c/109.jpg')),
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('upcomingVolumeNumber', () {
     test('a complete series has no upcoming volume', () {
       expect(upcomingVolumeNumber(entry(complete: true, next: info())), isNull);

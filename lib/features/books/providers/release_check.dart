@@ -4,6 +4,8 @@ import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/books/data/cover_store.dart';
+import 'package:an_ki/features/books/data/decitre_covers.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
@@ -16,7 +18,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Vérifie à la BnF, puis chez Google Books quand la BnF ne date pas le tome
 /// ([needsGoogleCheck]), ce qu'on sait du prochain tome des séries (D14) et
-/// le garde sur la série (`next`), pour qu'il se lise hors ligne.
+/// le garde sur la série (`next`), pour qu'il se lise hors ligne, avec la
+/// couverture de ce tome ([coverCandidates] : BnF, Decitre, puis Google),
+/// téléchargée dans le cache du téléphone.
 ///
 /// - [checkStale] : à l'ouverture de l'étagère, en silence, les séries dues
 ///   ([entriesToCheck]) ; la première erreur de réseau arrête la passe.
@@ -133,6 +137,8 @@ class ReleaseCheck extends AsyncNotifier<void> {
           return false;
         }
       }
+      final cover = await _coverOf(entry, number, records, google);
+      if (!ref.mounted || ref.read(currentUidProvider) != uid) return false;
       // L'étagère a pu bouger pendant la recherche (une date saisie, un
       // tome scanné, une série fusionnée ou supprimée) : rien n'est écrit
       // sur ce qui a changé.
@@ -153,9 +159,18 @@ class ReleaseCheck extends AsyncNotifier<void> {
               (info.date == null && info.status != ReleaseStatus.released))) {
         continue;
       }
+      final covered = coveredRelease(fresh, number, info, cover.url, now);
+      // Rien de neuf sur un tome paru, dont la couverture n'a pu être
+      // vérifiée (réseau) : rien n'est écrit, il ne serait plus revérifié.
+      // La série sera revue à la prochaine passe.
+      if (!cover.settled &&
+          covered != null &&
+          awaitsCover(fresh, number, covered, now)) {
+        continue;
+      }
       _checked.add(key);
-      if (info != null) {
-        unawaited(_quietly(_write(uid, entry.series.id, info)));
+      if (covered != null) {
+        unawaited(_quietly(_write(uid, entry.series.id, covered)));
       }
     }
     return true;
@@ -191,6 +206,8 @@ class ReleaseCheck extends AsyncNotifier<void> {
         ? await _searchGoogle(entry.series.name, number)
         : null;
     if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
+    final cover = await _coverOf(entry, number, records, google);
+    if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
     // L'étagère a pu bouger pendant la recherche (un tome scanné).
     final fresh = _entry(seriesId);
     if (fresh == null || upcomingVolumeNumber(fresh) != number) {
@@ -199,8 +216,16 @@ class ReleaseCheck extends AsyncNotifier<void> {
     }
     _checked.add((seriesId, number));
     state = const AsyncData(null);
-    if (checkedRelease(fresh, number, records, now, google: google)
-        case final info?) {
+    final info = coveredRelease(
+      fresh,
+      number,
+      checkedRelease(fresh, number, records, now, google: google),
+      cover.url,
+      now,
+    );
+    // Même garde que [checkStale] : la vérification de plus reste due.
+    if (info != null &&
+        (cover.settled || !awaitsCover(fresh, number, info, now))) {
       // Pas attendue : hors ligne, l'écriture ne se résout qu'au retour du
       // réseau. Un refus s'affiche quand il arrive.
       unawaited(
@@ -220,6 +245,24 @@ class ReleaseCheck extends AsyncNotifier<void> {
       ?.entries
       .where((entry) => entry.series.id == seriesId)
       .firstOrNull;
+
+  /// La couverture du tome [number] de [entry], la première servie de
+  /// [coverCandidates], téléchargée dans le cache du téléphone.
+  Future<({String? url, bool settled})> _coverOf(
+    ShelfEntry entry,
+    int number,
+    List<BookMetadata> records,
+    List<BookMetadata>? google,
+  ) => firstCover(
+    ref.read(coverStoreProvider),
+    coverCandidates(
+      entry,
+      number,
+      records,
+      google: google,
+      shopCoverOf: decitreCoverUrl,
+    ),
+  );
 
   /// Volumes de Google Books pour ce tome ; null quand Google n'a pu
   /// répondre (quota, réseau, réponse illisible).

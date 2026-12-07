@@ -92,6 +92,31 @@ void main() {
     });
   });
 
+  group('coverUrl', () {
+    test('the cover of the volume, else the image of the series', () {
+      final next = NextVolumeInfo(
+        number: 4,
+        status: ReleaseStatus.released,
+        source: ReleaseSource.bnf,
+        checkedAt: DateTime(2026, 11),
+        coverUrl: 'https://c/4.jpg',
+      );
+      final covered = entry('Blacksad', next: next);
+      final bare = entry('Naruto', next: info(4, date: day(12, 3)));
+
+      expect(
+        ShelfPurchase(entry: covered, number: 4).coverUrl,
+        'https://c/4.jpg',
+      );
+      expect(
+        UpcomingRelease(entry: covered, number: 4, date: day(12, 3)).coverUrl,
+        'https://c/4.jpg',
+      );
+      // Sans couverture du tome : l'image de la série (ici aucune).
+      expect(ShelfPurchase(entry: bare, number: 4).coverUrl, bare.coverUrl);
+    });
+  });
+
   group('upcomingReleasesOf', () {
     test('the closest dates first, three at most', () {
       final a = entry('A', next: info(4, date: day(12, 20)));

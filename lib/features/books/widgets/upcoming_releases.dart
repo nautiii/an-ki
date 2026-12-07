@@ -81,7 +81,7 @@ class _ReleaseRow extends StatelessWidget {
     final tile = ReleaseDateTile(date: release.date);
     final cover = SeriesCover(
       name: name,
-      imageUrl: release.entry.coverUrl,
+      imageUrl: release.coverUrl,
       width: _cover,
     );
     final chevron = Icon(

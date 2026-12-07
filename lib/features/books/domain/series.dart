@@ -81,6 +81,10 @@ class const NextVolumeInfo({
 
   /// Quand la source a été interrogée (ou l'utilisateur a saisi la date).
   required final DateTime checkedAt,
+
+  /// Couverture de ce tome, quand une source en sert une (BnF, Decitre,
+  /// Google Books) ; null tant qu'aucune n'en a servi.
+  final String? coverUrl,
 }) {
   @override
   bool operator ==(Object other) =>
@@ -89,10 +93,12 @@ class const NextVolumeInfo({
       other.status == status &&
       other.date == date &&
       other.source == source &&
-      other.checkedAt == checkedAt;
+      other.checkedAt == checkedAt &&
+      other.coverUrl == coverUrl;
 
   @override
-  int get hashCode => Object.hash(number, status, date, source, checkedAt);
+  int get hashCode =>
+      Object.hash(number, status, date, source, checkedAt, coverUrl);
 }
 
 /// Ce qu'une source affirme d'un tome : le nom est stocké tel quel.

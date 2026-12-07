@@ -10,6 +10,10 @@ class const ShelfPurchase({
   /// Numéro du tome paru (`upcomingVolumeNumber`).
   required final int number,
 }) {
+  /// L'image de la ligne : la couverture de ce tome quand une source en a
+  /// servi une, sinon l'image de la série.
+  String? get coverUrl => nextVolumeCoverUrl(entry) ?? entry.coverUrl;
+
   @override
   bool operator ==(Object other) =>
       other is ShelfPurchase && other.entry == entry && other.number == number;
@@ -24,6 +28,10 @@ class const UpcomingRelease({
   required final int number,
   required final ReleaseDate date,
 }) {
+  /// L'image de la ligne : la couverture de ce tome quand une source en a
+  /// servi une, sinon l'image de la série.
+  String? get coverUrl => nextVolumeCoverUrl(entry) ?? entry.coverUrl;
+
   @override
   bool operator ==(Object other) =>
       other is UpcomingRelease &&

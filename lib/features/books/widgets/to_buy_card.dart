@@ -136,7 +136,7 @@ class _ToBuyRow extends StatelessWidget {
     final line = words.toBuyLine(purchase, today);
     final cover = SeriesCover(
       name: name,
-      imageUrl: purchase.entry.coverUrl,
+      imageUrl: purchase.coverUrl,
       width: 40,
       onLotus: true,
     );

@@ -58,7 +58,7 @@ class VolumeLookup {
     ).wait;
     if (identifyVolume(isbn, bnf: bnf.metadata, google: google.metadata)
         case final identified?) {
-      final cover = await _firstCover([
+      final cover = await firstCover(_covers, [
         ?identified.metadata.catalogCoverUrl,
         ?decitreCoverUrl(isbn),
       ], download: download);
@@ -117,24 +117,6 @@ class VolumeLookup {
       record: backfillRecordOf(keys, number, google, publisher: publisher),
       settled: true,
     );
-  }
-
-  /// La première de [candidates] qui sert une image, dans l'ordre (téléchargée
-  /// avec [download], seulement vérifiée sinon) ; `settled` faux quand aucune
-  /// n'en sert et que l'une n'a pas pu être vérifiée (réseau).
-  Future<({String? url, bool settled})> _firstCover(
-    List<String> candidates, {
-    required bool download,
-  }) async {
-    var settled = true;
-    for (final candidate in candidates) {
-      final served = download
-          ? await _covers.fetch(candidate)
-          : await _covers.exists(candidate);
-      if (served == true) return (url: candidate, settled: true);
-      if (served == null) settled = false;
-    }
-    return (url: null, settled: settled);
   }
 }
 

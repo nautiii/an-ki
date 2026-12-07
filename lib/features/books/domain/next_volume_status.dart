@@ -48,6 +48,14 @@ int? upcomingVolumeNumber(ShelfEntry entry) {
   return currentNextInfo(entry)?.number ?? (entry.last ?? 0) + 1;
 }
 
+/// La couverture du prochain tome de [entry] ([currentNextInfo]) ; null
+/// quand aucune source n'en a servi.
+String? nextVolumeCoverUrl(ShelfEntry entry) =>
+    switch (currentNextInfo(entry)?.coverUrl) {
+      final url? when url.isNotEmpty => url,
+      _ => null,
+    };
+
 /// Ce qu'une source a dit du prochain tome de [entry], tant que c'est encore
 /// lui : un tome non possédé, au plus le suivant du dernier possédé (un trou
 /// compte). Null sinon : périmée quand ce tome a été acheté, ou quand le

@@ -153,6 +153,53 @@ void main() {
       );
     });
 
+    test('a released volume without a cover, checked before the covers '
+        'came, is checked once more from that day', () {
+      final day = nextCoversSince;
+      final before = day.subtract(const Duration(days: 1));
+      bool due({String? cover, required DateTime checkedAt, DateTime? at}) =>
+          needsReleaseCheck(
+            entry(
+              next: NextVolumeInfo(
+                number: 109,
+                status: ReleaseStatus.released,
+                source: ReleaseSource.bnf,
+                checkedAt: checkedAt,
+                coverUrl: cover,
+              ),
+            ),
+            at ?? day.add(const Duration(hours: 9)),
+          );
+
+      expect(due(checkedAt: before), isTrue);
+      // Pas avant ce jour : la version d'avant le vérifierait sans image.
+      expect(due(checkedAt: before, at: before), isFalse);
+      // Une fois seulement, et jamais avec sa couverture.
+      expect(due(checkedAt: day), isFalse);
+      expect(due(checkedAt: before, cover: 'https://c/109.jpg'), isFalse);
+    });
+
+    test('a volume checked before its release, without a cover, is checked '
+        'once more after it', () {
+      bool due(DateTime checkedAt, DateTime at) => needsReleaseCheck(
+        entry(
+          next: NextVolumeInfo(
+            number: 109,
+            status: ReleaseStatus.announced,
+            date: const ReleaseDate(year: 2026, month: 12, day: 15),
+            source: ReleaseSource.bnf,
+            checkedAt: checkedAt,
+          ),
+        ),
+        at,
+      );
+
+      expect(due(DateTime(2026, 12, 10), DateTime(2026, 12, 16, 9)), isTrue);
+      // Vérifié le jour même : la couverture a pu arriver avec le tome.
+      expect(due(DateTime(2026, 12, 15, 9), DateTime(2026, 12, 16)), isTrue);
+      expect(due(DateTime(2026, 12, 16, 9), DateTime(2026, 12, 17)), isFalse);
+    });
+
     test('otherwise, once the last check is a week old', () {
       bool dueAfter(DateTime checkedAt) =>
           needsReleaseCheck(entry(next: info(checkedAt: checkedAt)), now);
@@ -755,6 +802,315 @@ void main() {
         ),
       );
       expect(gone.status, ReleaseStatus.released);
+    });
+
+    test('keeps the cover found for this volume, not for another', () {
+      const date = ReleaseDate(year: 2026, month: 12);
+      Series withNext(int number) => Series(
+        id: 'op',
+        name: 'One Piece',
+        keys: const ['one piece'],
+        complete: false,
+        next: NextVolumeInfo(
+          number: number,
+          status: ReleaseStatus.released,
+          source: ReleaseSource.bnf,
+          checkedAt: DateTime(2026, 11),
+          coverUrl: 'https://c/$number.jpg',
+        ),
+      );
+
+      expect(
+        enteredRelease(109, date, now, series: withNext(109)).coverUrl,
+        'https://c/109.jpg',
+      );
+      expect(
+        enteredRelease(109, date, now, series: withNext(110)).coverUrl,
+        isNull,
+      );
+      expect(enteredRelease(109, date, now).coverUrl, isNull);
+    });
+  });
+
+  group('coverCandidates', () {
+    String? shop(String isbn) => 'https://shop/$isbn.jpg';
+
+    test('the BnF covers first, then the shop by ISBN, then Google', () {
+      const bnf = BookMetadata(
+        title: 'One Piece',
+        authors: [],
+        seriesTitle: 'One Piece',
+        seriesNumber: 109,
+        isbn: '9782344000001',
+        catalogCoverUrl: 'https://bnf/109',
+      );
+      const google = BookMetadata(
+        title: 'One Piece - Tome 109',
+        authors: [],
+        isbn: '9782344000002',
+        imageUrl: 'https://google/109',
+      );
+      // Un autre tome, et une notice sans couverture ni ISBN.
+      final other = record(number: 110);
+
+      expect(
+        coverCandidates(
+          entry(),
+          109,
+          [bnf, other, record()],
+          google: [google],
+          shopCoverOf: shop,
+        ),
+        [
+          'https://bnf/109',
+          'https://shop/9782344000001.jpg',
+          'https://shop/9782344000002.jpg',
+          'https://google/109',
+        ],
+      );
+    });
+
+    test('the same address once; Google not asked, the BnF alone', () {
+      const bnf = BookMetadata(
+        title: 'One Piece',
+        authors: [],
+        seriesTitle: 'One Piece',
+        seriesNumber: 109,
+        isbn: '9782344000001',
+      );
+
+      expect(coverCandidates(entry(), 109, [bnf, bnf], shopCoverOf: shop), [
+        'https://shop/9782344000001.jpg',
+      ]);
+      expect(
+        coverCandidates(entry(), 109, const [], shopCoverOf: shop),
+        isEmpty,
+      );
+    });
+
+    test('nothing to look for when this volume has its cover', () {
+      final covered = entry(
+        next: NextVolumeInfo(
+          number: 109,
+          status: ReleaseStatus.released,
+          source: ReleaseSource.bnf,
+          checkedAt: DateTime(2026, 11),
+          coverUrl: 'https://c/109.jpg',
+        ),
+      );
+      const bnf = BookMetadata(
+        title: 'One Piece',
+        authors: [],
+        seriesTitle: 'One Piece',
+        seriesNumber: 109,
+        catalogCoverUrl: 'https://bnf/109',
+      );
+
+      expect(coverCandidates(covered, 109, [bnf], shopCoverOf: shop), isEmpty);
+    });
+  });
+
+  group('coveredRelease', () {
+    final known = NextVolumeInfo(
+      number: 109,
+      status: ReleaseStatus.released,
+      source: ReleaseSource.bnf,
+      checkedAt: DateTime(2026, 11),
+      coverUrl: 'https://c/109.jpg',
+    );
+
+    test('what the check writes, with the cover found', () {
+      final checked = info(status: ReleaseStatus.released, checkedAt: now);
+
+      expect(
+        coveredRelease(entry(), 109, checked, 'https://bnf/109', now),
+        NextVolumeInfo(
+          number: 109,
+          status: ReleaseStatus.released,
+          source: ReleaseSource.bnf,
+          checkedAt: now,
+          coverUrl: 'https://bnf/109',
+        ),
+      );
+      expect(coveredRelease(entry(), 109, checked, null, now), checked);
+    });
+
+    test('no cover found: the one this volume had stays', () {
+      final checked = info(status: ReleaseStatus.released, checkedAt: now);
+
+      expect(
+        coveredRelease(entry(next: known), 109, checked, null, now)?.coverUrl,
+        'https://c/109.jpg',
+      );
+      // Celle d'un autre tome ne passe pas au suivant.
+      expect(
+        coveredRelease(
+          entry(ownedUpTo: 109, next: known),
+          110,
+          info(number: 110, checkedAt: now),
+          null,
+          now,
+        )?.coverUrl,
+        isNull,
+      );
+    });
+
+    test('nothing to write: the cover found is added to what was known', () {
+      final entered = NextVolumeInfo(
+        number: 109,
+        status: ReleaseStatus.announced,
+        date: const ReleaseDate(year: 2026, month: 12),
+        source: ReleaseSource.user,
+        checkedAt: DateTime(2026, 11),
+      );
+
+      expect(
+        coveredRelease(entry(next: entered), 109, null, 'https://bnf/109', now),
+        NextVolumeInfo(
+          number: 109,
+          status: ReleaseStatus.announced,
+          date: const ReleaseDate(year: 2026, month: 12),
+          source: ReleaseSource.user,
+          checkedAt: DateTime(2026, 11),
+          coverUrl: 'https://bnf/109',
+        ),
+      );
+      expect(
+        coveredRelease(entry(next: entered), 109, null, null, now),
+        isNull,
+      );
+      expect(coveredRelease(entry(next: known), 109, null, null, now), isNull);
+      expect(
+        coveredRelease(entry(), 109, null, 'https://bnf/109', now),
+        isNull,
+      );
+    });
+
+    test('a released volume still without a cover is said checked now, '
+        'so its one more check does not come back', () {
+      // Une date Google passée : la vérification ne réécrit rien.
+      final passed = info(
+        status: ReleaseStatus.announced,
+        date: const ReleaseDate(year: 2026, month: 11, day: 2),
+        source: ReleaseSource.googleBooks,
+      );
+
+      expect(
+        coveredRelease(entry(next: passed), 109, null, null, now),
+        NextVolumeInfo(
+          number: 109,
+          status: ReleaseStatus.announced,
+          date: const ReleaseDate(year: 2026, month: 11, day: 2),
+          source: ReleaseSource.googleBooks,
+          checkedAt: now,
+        ),
+      );
+      // Pas une date saisie : elle garde le jour de sa saisie.
+      final entered = info(
+        status: ReleaseStatus.released,
+        source: ReleaseSource.user,
+      );
+      expect(
+        coveredRelease(entry(next: entered), 109, null, null, now),
+        isNull,
+      );
+    });
+  });
+
+  group('awaitsCover', () {
+    final known = info(status: ReleaseStatus.released);
+
+    test('only a released volume told again, without a cover', () {
+      expect(
+        awaitsCover(
+          entry(next: known),
+          109,
+          info(status: ReleaseStatus.released, checkedAt: now),
+          now,
+        ),
+        isTrue,
+      );
+    });
+
+    test('news is written even without its cover', () {
+      // La BnF le dit paru pour la première fois.
+      expect(
+        awaitsCover(
+          entry(next: info()),
+          109,
+          info(status: ReleaseStatus.released, checkedAt: now),
+          now,
+        ),
+        isFalse,
+      );
+      expect(
+        awaitsCover(
+          entry(),
+          109,
+          info(status: ReleaseStatus.released, checkedAt: now),
+          now,
+        ),
+        isFalse,
+      );
+      // Une couverture trouvée : rien à attendre.
+      expect(
+        awaitsCover(
+          entry(next: known),
+          109,
+          NextVolumeInfo(
+            number: 109,
+            status: ReleaseStatus.released,
+            source: ReleaseSource.bnf,
+            checkedAt: now,
+            coverUrl: 'https://c/109.jpg',
+          ),
+          now,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('isReleasedWithoutCover', () {
+    test('released, or its date passed, and no cover', () {
+      expect(
+        isReleasedWithoutCover(info(status: ReleaseStatus.released), now),
+        isTrue,
+      );
+      expect(
+        isReleasedWithoutCover(
+          info(
+            status: ReleaseStatus.announced,
+            date: const ReleaseDate(year: 2026, month: 10, day: 2),
+          ),
+          now,
+        ),
+        isTrue,
+      );
+      expect(
+        isReleasedWithoutCover(
+          info(
+            status: ReleaseStatus.announced,
+            date: const ReleaseDate(year: 2026, month: 12, day: 3),
+          ),
+          now,
+        ),
+        isFalse,
+      );
+      expect(isReleasedWithoutCover(info(), now), isFalse);
+      expect(
+        isReleasedWithoutCover(
+          NextVolumeInfo(
+            number: 109,
+            status: ReleaseStatus.released,
+            source: ReleaseSource.bnf,
+            checkedAt: now,
+            coverUrl: 'https://c/109.jpg',
+          ),
+          now,
+        ),
+        isFalse,
+      );
     });
   });
 }

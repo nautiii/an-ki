@@ -4,6 +4,7 @@ import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/widgets/next_volume_card.dart';
 import 'package:an_ki/features/books/widgets/release_date_sheet.dart';
+import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,12 +39,14 @@ NextVolumeInfo _info(
   ReleaseStatus status, {
   ReleaseDate? date,
   ReleaseSource source = ReleaseSource.bnf,
+  String? coverUrl,
 }) => NextVolumeInfo(
   number: 2,
   status: status,
   date: date,
   source: source,
   checkedAt: DateTime(2026, 11, 8),
+  coverUrl: coverUrl,
 );
 
 void main() {
@@ -54,6 +57,78 @@ void main() {
     );
     return bought;
   }
+
+  group('the cover of the next volume', () {
+    const url = 'https://c/2.jpg';
+
+    String? shownCover(WidgetTester tester) =>
+        tester.widget<SeriesCover>(find.byType(SeriesCover)).imageUrl;
+
+    testWidgets('replaces the icon of a released volume', (tester) async {
+      await pumpCard(
+        tester,
+        _entry(next: _info(ReleaseStatus.released, coverUrl: url)),
+      );
+
+      expect(shownCover(tester), url);
+      expect(find.byIcon(Icons.new_releases_rounded), findsNothing);
+      expect(find.text('Le tome 2 est paru'), findsOneWidget);
+    });
+
+    testWidgets('sits beside an announced date', (tester) async {
+      await pumpCard(
+        tester,
+        _entry(
+          next: _info(
+            ReleaseStatus.announced,
+            date: const ReleaseDate(year: 2026, month: 12, day: 3),
+            coverUrl: url,
+          ),
+        ),
+      );
+
+      expect(shownCover(tester), url);
+      final cover = tester.getRect(find.byType(SeriesCover));
+      expect(
+        tester.getRect(find.text('3 décembre')).left,
+        greaterThan(cover.right),
+      );
+    });
+
+    testWidgets('replaces the icon of an unknown date', (tester) async {
+      await pumpCard(
+        tester,
+        _entry(next: _info(ReleaseStatus.unknown, coverUrl: url)),
+      );
+
+      expect(shownCover(tester), url);
+      expect(find.byIcon(Icons.schedule_rounded), findsNothing);
+    });
+
+    testWidgets('none known: the icons, no cover', (tester) async {
+      await pumpCard(tester, _entry(next: _info(ReleaseStatus.released)));
+
+      expect(find.byType(SeriesCover), findsNothing);
+      expect(find.byIcon(Icons.new_releases_rounded), findsOneWidget);
+    });
+
+    testWidgets('holds at 200 % text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpCard(
+        tester,
+        _entry(
+          next: _info(
+            ReleaseStatus.announced,
+            date: const ReleaseDate(year: 2026, month: 12, day: 3),
+            coverUrl: url,
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+    });
+  });
 
   testWidgets('an announced volume: the date, how soon, its source', (
     tester,

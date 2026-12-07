@@ -2,6 +2,8 @@ import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/domain/shelf_agenda.dart';
+import 'package:an_ki/features/books/domain/volume.dart';
+import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/to_buy_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +61,49 @@ void main() {
     );
     return (bought, opened);
   }
+
+  testWidgets('shows the cover of the released volume', (tester) async {
+    final series = Series(
+      id: 'g',
+      name: 'Gachiakuta',
+      keys: const ['gachiakuta'],
+      complete: false,
+      next: NextVolumeInfo(
+        number: 2,
+        status: ReleaseStatus.released,
+        source: ReleaseSource.bnf,
+        checkedAt: DateTime(2026, 11),
+        coverUrl: 'https://c/2.jpg',
+      ),
+    );
+    final owned = Volume(
+      id: 'g1',
+      seriesId: 'g',
+      number: 1,
+      title: 'Gachiakuta',
+      authors: const [],
+      imageUrl: 'https://c/1.jpg',
+      lookup: LookupState.found,
+      addedAt: DateTime(2026),
+    );
+    final purchase = ShelfPurchase(
+      entry: shelfOf([series], [owned]).entries.single,
+      number: 2,
+    );
+    await tester.pumpHarness(
+      ToBuyCard(
+        purchases: [purchase],
+        today: _today,
+        onBought: (_) {},
+        onOpen: (_) {},
+      ),
+    );
+
+    expect(
+      tester.widget<SeriesCover>(find.byType(SeriesCover)).imageUrl,
+      'https://c/2.jpg',
+    );
+  });
 
   testWidgets('lists each released volume with when it came out', (
     tester,
