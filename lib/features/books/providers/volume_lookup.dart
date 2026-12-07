@@ -1,5 +1,6 @@
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
 import 'package:an_ki/features/books/data/cover_store.dart';
+import 'package:an_ki/features/books/data/decitre_covers.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
@@ -18,7 +19,8 @@ final volumeLookupProvider = Provider<VolumeLookup>(
 /// Identifie un livre par son ISBN : la BnF (série et numéro structurés) et
 /// Google Books (couverture, tomes récents) sont interrogés ensemble, puis
 /// [identifyVolume] fusionne leurs réponses, la BnF d'abord ; la couverture
-/// que la BnF sert vient d'abord, Google ensuite. Trouve aussi un
+/// que la BnF sert vient d'abord, puis celle de Decitre, Google ensuite.
+/// Trouve aussi un
 /// tome sans ISBN par sa série et son numéro ([findByNumber]).
 ///
 /// Sans état : le scanner et le complétant de l'étagère l'appellent.
@@ -36,11 +38,13 @@ class VolumeLookup {
   /// Le livre [isbn] (un ISBN-13 normalisé) ; null quand les deux catalogues
   /// ont répondu sans le connaître.
   ///
-  /// Sa couverture : celle que la BnF sert pour ce tome quand elle existe
-  /// (téléchargée dans le cache du téléphone avec [download], pour
-  /// s'afficher aussitôt ; seulement vérifiée sinon), à défaut celle de
-  /// Google. `settled` du résultat est faux quand un catalogue a échoué ou que
-  /// la couverture de la BnF n'a pas pu être vérifiée (réseau).
+  /// Sa couverture : la première servie de celle de la BnF pour ce tome, puis
+  /// de celle de Decitre (`decitreCoverUrl`), chacune téléchargée dans le
+  /// cache du téléphone avec [download], pour s'afficher aussitôt (seulement
+  /// vérifiée sinon) ; à défaut la vignette de Google, plus petite.
+  /// `settled` du résultat est faux quand un catalogue a échoué, ou qu'aucune
+  /// couverture n'a été trouvée alors que l'une n'a pas pu être vérifiée
+  /// (réseau).
   ///
   /// Une source en échec est ignorée si l'autre connaît le livre. Sinon,
   /// l'échec remonte, pour que le livre reste « en attente » plutôt
@@ -54,20 +58,18 @@ class VolumeLookup {
     ).wait;
     if (identifyVolume(isbn, bnf: bnf.metadata, google: google.metadata)
         case final identified?) {
-      final candidate = identified.metadata.catalogCoverUrl;
-      final bnfCover = candidate == null
-          ? false
-          : download
-          ? await _covers.fetch(candidate)
-          : await _covers.exists(candidate);
+      final cover = await _firstCover([
+        ?identified.metadata.catalogCoverUrl,
+        ?decitreCoverUrl(isbn),
+      ], download: download);
       return IdentifiedVolume(
         isbn: isbn,
-        metadata: bnfCover == true
-            ? _withImage(identified.metadata, candidate)
-            : identified.metadata,
+        metadata: switch (cover.url) {
+          final url? => _withImage(identified.metadata, url),
+          null => identified.metadata,
+        },
         guess: identified.guess,
-        settled:
-            bnf.failure == null && google.failure == null && bnfCover != null,
+        settled: bnf.failure == null && google.failure == null && cover.settled,
       );
     }
     final failures = [?bnf.failure, ?google.failure];
@@ -116,6 +118,24 @@ class VolumeLookup {
       settled: true,
     );
   }
+
+  /// La première de [candidates] qui sert une image, dans l'ordre (téléchargée
+  /// avec [download], seulement vérifiée sinon) ; `settled` faux quand aucune
+  /// n'en sert et que l'une n'a pas pu être vérifiée (réseau).
+  Future<({String? url, bool settled})> _firstCover(
+    List<String> candidates, {
+    required bool download,
+  }) async {
+    var settled = true;
+    for (final candidate in candidates) {
+      final served = download
+          ? await _covers.fetch(candidate)
+          : await _covers.exists(candidate);
+      if (served == true) return (url: candidate, settled: true);
+      if (served == null) settled = false;
+    }
+    return (url: null, settled: settled);
+  }
 }
 
 /// [metadata] avec la couverture [imageUrl].
@@ -132,6 +152,7 @@ BookMetadata _withImage(BookMetadata metadata, String? imageUrl) =>
       numberedInCollection: metadata.numberedInCollection,
       isbn: metadata.isbn,
       catalogCoverUrl: metadata.catalogCoverUrl,
+      comics: metadata.comics,
     );
 
 typedef _Answer = ({

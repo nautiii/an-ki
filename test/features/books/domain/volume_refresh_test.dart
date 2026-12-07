@@ -80,19 +80,29 @@ void main() {
       expect(needsRefresh(now, late.add(const Duration(days: 1))), isFalse);
     });
 
-    test('a coverless volume checked before the BnF covers is asked once', () {
+    test('a coverless volume checked before the Decitre covers: once', () {
+      // Tokyo Ghoul 6 : vérifié le jour de la livraison par la version
+      // d'avant (BnF sans couverture, Google sans vignette).
       final old = _volume(
         imageUrl: null,
         addedAt: DateTime(2026, 6),
-        checkedAt: DateTime(2026, 6, 2),
+        checkedAt: DateTime(2026, 12, 7, 10),
       );
-      expect(needsRefresh(old, DateTime(2026, 12, 2)), isTrue);
+      expect(needsRefresh(old, DateTime(2026, 12, 8, 9)), isTrue);
       final rechecked = _volume(
         imageUrl: null,
         addedAt: DateTime(2026, 6),
-        checkedAt: DateTime(2026, 12, 2),
+        checkedAt: DateTime(2026, 12, 8, 9),
       );
-      expect(needsRefresh(rechecked, DateTime(2026, 12, 3)), isFalse);
+      expect(needsRefresh(rechecked, DateTime(2026, 12, 9)), isFalse);
+    });
+
+    test('a volume with a cover is not asked again for that', () {
+      final covered = _volume(
+        addedAt: DateTime(2026, 6),
+        checkedAt: DateTime(2026, 6, 2),
+      );
+      expect(needsRefresh(covered, DateTime(2026, 12, 9)), isFalse);
     });
 
     test('before that day, a coverless volume just checked waits', () {
@@ -101,10 +111,10 @@ void main() {
       final checked = _volume(
         imageUrl: null,
         addedAt: DateTime(2026, 6),
-        checkedAt: DateTime(2026, 11, 29, 10),
+        checkedAt: DateTime(2026, 12, 7, 10),
       );
-      expect(needsRefresh(checked, DateTime(2026, 11, 29, 22)), isFalse);
-      expect(needsRefresh(checked, bnfCoversSince), isTrue);
+      expect(needsRefresh(checked, DateTime(2026, 12, 7, 22)), isFalse);
+      expect(needsRefresh(checked, coverSourcesSince), isTrue);
     });
 
     test('complete, without ISBN, or not a book ISBN: never', () {

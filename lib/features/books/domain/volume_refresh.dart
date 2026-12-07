@@ -14,11 +14,13 @@ const refreshAges = [Duration(days: 2), Duration(days: 7), Duration(days: 30)];
 /// Tomes rattrapés au plus par passe : la BnF a déjà refusé des rafales.
 const refreshesPerPass = 10;
 
-/// Jour où les couvertures de la BnF comptent : un tome sans image vérifié
-/// avant (Google seul, éventuellement par la version d'avant encore
-/// installée) est redemandé une fois, à partir de ce jour, laissé à
-/// l'installation de la nouvelle version.
-final bnfCoversSince = DateTime(2026, 12);
+/// Jour où comptent les sources de couverture d'aujourd'hui (la BnF, puis
+/// Decitre, puis Google) : un tome sans image vérifié avant, avec moins de
+/// sources (éventuellement par la version d'avant encore installée), est
+/// redemandé une fois, à partir de ce jour : le lendemain de la livraison,
+/// pour qu'une vérification faite le jour même par la version d'avant ne
+/// lui ôte pas cette chance.
+final coverSourcesSince = DateTime(2026, 12, 8);
 
 /// Vrai quand il manque quelque chose à [volume] qu'un catalogue pourrait
 /// donner : il est introuvable, ou trouvé sans couverture, sans date au jour,
@@ -40,7 +42,7 @@ bool hasReleaseDay(String? published) =>
 /// Vrai quand [volume] est à redemander aux catalogues à [now] : un tome
 /// scanné ([isIncomplete]) jamais interrogé jusqu'au bout
 /// (`coverCheckedAt`), ou qui a passé un des [refreshAges] depuis la
-/// dernière fois ; une fois aussi, à partir de [bnfCoversSince], un tome
+/// dernière fois ; une fois aussi, à partir de [coverSourcesSince], un tome
 /// sans image vérifié avant (avant ce jour, rien : une vérification d'avant
 /// ne le relancerait pas en boucle).
 bool needsRefresh(Volume volume, DateTime now) {
@@ -50,8 +52,8 @@ bool needsRefresh(Volume volume, DateTime now) {
   if (checked == null) return true;
   if (volume.lookup == LookupState.found &&
       (volume.imageUrl ?? '').isEmpty &&
-      !now.isBefore(bnfCoversSince) &&
-      checked.isBefore(bnfCoversSince)) {
+      !now.isBefore(coverSourcesSince) &&
+      checked.isBefore(coverSourcesSince)) {
     return true;
   }
   for (final age in refreshAges) {

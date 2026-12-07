@@ -20,7 +20,7 @@ final coverStoreProvider = Provider<CoverStore>(
   ),
 );
 
-/// Couvertures (BnF, Google Books, AniList) gardées sur le téléphone : une
+/// Couvertures (BnF, Decitre, Google Books, AniList) gardées sur le téléphone : une
 /// image se télécharge une fois, réduite à [coverWidth] px de large, puis se
 /// lit du disque, hors ligne compris.
 ///

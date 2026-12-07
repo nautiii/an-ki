@@ -46,9 +46,9 @@ class const ShelfEntry({
   /// série vide). Null quand la série est terminée et sans trou.
   final int? nextToBuy,
 
-  /// Image de la série : celle d'AniList (`artworkUrlOf`), sinon la
-  /// couverture du premier tome possédé qui en a une. Stable quand un tome
-  /// s'ajoute.
+  /// Image de la série : la couverture du dernier tome de la collection (le
+  /// plus haut numéro possédé qui en a une), qui suit les achats ; sinon
+  /// celle d'AniList (`artworkUrlOf`).
   final String? coverUrl,
 }) {
   @override
@@ -120,17 +120,17 @@ ShelfEntry _entryOf(Series series, List<Volume> numbered) {
     nextToBuy = (last ?? 0) + 1;
   }
 
-  // L'image de la série, sinon la couverture du plus petit numéro qui en a
-  // une : un nouveau tome ne change pas la vignette.
-  var coverUrl = artworkUrlOf(series);
-  if (coverUrl == null) {
-    for (final volume in sorted) {
-      if (volume.imageUrl case final url? when url.isNotEmpty) {
-        coverUrl = url;
-        break;
-      }
+  // La couverture du plus haut numéro qui en a une (de deux éditions, la
+  // dernière ajoutée), sinon l'image de la série : la vignette montre où en
+  // est la collection.
+  String? coverUrl;
+  for (final volume in sorted.reversed) {
+    if (volume.imageUrl case final url? when url.isNotEmpty) {
+      coverUrl = url;
+      break;
     }
   }
+  coverUrl ??= artworkUrlOf(series);
 
   return ShelfEntry(
     series: series,

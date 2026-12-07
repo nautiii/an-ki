@@ -221,7 +221,61 @@ BookMetadata? _metadataFromRecord(XmlElement record, String? isbn) {
     // L'ISBN demandé, sinon le premier de la notice (010 `$a` d'abord).
     isbn: isbn ?? noticeIsbns.firstOrNull,
     catalogCoverUrl: _coverUrlOf(record.getAttribute('id')),
+    comics: _isComics(_contentForms(record), tagged('686')),
   );
+}
+
+/// Le genre que disent une notice ([forms], ses codes de forme du contenu,
+/// et [classes], ses champs 686) : vrai pour une bande dessinée (forme `t`,
+/// ou classe 805 de la Bibliographie nationale française) ; faux quand les
+/// deux disent autre chose (le roman « Moments » : `z` et 803 ; un art-book :
+/// `z` et 740) ; null quand l'un manque. Un seul ne suffit pas : bien des
+/// mangas sont en `z` sans classe (One Piece 15, les notices d'éditeur), un
+/// One Piece de 1997 en 803 avec `t`.
+bool? _isComics(String? forms, List<_DataField> classes) {
+  final national = [
+    for (final field in classes)
+      if ((field.first('2') ?? '').toLowerCase().contains(_nationalScheme))
+        ...field.all('a'),
+  ];
+  if ((forms?.contains('t') ?? false) || national.contains(_comicsClass)) {
+    return true;
+  }
+  if (forms == null || national.isEmpty) return null;
+  return false;
+}
+
+/// Le cadre de classement de la Bibliographie nationale française (686 `$2`).
+const _nationalScheme = 'bibliographie nationale';
+
+/// Sa classe des bandes dessinées.
+const _comicsClass = '805';
+
+/// Un code de forme du contenu.
+final _letter = RegExp('[a-z]');
+
+/// Les codes de forme du contenu d'une notice (105 `$a`, positions 4 à 7 :
+/// `t` pour une bande dessinée) ; null sans 105 assez long. Lus tels quels :
+/// leurs espaces sont des positions, que `_text` réduirait.
+String? _contentForms(XmlElement record) {
+  for (final field in record.findElements(
+    'datafield',
+    namespaceUri: _marcNamespace,
+  )) {
+    if (field.getAttribute('tag') != '105') continue;
+    for (final sub in field.findElements(
+      'subfield',
+      namespaceUri: _marcNamespace,
+    )) {
+      if (sub.getAttribute('code') != 'a') continue;
+      final coded = sub.innerText;
+      if (coded.length < 8) return null;
+      final forms = coded.substring(4, 8);
+      // « |||| » ou des espaces : la notice ne code pas la forme.
+      return _letter.hasMatch(forms) ? forms : null;
+    }
+  }
+  return null;
 }
 
 /// L'adresse où la BnF sert la couverture de la notice [ark]

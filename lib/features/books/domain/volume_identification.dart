@@ -34,7 +34,10 @@ class const IdentifiedVolume({
 /// seule collection de l'éditeur, « Pika shônen »), la fusion peut perdre ce
 /// que le titre de Google en disait (« Gachiakuta Tome 17 », « Les Aventures
 /// de Tintin » + « Tome 11 ») : la réponse de Google seule est aussi devinée,
-/// et la meilleure confiance l'emporte (la fusion à égalité).
+/// et la meilleure confiance l'emporte (la fusion à égalité). Pas pour un
+/// livre que la BnF classe hors de la bande dessinée (un roman tiré d'un
+/// manga) : ce que le titre de Google en dit n'y change rien, la devinette
+/// reste à proposer.
 IdentifiedVolume? identifyVolume(
   String isbn, {
   BookMetadata? bnf,
@@ -43,7 +46,10 @@ IdentifiedVolume? identifyVolume(
   final merged = mergeMetadata(bnf, google);
   if (merged == null) return null;
   var guess = guessVolume(merged);
-  if (bnf?.seriesNumber == null && google != null && bnf != null) {
+  if (bnf != null &&
+      bnf.seriesNumber == null &&
+      bnf.comics != false &&
+      google != null) {
     final alone = guessVolume(google);
     if (alone != null &&
         (guess == null || alone.confidence.index > guess.confidence.index)) {

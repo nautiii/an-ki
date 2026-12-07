@@ -149,32 +149,91 @@ void main() {
   });
 
   group('cover', () {
-    test("is the first owned volume's, stable when one is added", () {
+    test("is the highest owned volume's, whatever the order added", () {
+      // Le tome 1 acheté en dernier pour combler un trou : la vignette reste
+      // celle du dernier tome de la collection.
       final entry = entryOf(
         [series('op')],
         [
-          volume('3', seriesId: 'op', number: 3, imageUrl: 'https://c/3.jpg'),
-          volume('1', seriesId: 'op', number: 1, imageUrl: 'https://c/1.jpg'),
-          volume('2', seriesId: 'op', number: 2, imageUrl: 'https://c/2.jpg'),
-        ],
-        'op',
-      );
-
-      expect(entry.coverUrl, 'https://c/1.jpg');
-    });
-
-    test('falls back to the lowest volume that has one', () {
-      final entry = entryOf(
-        [series('op')],
-        [
-          volume('1', seriesId: 'op', number: 1, imageUrl: ''),
-          volume('2', seriesId: 'op', number: 2),
-          volume('3', seriesId: 'op', number: 3, imageUrl: 'https://c/3.jpg'),
+          volume(
+            '3',
+            seriesId: 'op',
+            number: 3,
+            imageUrl: 'https://c/3.jpg',
+            addedAt: DateTime(2026, 1, 15),
+          ),
+          volume(
+            '1',
+            seriesId: 'op',
+            number: 1,
+            imageUrl: 'https://c/1.jpg',
+            addedAt: DateTime(2026, 3),
+          ),
+          volume(
+            '2',
+            seriesId: 'op',
+            number: 2,
+            imageUrl: 'https://c/2.jpg',
+            addedAt: DateTime(2026, 2),
+          ),
         ],
         'op',
       );
 
       expect(entry.coverUrl, 'https://c/3.jpg');
+    });
+
+    test('follows a new last volume', () {
+      final before = [
+        volume('1', seriesId: 'op', number: 1, imageUrl: 'https://c/1.jpg'),
+      ];
+      final after = [
+        ...before,
+        volume('2', seriesId: 'op', number: 2, imageUrl: 'https://c/2.jpg'),
+      ];
+
+      expect(entryOf([series('op')], before, 'op').coverUrl, 'https://c/1.jpg');
+      expect(entryOf([series('op')], after, 'op').coverUrl, 'https://c/2.jpg');
+    });
+
+    test('falls back to the highest volume that has one', () {
+      final entry = entryOf(
+        [series('op')],
+        [
+          volume('1', seriesId: 'op', number: 1, imageUrl: 'https://c/1.jpg'),
+          volume('2', seriesId: 'op', number: 2, imageUrl: 'https://c/2.jpg'),
+          volume('3', seriesId: 'op', number: 3, imageUrl: ''),
+          volume('4', seriesId: 'op', number: 4),
+        ],
+        'op',
+      );
+
+      expect(entry.coverUrl, 'https://c/2.jpg');
+    });
+
+    test('of two editions of the last number, the latest added', () {
+      final entry = entryOf(
+        [series('op')],
+        [
+          volume(
+            'b',
+            seriesId: 'op',
+            number: 2,
+            imageUrl: 'https://c/2b.jpg',
+            addedAt: DateTime(2026, 5),
+          ),
+          volume(
+            'a',
+            seriesId: 'op',
+            number: 2,
+            imageUrl: 'https://c/2a.jpg',
+            addedAt: DateTime(2026, 1, 15),
+          ),
+        ],
+        'op',
+      );
+
+      expect(entry.coverUrl, 'https://c/2b.jpg');
     });
 
     test('is null when no volume has one', () {
@@ -197,29 +256,41 @@ void main() {
     final volumes = [
       volume('1', seriesId: 'op', number: 1, imageUrl: 'https://c/1.jpg'),
     ];
+    final coverless = owning('op', [1, 2]);
 
-    test("the series artwork wins over the volumes' covers", () {
+    test("a volume's cover wins over the series artwork", () {
       final entry = entryOf(
         [illustrated('op', 'https://a/op.jpg')],
         volumes,
         'op',
       );
 
-      expect(entry.coverUrl, 'https://a/op.jpg');
+      expect(entry.coverUrl, 'https://c/1.jpg');
+    });
+
+    test('without any volume cover, the series artwork', () {
+      expect(
+        entryOf(
+          [illustrated('op', 'https://a/op.jpg')],
+          coverless,
+          'op',
+        ).coverUrl,
+        'https://a/op.jpg',
+      );
     });
 
     test('an artwork found for a former name or not found is ignored', () {
       expect(
         entryOf(
           [illustrated('old', 'https://a/op.jpg')],
-          volumes,
+          coverless,
           'op',
         ).coverUrl,
-        'https://c/1.jpg',
+        isNull,
       );
       expect(
-        entryOf([illustrated('op', null)], volumes, 'op').coverUrl,
-        'https://c/1.jpg',
+        entryOf([illustrated('op', null)], coverless, 'op').coverUrl,
+        isNull,
       );
     });
   });

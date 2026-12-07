@@ -12,6 +12,7 @@ BookMetadata metadata({
   int? seriesNumber,
   String? isbn,
   String? catalogCoverUrl,
+  bool? comics,
 }) => BookMetadata(
   title: title,
   subtitle: subtitle,
@@ -23,6 +24,7 @@ BookMetadata metadata({
   seriesNumber: seriesNumber,
   isbn: isbn,
   catalogCoverUrl: catalogCoverUrl,
+  comics: comics,
 );
 
 void main() {
@@ -104,6 +106,14 @@ void main() {
       )!;
 
       expect(merged.catalogCoverUrl, 'https://bnf/c');
+    });
+
+    test('the genre comes from the BnF', () {
+      expect(
+        mergeMetadata(metadata(comics: false), metadata())!.comics,
+        isFalse,
+      );
+      expect(mergeMetadata(metadata(), metadata())!.comics, isNull);
     });
 
     test('the cover comes from Google', () {

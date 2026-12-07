@@ -354,6 +354,16 @@ store the minimum (title, cover URL, publisher, date, never the summary) and let
 Searches leave from the phone (its IP reaches the BnF in France and Google in the United States,
 no account data); a privacy policy is needed before any publication. Sources checked 2026-11-08.
 
+**Amended 2026-12-07: novels are suggested, not filed.** A book the BnF classes outside comics
+is never filed, backfilled or counted as a volume by itself: its series guess drops to « low »,
+so it lands in « À classer » with a suggestion. Outside comics means both a coded form of
+contents (105 `$a`, positions 4–7) without `t` and a class of the Bibliographie nationale
+française (686) other than 805; one alone isn't enough (One Piece 15 and the publisher records
+are `z` without a class, a 1997 One Piece is 803 with `t`). Case: ISBN 9782344019948, the novel
+« Moments » the BnF numbers « Tokyo ghoul ; 1 » in the novels' own collection, had been filed as
+volume 1 of the manga, hiding the real one from « à acheter ». Accepted cost: a novel series
+(Harry Potter) is suggested volume by volume instead of filed.
+
 **Revisit when** a source offers French upcoming dates openly (a publisher or a bookseller API),
 Google Books stops giving French dates or its dates prove wrong in use, or the app is published
 (privacy policy, terms).
@@ -371,6 +381,14 @@ row falls back to the cover of the lowest owned volume that has one, then to the
 never asked again; renamed: asked again; not found: asked again after 30 days. Up to 20 series per
 shelf opening, one at a time, silent, the first network error stops the pass. The volume grid
 keeps each volume's own cover. Approved 2026-11-14.
+
+**Amended 2026-12-07.** Since volumes have their own French covers (D18), the series image
+(shelf row, series page header, and every card naming the series) is the cover of the last
+volume of the collection: the highest owned number that has a cover, the latest edition added
+first; AniList's image only when no owned volume has a cover, then the initials. The image
+follows the purchases: the maintainer wants to see where the collection stands, and AniList's
+image is often the Japanese volume 1 (Tokyo Ghoul). A volume's sheet still falls back to
+AniList's image when the volume has no cover (maintainer's choice). The AniList lookup is kept.
 
 **Why.** Google Books thumbnails, the only volume covers, are missing for most French manga
 (measured 2026-11-14: its by-ISBN image is the « image not available » placeholder for 6 ISBNs
@@ -478,7 +496,7 @@ at sign-out.
 `catalogue.bnf.fr/couverture?appName=NE&idArk=<ark>&couverture=1` (the ARK is the `id` of the
 SRU record already fetched: no extra API call), else Google Books' thumbnail. At the scan the
 cover is downloaded once into the phone's cache (which also proves it exists: no cover answers
-HTTP 500); a later catch-up pass only checks it with `HEAD`. Every cover (BnF, Google, AniList)
+HTTP 500); a later catch-up pass only checks it with `HEAD`. Every cover (BnF, Decitre, Google, AniList)
 loads through `CoverStore` instead of `Image.network`: files in the app cache folder, images over
 100 KB reduced to 480 px JPEG, least recently seen dropped past 100 MB, covers from
 `catalogue.bnf.fr` fetched one at a time. `path_provider` 2.1.6 (already compiled in through
@@ -502,8 +520,21 @@ image again: the shelf looked slow.
   and Google's images, and every volume document heavier for every read.
 - *Keeping the BnF images as downloaded*: about 450 KB each, 135 MB for 300 volumes.
 
-**Revisit when** the BnF refuses or changes its cover service, covers turn out wrong in use, the
-cache grows a problem on the phone, or the app is published (cover rights).
+**Amended 2026-12-07: Decitre second.** When the BnF serves no cover, the volume's cover comes
+from Decitre's image server, `products-images.di-static.com/image/x/<isbn>-475x500-1.jpg`
+(undocumented: the server ignores the `x` that stands for the book's name on decitre.fr; a JPEG of
+about 360×500 px, 60 to 85 KB, kept as is; HTTP 403 when it has none), before Google's thumbnail
+(about 128 px wide, blurred on the series page). Same handling as the BnF's: downloaded at the
+scan, checked with `HEAD` by the catch-up; a coverless volume checked before 2026-12-08 is asked once
+more from that day on (`coverSourcesSince`). Measured 2026-12-07: the BnF had no cover for
+Tokyo Ghoul 6, 7 and 8 (2014 records) and no record at all for Gachiakuta 15, Google had no cover for any of them;
+Decitre served the real French cover of 19 volumes out of 19 (those four, Gachiakuta 1–18,
+Tokyo Ghoul 1, Tokyo Ghoul:re 1). Open Library: 1 out of 16. Amazon's image by ISBN-10: none for
+the 979 ISBNs. Approved by the maintainer the same day, for a personal app.
+
+**Revisit when** the BnF refuses or changes its cover service, Decitre changes or closes its
+image server, covers turn out wrong in use, the cache grows a problem on the phone, or the app is
+published (cover rights; Decitre's images are a retailer's).
 
 ---
 

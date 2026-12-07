@@ -171,6 +171,73 @@ void main() {
     });
   });
 
+  group('a book the BnF classes outside comics', () {
+    // « Moments », le roman tiré de Tokyo Ghoul, numéroté « Tokyo ghoul ;
+    // 1 » dans la collection des romans.
+    const novel = BookMetadata(
+      title: 'Moments',
+      authors: [],
+      seriesTitle: 'Tokyo ghoul',
+      seriesNumber: 1,
+      numberedInCollection: true,
+      comics: false,
+    );
+
+    test('is only a low-confidence guess', () {
+      expect(
+        guessVolume(novel),
+        const VolumeGuess(
+          seriesName: 'Tokyo ghoul',
+          number: 1,
+          confidence: low,
+        ),
+      );
+      expect(
+        guessVolume(
+          const BookMetadata(
+            title: 'Tokyo Ghoul - Tome 1',
+            authors: [],
+            comics: false,
+          ),
+        )?.confidence,
+        low,
+      );
+    });
+
+    test('a comics or unknown genre keeps the confidence', () {
+      const manga = BookMetadata(
+        title: 'Tokyo ghoul',
+        authors: [],
+        seriesTitle: 'Tokyo ghoul',
+        seriesNumber: 6,
+        comics: true,
+      );
+      expect(guessVolume(manga)?.confidence, high);
+      expect(
+        guessVolume(
+          record('Tokyo ghoul', seriesTitle: 'Tokyo ghoul', seriesNumber: 6),
+        )?.confidence,
+        high,
+      );
+    });
+
+    test('describes no volume of the manga', () {
+      expect(describesVolume(novel, {'tokyo ghoul'}, 1), isFalse);
+      expect(
+        describesVolume(
+          const BookMetadata(
+            title: 'Tokyo Ghoul - Tome 1',
+            authors: [],
+            comics: false,
+          ),
+          {'tokyo ghoul'},
+          1,
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('title with a marker', () {
     test('Glénat', () {
       expectGuesses(const [

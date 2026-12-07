@@ -150,10 +150,44 @@ void main() {
             numberedInCollection: true,
             isbn: '9782205076745',
             catalogCoverUrl: 'https://catalogue.bnf.fr/couverture?appName=NE&idArk=ark%3A%2F12148%2Fcb455905217&couverture=1',
+            comics: true,
           ),
         );
       },
     );
+
+    // Enregistrées le 7 décembre 2026 : le roman tiré du manga, que la BnF
+    // numérote dans sa propre collection « Tokyo ghoul », et un tome du
+    // manga.
+    test('Tokyo ghoul « Moments »: a novel, not comics', () async {
+      final catalog = catalogAnswering(fixture('bnf_tokyo_ghoul_moments.xml'));
+
+      expect(
+        await catalog.fetchByIsbn('9782344019948'),
+        const BookMetadata(
+          title: 'Moments',
+          authors: ['Shin Towada', 'Sui Ishida'],
+          publisher: 'Glénat',
+          publishedDate: '2017',
+          seriesTitle: 'Tokyo ghoul',
+          seriesNumber: 1,
+          numberedInCollection: true,
+          isbn: '9782344019948',
+          catalogCoverUrl: 'https://catalogue.bnf.fr/couverture?appName=NE&idArk=ark%3A%2F12148%2Fcb45309324p&couverture=1',
+          comics: false,
+        ),
+      );
+    });
+
+    test('Tokyo ghoul 6: comics', () async {
+      final catalog = catalogAnswering(fixture('bnf_tokyo_ghoul_6.xml'));
+
+      final metadata = await catalog.fetchByIsbn('9782723499361');
+
+      expect(metadata?.title, 'Tokyo ghoul');
+      expect(metadata?.seriesNumber, 6);
+      expect(metadata?.comics, isTrue);
+    });
 
     // Notices déposées par l'éditeur à la sortie, enregistrées le 29 novembre
     // 2026 : le numéro est en 200 $h, sans titre de partie, à côté d'une
@@ -242,6 +276,65 @@ void main() {
       ).fetchByIsbn(_isbn);
 
       expect(metadata!.catalogCoverUrl, isNull);
+    });
+
+    group('genre', () {
+      const scheme =
+          'Cadre de classement de la Bibliographie nationale française';
+      String forms(String code) => field('105', {'a': '||||$code   00|a|'});
+      String national(String code) => field('686', {'a': code, '2': scheme});
+      Future<bool?> comicsOf(String fields) async =>
+          (await parse(field('200', {'a': 'Moments'}) + fields))?.comics;
+
+      test('the comics form or the comics class: comics', () async {
+        expect(await comicsOf(forms('t') + national('805')), isTrue);
+        // Un One Piece de 1997 classé en 803, mais de forme « bande
+        // dessinée ».
+        expect(await comicsOf(forms('t') + national('803')), isTrue);
+        expect(await comicsOf(forms('z') + national('805')), isTrue);
+        expect(await comicsOf(forms('t')), isTrue);
+      });
+
+      test('another form and another class: not comics', () async {
+        expect(await comicsOf(forms('z') + national('803')), isFalse);
+        // Un art-book (« One piece color walk »).
+        expect(await comicsOf(forms('z') + national('740')), isFalse);
+      });
+
+      test('one of the two missing: unknown', () async {
+        // Les notices d'éditeur : forme `z`, pas de classe.
+        expect(await comicsOf(forms('z')), isNull);
+        expect(await comicsOf(national('803')), isNull);
+        expect(await comicsOf(''), isNull);
+      });
+
+      test('a class of another scheme does not count', () async {
+        expect(
+          await comicsOf(forms('z') + field('686', {'a': '803', '2': 'Dewey'})),
+          isNull,
+        );
+      });
+
+      test('the spaces of the coded form are positions', () async {
+        // « a   t » : illustrations, puis la forme `t` en position 4.
+        expect(
+          await comicsOf(
+            field('105', {'a': 'a   t   00|a|'}) + national('803'),
+          ),
+          isTrue,
+        );
+        expect(
+          await comicsOf(field('105', {'a': '||||'}) + national('803')),
+          isNull,
+        );
+        // Une ancienne notice qui ne code pas la forme ne dit rien.
+        expect(
+          await comicsOf(
+            field('105', {'a': '||||||||00|a|'}) + national('803'),
+          ),
+          isNull,
+        );
+      });
     });
 
     test('a title is required', () async {

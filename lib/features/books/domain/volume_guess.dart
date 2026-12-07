@@ -61,7 +61,22 @@ enum GuessConfidence {
 ///    (« Tome 10.5 »), un numéro hors de 1 à [maxVolumeNumber], un nombre sans
 ///    repère (« Fahrenheit 451 », « Final Fantasy VII ») : null, le livre reste
 ///    « à classer ».
+/// 5. Un livre que la BnF classe hors de la bande dessinée (`comics` faux :
+///    le roman « Moments », numéroté « Tokyo ghoul ; 1 » dans la collection
+///    des romans) : [GuessConfidence.low], quels que soient ses champs. Sa
+///    série porte le nom du manga sans en être un tome : à proposer, pas à
+///    imposer.
 VolumeGuess? guessVolume(BookMetadata record) {
+  final guess = _guessVolume(record);
+  if (guess == null || record.comics != false) return guess;
+  return VolumeGuess(
+    seriesName: guess.seriesName,
+    number: guess.number,
+    confidence: GuessConfidence.low,
+  );
+}
+
+VolumeGuess? _guessVolume(BookMetadata record) {
   final title = _clean(record.title);
   final subtitle = record.subtitle == null ? null : _clean(record.subtitle!);
   if (_excluded.hasMatch(title) ||
@@ -148,7 +163,8 @@ VolumeGuess? guessVolume(BookMetadata record) {
 /// La collection d'une notice n'est pas toujours la série, et une étagère
 /// peut garder une série devinée avant une correction de `guessVolume`
 /// (« Shonen One Piece » pour « One Piece - Tome 113 ») : le titre seul est
-/// donc lu aussi.
+/// donc lu aussi. Un livre que la BnF classe hors de la bande dessinée
+/// (un roman, un art-book) ne décrit aucun tome.
 bool describesVolume(BookMetadata record, Set<String> keys, int number) {
   bool matches(VolumeGuess? guess) =>
       guess != null &&
@@ -162,6 +178,7 @@ bool describesVolume(BookMetadata record, Set<String> keys, int number) {
             title: record.title,
             subtitle: record.subtitle,
             authors: record.authors,
+            comics: record.comics,
           ),
         ),
       );

@@ -103,6 +103,40 @@ void main() {
     );
   });
 
+  test('a novel the BnF numbers in its series: to suggest, not to file', () {
+    final identified = identifyVolume(
+      '9782344019948',
+      bnf: const BookMetadata(
+        title: 'Moments',
+        authors: ['Shin Towada', 'Sui Ishida'],
+        seriesTitle: 'Tokyo ghoul',
+        seriesNumber: 1,
+        numberedInCollection: true,
+        comics: false,
+      ),
+      google: const BookMetadata(
+        title: 'Tokyo Ghoul',
+        subtitle: '[Moments]',
+        authors: ['Shin Towada'],
+      ),
+    );
+
+    expect(identified?.metadata.title, 'Moments');
+    expect(identified?.guess?.confidence, GuessConfidence.low);
+  });
+
+  test('Google alone does not number a book the BnF says is a novel', () {
+    final identified = identifyVolume(
+      _isbn,
+      bnf: const BookMetadata(title: 'Moments', authors: [], comics: false),
+      google: const BookMetadata(title: 'Tokyo Ghoul Tome 1', authors: []),
+    );
+
+    // Sans le titre de Google, rien à deviner : « à classer ».
+    expect(identified?.metadata.title, 'Moments');
+    expect(identified?.guess, isNull);
+  });
+
   test('Google alone is guessed once', () {
     final identified = identifyVolume(
       _isbn,
