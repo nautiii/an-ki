@@ -242,6 +242,37 @@ void main() {
       );
     });
 
+    for (final closed in [false, true]) {
+      testWidgets('a series finished per AniList offers nothing to mark '
+          '(closed by hand: $closed)', (tester) async {
+        // Deux tomes possédés, l'œuvre finie au 2 : déjà « terminée ».
+        await pumpHost(
+          tester,
+          series: [
+            Series(
+              id: 's1',
+              name: 'One Piece',
+              keys: const ['one piece'],
+              complete: closed,
+              artwork: SeriesArtwork(
+                url: 'https://a',
+                forName: 'One Piece',
+                checkedAt: DateTime(2026),
+                lastVolume: 2,
+                endChecked: true,
+              ),
+            ),
+          ],
+        );
+        await openMenu(tester);
+
+        expect(find.text('Renommer'), findsOneWidget);
+        expect(find.text('Supprimer la série'), findsOneWidget);
+        expect(find.text('Marquer comme terminée'), findsNothing);
+        expect(find.text('Marquer comme en cours'), findsNothing);
+      });
+    }
+
     testWidgets('a complete series offers to go back to ongoing', (
       tester,
     ) async {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
+import 'package:an_ki/features/books/domain/next_volume_status.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/domain/shelf_search.dart';
 import 'package:an_ki/features/books/providers/shelf_editor.dart';
@@ -16,7 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 enum _SeriesAction { rename, merge, toggleComplete, delete }
 
 /// Menu de la page d'une série : renommer, fusionner avec une autre,
-/// marquer terminée (ou en cours), supprimer. Ce qui se défait a
+/// marquer terminée (ou en cours ; ni l'un ni l'autre pour une série
+/// terminée selon AniList), supprimer. Ce qui se défait a
 /// « Annuler » ; un renommage se refait simplement.
 class SeriesMenu extends ConsumerWidget {
   const SeriesMenu({super.key, required this.entry});
@@ -48,15 +50,18 @@ class SeriesMenu extends ConsumerWidget {
           enabled: canMerge,
           child: _MenuRow(Icons.merge_rounded, l10n.seriesMerge),
         ),
-        PopupMenuItem(
-          value: _SeriesAction.toggleComplete,
-          child: entry.series.complete
-              ? _MenuRow(Icons.replay_rounded, l10n.seriesMarkOngoing)
-              : _MenuRow(
-                  Icons.check_circle_outline_rounded,
-                  l10n.seriesMarkComplete,
-                ),
-        ),
+        // Terminée selon AniList : la page dit « terminée » quoi qu'on
+        // marque, l'entrée ne changerait rien.
+        if (!endedByCatalog(entry))
+          PopupMenuItem(
+            value: _SeriesAction.toggleComplete,
+            child: entry.series.complete
+                ? _MenuRow(Icons.replay_rounded, l10n.seriesMarkOngoing)
+                : _MenuRow(
+                    Icons.check_circle_outline_rounded,
+                    l10n.seriesMarkComplete,
+                  ),
+          ),
         PopupMenuItem(
           value: _SeriesAction.delete,
           child: _MenuRow(Icons.delete_outline_rounded, l10n.seriesDelete),
