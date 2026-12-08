@@ -432,6 +432,45 @@ void main() {
       expect(metadata.publisher, isNull);
     });
 
+    group('edition', () {
+      test('the edition statement names the edition', () async {
+        // L'Atelier des Sorciers 5, édition Grimoire (notice du 2026-12-07).
+        final metadata = await parse(
+          field('200', {'a': "L'Atelier des Sorciers", 'h': '5'}) +
+              field('205', {'a': 'Éd. grimoire'}) +
+              field('225', {'a': 'Pika Seinen'}),
+        );
+
+        expect(metadata!.edition, 'grimoire');
+      });
+
+      test('without 205, an edition carried by the collection', () async {
+        final metadata = await parse(
+          field('200', {'a': "L'Atelier des Sorciers", 'h': '4'}) +
+              field('225', {'a': '[Pika Seinen]', 'i': 'Édition grimoire'}),
+        );
+
+        expect(metadata!.edition, 'grimoire');
+      });
+
+      test('the standard edition, or a collection part title: none', () async {
+        // One Piece 105 : « Nouvelle édition française », l'édition courante.
+        final standard = await parse(
+          field('200', {'a': 'One piece', 'h': 'Tome [105]'}) +
+              field('205', {'a': 'Nouvelle édition française'}),
+        );
+        final part = await parse(
+          field('200', {'a': 'Dragon ball'}) +
+              field('225', {'a': 'Club Dorothée', 'i': '3 aventures de...'}),
+        );
+        final none = await parse(field('200', {'a': 'Gachiakuta', 'h': '10'}));
+
+        expect(standard!.edition, isNull);
+        expect(part!.edition, isNull);
+        expect(none!.edition, isNull);
+      });
+    });
+
     test('225 is used without a 461', () async {
       final metadata = await parse(
         field('200', {'a': 'Droit devant'}) +

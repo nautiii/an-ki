@@ -30,6 +30,7 @@ ShelfEntry entry({
   NextVolumeInfo? next,
   bool complete = false,
   int ownedUpTo = 108,
+  SeriesEdition? edition,
 }) {
   final series = Series(
     id: id,
@@ -37,6 +38,7 @@ ShelfEntry entry({
     keys: keys,
     complete: complete,
     next: next,
+    edition: edition,
   );
   final volumes = [
     for (var n = 1; n <= ownedUpTo; n++)
@@ -59,12 +61,14 @@ BookMetadata record({
   String? series = 'One Piece',
   int? number = 109,
   String? publishedDate = '2026',
+  String? edition,
 }) => BookMetadata(
   title: title,
   authors: const [],
   publishedDate: publishedDate,
   seriesTitle: series,
   seriesNumber: number,
+  edition: edition,
 );
 
 void main() {
@@ -481,6 +485,76 @@ void main() {
         isFalse,
       );
       expect(mentionsVolume(entry(), 109, const []), isFalse);
+    });
+  });
+
+  group('editions', () {
+    final grimoire = SeriesEdition(
+      name: 'grimoire',
+      isbn: 'i',
+      since: DateTime(2026, 11, 8),
+    );
+
+    test('only the records of the series edition count', () {
+      final named = entry(edition: grimoire);
+      final standard = entry(
+        edition: SeriesEdition(isbn: 'i', since: DateTime(2026, 11, 8)),
+      );
+      final unread = entry();
+      final plain = record(publishedDate: '2020');
+      final special = record(edition: 'grimoire');
+
+      expect(mentionsVolume(named, 109, [plain]), isFalse);
+      expect(mentionsVolume(named, 109, [special]), isTrue);
+      expect(mentionsVolume(standard, 109, [special]), isFalse);
+      expect(mentionsVolume(standard, 109, [plain]), isTrue);
+      expect(mentionsVolume(unread, 109, [special]), isTrue);
+      // Le tome courant de 2020 ne dit pas « paru » pour la série Grimoire.
+      expect(
+        checkedRelease(named, 109, [plain], now)?.status,
+        ReleaseStatus.unknown,
+      );
+    });
+
+    test('Google, which names no edition, is not asked for a named one', () {
+      expect(
+        needsGoogleCheck(entry(edition: grimoire), 109, const [], now),
+        isFalse,
+      );
+    });
+
+    test('what the BnF said before the edition is not kept', () {
+      final before = info(status: ReleaseStatus.released);
+      final named = entry(next: before, edition: grimoire);
+
+      // Sans notice de cette édition : inconnu, pas l'ancien « paru ».
+      expect(
+        checkedRelease(named, 109, const [], now)?.status,
+        ReleaseStatus.unknown,
+      );
+      expect(needsReleaseCheck(named, now), isTrue);
+    });
+
+    test('cover candidates come from the series edition only', () {
+      final candidates = coverCandidates(entry(edition: grimoire), 109, [
+        const BookMetadata(
+          title: 'One Piece',
+          authors: [],
+          seriesTitle: 'One Piece',
+          seriesNumber: 109,
+          catalogCoverUrl: 'https://bnf/standard',
+        ),
+        const BookMetadata(
+          title: 'One Piece',
+          authors: [],
+          seriesTitle: 'One Piece',
+          seriesNumber: 109,
+          catalogCoverUrl: 'https://bnf/grimoire',
+          edition: 'grimoire',
+        ),
+      ], shopCoverOf: (_) => null);
+
+      expect(candidates, ['https://bnf/grimoire']);
     });
   });
 

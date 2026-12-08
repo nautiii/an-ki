@@ -267,6 +267,54 @@ void main() {
     });
   });
 
+  group('currentNextInfo', () {
+    test('a catalogue answer from before the named edition is stale', () {
+      // L'Atelier des Sorciers lue « Éd. grimoire » le 8 : le « tome 7
+      // paru » dit avant était celui de l'édition courante.
+      final released = NextVolumeInfo(
+        number: 109,
+        status: ReleaseStatus.released,
+        source: ReleaseSource.bnf,
+        checkedAt: DateTime(2026, 12),
+      );
+      Series series(SeriesEdition edition) => Series(
+        id: 'op',
+        name: 'One Piece',
+        keys: const ['one piece'],
+        complete: false,
+        next: released,
+        edition: edition,
+      );
+      ShelfEntry of(Series series) => shelfOf(
+        [series],
+        [
+          for (var n = 1; n <= 108; n++)
+            Volume(
+              id: '$n',
+              seriesId: 'op',
+              number: n,
+              title: 'T$n',
+              authors: const [],
+              lookup: LookupState.found,
+              addedAt: DateTime(2026),
+            ),
+        ],
+      ).entries.single;
+      final since = DateTime(2026, 12, 8);
+
+      expect(
+        currentNextInfo(
+          of(series(SeriesEdition(name: 'grimoire', isbn: 'i', since: since))),
+        ),
+        isNull,
+      );
+      expect(
+        currentNextInfo(of(series(SeriesEdition(isbn: 'i', since: since)))),
+        released,
+      );
+    });
+  });
+
   group('upcomingVolumeNumber', () {
     test('a complete series has no upcoming volume', () {
       expect(upcomingVolumeNumber(entry(complete: true, next: info())), isNull);

@@ -722,6 +722,60 @@ void main() {
     });
   });
 
+  group('editions', () {
+    test(
+      'a named edition is searched with its name, at the BnF only',
+      () async {
+        shelf = RecordingBookshelfRepository(
+          series: [
+            Series(
+              id: 'ads',
+              name: 'Atelier des Sorcières : Edition Grimoire',
+              keys: const [
+                'l atelier des sorciers',
+                'atelier des sorcieres edition grimoire',
+              ],
+              complete: false,
+              edition: SeriesEdition(
+                name: 'grimoire',
+                isbn: 'i',
+                since: DateTime(2026, 11),
+              ),
+            ),
+          ],
+          volumes: [_volume('ads', 6)],
+        );
+        final standard = _record("L'Atelier des Sorciers", 7, date: '2020');
+        const grimoire = BookMetadata(
+          title: "L'Atelier des Sorciers",
+          authors: [],
+          seriesTitle: "L'Atelier des Sorciers",
+          seriesNumber: 7,
+          publishedDate: '2026-12-10',
+          edition: 'grimoire',
+        );
+        bnf = RecordingBnfCatalog({
+          ('atelier des sorcieres grimoire', 7): [standard],
+          ('l atelier des sorciers grimoire', 7): [standard, grimoire],
+        });
+        final container = makeContainer();
+
+        await checkOf(container).checkStale();
+        await flush();
+
+        expect(bnf.asked, [
+          ('atelier des sorcieres grimoire', 7),
+          ('l atelier des sorciers grimoire', 7),
+        ]);
+        expect(google.asked, isEmpty);
+        expect(
+          shelf.series.single.next?.date,
+          const ReleaseDate(year: 2026, month: 12, day: 10),
+        );
+      },
+    );
+  });
+
   group('checkSeries', () {
     test('checks one series now, due or not', () async {
       shelf = RecordingBookshelfRepository(

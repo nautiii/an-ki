@@ -269,6 +269,7 @@ the marked address deletes a marked document (§10). Added 2026-11-09, rules dep
 | `complete` | bool, optional | closed by the user; written only when true at creation; absent → false |
 | `next` | map, optional | the next volume: `number` int, `status` `released` · `announced` · `unknown`, `date` string `2026-12-03` or `2026-12` (optional, never a `Timestamp`: no timezone shift), `source` `bnf` · `googleBooks` · `user`, `checkedAt` timestamp, `coverUrl` string (optional: that volume's cover from the BnF, Decitre or Google Books, kept when a date is entered; a volume out without one is checked once more from 2026-12-08 if its last check came before that day or before its release); unreadable or an unknown status/source → no information |
 | `artwork` | map, optional | the series image from AniList (D15): `url` string or null (nothing matched), `forName` string (the name of the last lookup: a rename asks again only when nothing matched, a found image stays), `checkedAt` timestamp; unreadable → not looked up yet |
+| `edition` | map, optional | the edition the series collects (D14), read in the BnF record of its highest volume with an ISBN: `name` string (absent: the usual edition), `isbn` the volume read, `since` timestamp (when that name was first read: catalogue information older than it is checked again), `unknown` true when the BnF had no record and no edition was known (no filtering until a higher volume; written only true); without `isbn` or `since` → not read yet (no filtering) |
 | `createdAt` | timestamp | the app's clock at creation; not read |
 | `transferTo` | string, optional | guest move (§10) |
 
@@ -276,7 +277,9 @@ the marked address deletes a marked document (§10). Added 2026-11-09, rules dep
 - Written by `BookshelfRepository.createSeries` (`set`), `renameSeries` (`update` of `name`,
   `keys` with `arrayUnion`), `mergeSeries` (the target's `keys` with `arrayUnion`, the source
   deleted, in the batch that moves its volumes), `setSeriesComplete`, `setNextVolume` (`next`,
-  `FieldValue.delete()` to clear), `setSeriesArtwork` (`artwork`, the whole map),
+  `FieldValue.delete()` to clear), `setSeriesArtwork` (`artwork`, the whole map), `setSeriesEdition` (`edition.name`,
+  `edition.isbn`, `edition.since`, `edition.unknown` field by field, `name` and `unknown`
+  deleted when absent),
   `takeOver` (§10); deleted with its last filed volume by `deleteVolumes`
   and `classifyVolume` (`emptiedSeries`, §12); erased by
   `deleteAllUserData`.

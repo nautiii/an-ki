@@ -1,3 +1,4 @@
+import 'package:an_ki/features/books/domain/edition.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 
@@ -58,14 +59,16 @@ String? nextVolumeCoverUrl(ShelfEntry entry) =>
 
 /// Ce qu'une source a dit du prochain tome de [entry], tant que c'est encore
 /// lui : un tome non possédé, au plus le suivant du dernier possédé (un trou
-/// compte). Null sinon : périmée quand ce tome a été acheté, ou quand le
+/// compte). Null sinon : périmée quand ce tome a été acheté, quand le
 /// dernier tome a été retiré (l'information sur le 15 ne vaut plus quand on
-/// n'a plus que jusqu'au 13).
+/// n'a plus que jusqu'au 13), ou quand un catalogue l'a dite avant que la
+/// série ne passe à son édition ([predatesEdition]).
 NextVolumeInfo? currentNextInfo(ShelfEntry entry) {
   final info = entry.series.next;
   if (info == null ||
       entry.owned.contains(info.number) ||
-      info.number > (entry.last ?? 0) + 1) {
+      info.number > (entry.last ?? 0) + 1 ||
+      predatesEdition(entry.series, info)) {
     return null;
   }
   return info;

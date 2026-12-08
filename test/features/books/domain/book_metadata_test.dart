@@ -62,6 +62,17 @@ void main() {
       expect(merged.seriesNumber, 15);
     });
 
+    test('the edition comes from the BnF, Google names none', () {
+      const grimoire = BookMetadata(
+        title: 'X',
+        authors: [],
+        edition: 'grimoire',
+      );
+
+      expect(mergeMetadata(grimoire, metadata())!.edition, 'grimoire');
+      expect(mergeMetadata(metadata(), metadata())!.edition, isNull);
+    });
+
     test('« numbered in its collection » goes with the BnF series', () {
       const numbered = BookMetadata(
         title: 'Romance dawn',

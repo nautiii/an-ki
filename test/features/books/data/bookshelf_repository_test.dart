@@ -792,6 +792,101 @@ void main() {
       );
     });
 
+    test('sets the edition and reads it back', () async {
+      await repository.createSeries('u1', _series('s1'), createdAt: _added);
+
+      await repository.setSeriesEdition(
+        'u1',
+        's1',
+        SeriesEdition(name: 'grimoire', isbn: '9791043301438', since: _added),
+      );
+      var data = (await seriesOf('u1').doc('s1').get()).data()!;
+      expect(data['edition'], {
+        'name': 'grimoire',
+        'isbn': '9791043301438',
+        'since': Timestamp.fromDate(_added),
+      });
+
+      // L'édition courante : pas de nom.
+      await repository.setSeriesEdition(
+        'u1',
+        's1',
+        SeriesEdition(isbn: '9791043301445', since: _added),
+      );
+      data = (await seriesOf('u1').doc('s1').get()).data()!;
+      expect(data['edition'], {
+        'isbn': '9791043301445',
+        'since': Timestamp.fromDate(_added),
+      });
+      expect(
+        (await repository.watchSeries('u1').first).single.edition,
+        SeriesEdition(isbn: '9791043301445', since: _added),
+      );
+    });
+
+    test('an unknown edition is written, then cleared by a read one', () async {
+      await repository.createSeries('u1', _series('s1'), createdAt: _added);
+
+      await repository.setSeriesEdition(
+        'u1',
+        's1',
+        SeriesEdition(isbn: '9791043301438', since: _added, unknown: true),
+      );
+      expect((await seriesOf('u1').doc('s1').get()).data()!['edition'], {
+        'isbn': '9791043301438',
+        'since': Timestamp.fromDate(_added),
+        'unknown': true,
+      });
+      expect(
+        (await repository.watchSeries('u1').first).single.edition?.unknown,
+        isTrue,
+      );
+
+      await repository.setSeriesEdition(
+        'u1',
+        's1',
+        SeriesEdition(name: 'grimoire', isbn: '9791043301438', since: _added),
+      );
+      expect((await seriesOf('u1').doc('s1').get()).data()!['edition'], {
+        'name': 'grimoire',
+        'isbn': '9791043301438',
+        'since': Timestamp.fromDate(_added),
+      });
+    });
+
+    test(
+      'no edition, or one that cannot be read, means not read yet',
+      () async {
+        await seriesOf('u1').doc('s1').set({
+          'name': 'One Piece',
+          'edition': {'name': 'grimoire', 'since': 'hier'},
+        });
+        await seriesOf('u1').doc('s2').set({'name': 'Naruto'});
+
+        final series = await repository.watchSeries('u1').first;
+
+        expect(series.map((s) => s.edition), [isNull, isNull]);
+      },
+    );
+
+    test('a created series keeps its edition', () async {
+      final edition = SeriesEdition(name: 'grimoire', isbn: 'i', since: _added);
+      final series = Series(
+        id: 's1',
+        name: 'S',
+        keys: const ['s'],
+        complete: false,
+        edition: edition,
+      );
+
+      await repository.createSeries('u1', series, createdAt: _added);
+
+      expect(
+        (await repository.watchSeries('u1').first).single.edition,
+        edition,
+      );
+    });
+
     test('an artwork map that cannot be read means no lookup yet', () async {
       await seriesOf('u1').doc('s1').set({
         'name': 'One Piece',

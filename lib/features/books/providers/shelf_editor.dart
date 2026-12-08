@@ -5,6 +5,7 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
+import 'package:an_ki/features/books/domain/edition.dart';
 import 'package:an_ki/features/books/domain/isbn.dart';
 import 'package:an_ki/features/books/domain/placement_suggestion.dart';
 import 'package:an_ki/features/books/domain/release_check.dart';
@@ -846,11 +847,12 @@ class ShelfEditor extends AsyncNotifier<void> {
       found = await ref
           .read(volumeLookupProvider)
           .findByNumber(
-            catalogNamesOf(entry.series),
+            catalogQueriesOf(entry.series),
             keysOf(entry.series).toSet(),
             number,
             publisher: usualPublisherOf(entry),
             askGoogle: askGoogle,
+            edition: entry.series.edition,
           );
     } on BookFailure {
       return null;

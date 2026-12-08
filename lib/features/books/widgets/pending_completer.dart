@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:an_ki/features/books/providers/cover_warmup.dart';
 import 'package:an_ki/features/books/providers/release_check.dart';
 import 'package:an_ki/features/books/providers/series_artwork.dart';
+import 'package:an_ki/features/books/providers/series_edition.dart';
 import 'package:an_ki/features/books/providers/shelf_editor.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,7 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
       ref
         ..listenManual(releaseCheckProvider, (_, _) {})
         ..listenManual(seriesArtworkLookupProvider, (_, _) {})
+        ..listenManual(seriesEditionCheckProvider, (_, _) {})
         ..listenManual(coverWarmupProvider, (_, _) {});
     }
     _lifecycle = AppLifecycleListener(
@@ -68,18 +70,20 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
       unawaited(editor.completePending());
       return;
     }
-    // Le rattrapage suit la complétion et la vérification des sorties : il
-    // ne double pas leurs recherches, et la BnF ne reçoit pas tout à la fois.
-    // Une reprise pendant leur passe ne l'attend pas (elles rendent la main
-    // aussitôt) : un chevauchement rare, borné à une recherche à la fois
-    // chacune. Les couvertures se préparent en dernier, avec ce que les
-    // passes ont écrit.
+    // L'édition des séries est lue d'abord : la complétion et la
+    // vérification des sorties s'en tiennent à cette édition. Le rattrapage
+    // suit ces deux passes : il ne double pas leurs recherches, et la BnF ne
+    // reçoit pas tout à la fois. Une reprise pendant leur passe ne l'attend
+    // pas (elles rendent la main aussitôt) : un chevauchement rare, borné à
+    // une recherche à la fois chacune. Les couvertures se préparent en
+    // dernier, avec ce que les passes ont écrit. Ailleurs (sans
+    // [checkReleases]), la complétion s'en tient à l'édition déjà lue.
     final warmup = ref.read(coverWarmupProvider.notifier);
+    final releases = ref.read(releaseCheckProvider.notifier);
+    final editions = ref.read(seriesEditionCheckProvider.notifier);
     unawaited(
-      (
-            editor.completePending(),
-            ref.read(releaseCheckProvider.notifier).checkStale(),
-          ).wait
+      _quietly(editions.checkEditions())
+          .then((_) => (editor.completePending(), releases.checkStale()).wait)
           .then((_) => editor.refreshIncomplete())
           .then((_) => warmup.warmCovers()),
     );
@@ -96,4 +100,14 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// [pass], ses erreurs tues : une passe silencieuse n'arrête pas les
+/// suivantes.
+Future<void> _quietly(Future<void> pass) async {
+  try {
+    await pass;
+  } on Object {
+    // Rien n'a été demandé : rien à dire.
+  }
 }

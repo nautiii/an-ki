@@ -4,6 +4,8 @@ import 'package:an_ki/features/books/data/decitre_covers.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
+import 'package:an_ki/features/books/domain/edition.dart';
+import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/volume_backfill.dart';
 import 'package:an_ki/features/books/domain/volume_identification.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,7 +89,10 @@ class VolumeLookup {
   /// puis ses anciens noms : `catalogNamesOf`) et de clés [keys], pour un
   /// tome ajouté sans ISBN : la BnF d'abord, sous chaque nom tant qu'elle
   /// n'en a pas, puis Google Books de même quand [askGoogle] le permet ;
-  /// [backfillRecordOf] choisit, l'éditeur [publisher] d'abord. Sa vignette n'est gardée qu'une fois
+  /// [backfillRecordOf] choisit, l'éditeur [publisher] d'abord, parmi les
+  /// notices de l'édition [edition] de la série ([sameEdition]). Google, qui
+  /// ne dit pas l'édition, n'est pas interrogé pour une édition nommée : sans
+  /// notice BnF, la réponse est définitive. Sa vignette n'est gardée qu'une fois
   /// téléchargée dans le cache du téléphone (sinon le rattrapage, par ISBN,
   /// la cherchera).
   ///
@@ -101,18 +106,19 @@ class VolumeLookup {
     int number, {
     String? publisher,
     bool askGoogle = true,
+    SeriesEdition? edition,
   }) async {
     for (final name in names) {
-      final fromBnf = backfillRecordOf(
-        keys,
-        number,
-        await _bnf.searchVolume(name, number),
-        publisher: publisher,
-      );
+      final records = await _bnf.searchVolume(name, number);
+      final fromBnf = backfillRecordOf(keys, number, [
+        for (final record in records)
+          if (sameEdition(edition, record)) record,
+      ], publisher: publisher);
       if (fromBnf != null) {
         return (record: await _withDownloadedImage(fromBnf), settled: true);
       }
     }
+    if (edition?.name != null) return (record: null, settled: true);
     if (!askGoogle) return (record: null, settled: false);
     for (final name in names) {
       final List<BookMetadata> google;
@@ -158,6 +164,7 @@ BookMetadata _withImage(BookMetadata metadata, String? imageUrl) =>
       isbn: metadata.isbn,
       catalogCoverUrl: metadata.catalogCoverUrl,
       comics: metadata.comics,
+      edition: metadata.edition,
     );
 
 typedef _Answer = ({

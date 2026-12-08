@@ -3,6 +3,7 @@ import 'package:an_ki/features/books/data/cover_store.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
+import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/providers/volume_lookup.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -340,6 +341,68 @@ void main() {
       ).findByNumber(['One Piece'], keys, 3);
 
       expect(found, (record: kana, settled: true));
+    });
+
+    test('the records of another edition are set aside', () async {
+      const grimoire = BookMetadata(
+        title: 'One Piece - Tome 3',
+        authors: [],
+        publisher: 'Glénat',
+        isbn: '9782344000001',
+        edition: 'grimoire',
+      );
+      final bnf = RecordingBnfCatalog({
+        ('One Piece', 3): [glenat, grimoire],
+      });
+      final google = RecordingGoogleBooksCatalog({
+        ('One Piece', 3): [kana],
+      });
+      final named = SeriesEdition(
+        name: 'grimoire',
+        isbn: 'i',
+        since: DateTime(2026),
+      );
+
+      final found = await lookupWith(
+        bnf: bnf,
+        google: google,
+      ).findByNumber(['One Piece'], keys, 3, edition: named);
+      expect(found, (record: grimoire, settled: true));
+
+      final standard = await lookupWith(bnf: bnf, google: google).findByNumber(
+        ['One Piece'],
+        keys,
+        3,
+        edition: SeriesEdition(isbn: 'i', since: DateTime(2026)),
+      );
+      expect(standard, (record: glenat, settled: true));
+    });
+
+    test('a named edition missing from the BnF: settled without Google, '
+        'which names no edition', () async {
+      final google = RecordingGoogleBooksCatalog({
+        ('One Piece', 3): [kana],
+      });
+
+      final found =
+          await lookupWith(
+            bnf: RecordingBnfCatalog({
+              ('One Piece', 3): [glenat],
+            }),
+            google: google,
+          ).findByNumber(
+            ['One Piece'],
+            keys,
+            3,
+            edition: SeriesEdition(
+              name: 'grimoire',
+              isbn: 'i',
+              since: DateTime(2026),
+            ),
+          );
+
+      expect(found, (record: null, settled: true));
+      expect(google.asked, isEmpty);
     });
 
     test('nothing under the name: its former names, BnF then Google', () async {

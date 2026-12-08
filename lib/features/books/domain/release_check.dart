@@ -1,4 +1,5 @@
 import 'package:an_ki/features/books/domain/book_metadata.dart';
+import 'package:an_ki/features/books/domain/edition.dart';
 import 'package:an_ki/features/books/domain/next_volume_status.dart';
 import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series.dart';
@@ -60,9 +61,11 @@ List<String> coverCandidates(
 }) {
   if (_known(entry, number)?.coverUrl != null) return const [];
   final keys = entry.series.keys.toSet();
+  final edition = entry.series.edition;
   List<BookMetadata> ofVolume(List<BookMetadata> records) => [
     for (final record in records)
-      if (describesVolume(record, keys, number)) record,
+      if (describesVolume(record, keys, number) && sameEdition(edition, record))
+        record,
   ];
   final bnf = ofVolume(bnfRecords);
   final fromGoogle = ofVolume(google ?? const []);
@@ -164,13 +167,16 @@ bool mentionsVolume(ShelfEntry entry, int number, List<BookMetadata> records) =>
 /// notice, ou seulement une annonce d'une année à venir, sans date. Jamais
 /// quand ce tome a déjà une date saisie (Google ne la remplace pas), une
 /// date ou un « paru » de la BnF (elle l'emporte, même muette ce jour-là),
-/// ou une date Google passée (le tome devrait être sorti).
+/// ou une date Google passée (le tome devrait être sorti) ; jamais pour une
+/// série d'une édition nommée : Google ne dit pas l'édition, ses volumes ne
+/// comptent pas ([sameEdition]).
 bool needsGoogleCheck(
   ShelfEntry entry,
   int number,
   List<BookMetadata> bnfRecords,
   DateTime now,
 ) {
+  if (entry.series.edition?.name != null) return false;
   final known = _known(entry, number);
   if (known != null &&
       (known.source == ReleaseSource.user ||
@@ -317,10 +323,15 @@ bool _userAhead(ShelfEntry entry, int number) {
       known.number > number;
 }
 
-/// Ce que [entry] savait déjà du tome [number] ; null pour un autre tome.
+/// Ce que [entry] savait déjà du tome [number] ; null pour un autre tome,
+/// ou dit avant que la série ne passe à son édition ([predatesEdition]).
 NextVolumeInfo? _known(ShelfEntry entry, int number) {
   final current = entry.series.next;
-  return current != null && current.number == number ? current : null;
+  return current != null &&
+          current.number == number &&
+          !predatesEdition(entry.series, current)
+      ? current
+      : null;
 }
 
 /// Les dates lues dans les notices d'un même tome.
@@ -336,15 +347,19 @@ class const _Match({
       years.isNotEmpty && years.every((year) => year > now.year);
 }
 
-/// Les notices de [records] qui décrivent le tome [number] de [entry] ; null
-/// quand aucune.
+/// Les notices de [records] qui décrivent le tome [number] de [entry], de
+/// son édition ([sameEdition]) ; null quand aucune.
 _Match? _matchOf(ShelfEntry entry, int number, List<BookMetadata> records) {
   final keys = entry.series.keys.toSet();
+  final edition = entry.series.edition;
   final dates = <ReleaseDate>[];
   final years = <int>[];
   var found = false;
   for (final record in records) {
-    if (!describesVolume(record, keys, number)) continue;
+    if (!describesVolume(record, keys, number) ||
+        !sameEdition(edition, record)) {
+      continue;
+    }
     found = true;
     final published = record.publishedDate ?? '';
     if (ReleaseDate.tryParse(published) case final date?) {

@@ -24,6 +24,10 @@ class const Series({
   /// Image de la série cherchée chez AniList (D15) ; null tant que personne
   /// n'a cherché.
   final SeriesArtwork? artwork,
+
+  /// L'édition que la série collectionne, lue dans la notice BnF de son
+  /// dernier tome ; null tant que personne ne l'a lue.
+  final SeriesEdition? edition,
 }) {
   @override
   bool operator ==(Object other) =>
@@ -33,11 +37,53 @@ class const Series({
       listEquals(other.keys, keys) &&
       other.complete == complete &&
       other.next == next &&
-      other.artwork == artwork;
+      other.artwork == artwork &&
+      other.edition == edition;
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, Object.hashAll(keys), complete, next, artwork);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    Object.hashAll(keys),
+    complete,
+    next,
+    artwork,
+    edition,
+  );
+}
+
+/// L'édition d'une série, d'après la notice BnF d'un de ses tomes : une
+/// édition nommée (« Éd. grimoire » de L'Atelier des Sorciers) porte le même
+/// titre et la même numérotation que l'édition courante ; seule cette
+/// mention les distingue.
+class const SeriesEdition({
+  /// Le nom de l'édition, en mots repliés (`grimoire`, `collector`) ; null
+  /// pour l'édition courante.
+  final String? name,
+
+  /// ISBN du tome dont la notice a été lue : un tome plus haut la fait
+  /// relire.
+  required final String isbn,
+
+  /// Depuis quand la série est dans cette édition (la première lecture de ce
+  /// nom) : ce qu'un catalogue a dit avant ne vaut plus.
+  required final DateTime since,
+
+  /// Vrai quand la BnF n'avait pas de notice pour [isbn] et qu'aucune
+  /// édition n'était connue : l'édition reste inconnue (rien n'est écarté)
+  /// jusqu'au tome suivant, sans relire la BnF à chaque ouverture.
+  final bool unknown = false,
+}) {
+  @override
+  bool operator ==(Object other) =>
+      other is SeriesEdition &&
+      other.name == name &&
+      other.isbn == isbn &&
+      other.since == since &&
+      other.unknown == unknown;
+
+  @override
+  int get hashCode => Object.hash(name, isbn, since, unknown);
 }
 
 /// Ce qu'AniList a répondu pour l'image d'une série, gardé sur la série pour

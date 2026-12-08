@@ -59,6 +59,7 @@ void main() {
     List<Volume> volumes = const [],
     GoogleBooksCatalog? google,
     ValueListenable<bool>? shown,
+    Map<String, BookMetadata> byIsbn = const {},
   }) async {
     repository = RecordingBookshelfRepository(
       series: [
@@ -71,7 +72,7 @@ void main() {
       ],
       volumes: [_pending, ...volumes],
     );
-    bnf = RecordingBnfCatalog();
+    bnf = RecordingBnfCatalog(const {}, byIsbn);
     aniList = RecordingAniListCatalog();
     covers = RecordingCoverStore(answer: true);
     final completer = PendingCompleter(
@@ -313,6 +314,42 @@ void main() {
 
     // Vérifiée une fois par session : la reprise ne la redemande pas.
     expect(bnf.asked, [('One Piece', 1)]);
+  });
+
+  testWidgets('the shelf reads the series edition before its releases', (
+    tester,
+  ) async {
+    const isbn = '9782344000001';
+    final lookup = RecordingVolumeLookup(failure: BookFailure.network);
+    await mount(
+      tester,
+      lookup,
+      checkReleases: true,
+      volumes: [
+        Volume(
+          id: isbn,
+          seriesId: 's1',
+          number: 1,
+          isbn: isbn,
+          title: 'One Piece - Tome 1',
+          authors: const [],
+          lookup: LookupState.found,
+          addedAt: DateTime(2026, 11, 9),
+        ),
+      ],
+      byIsbn: {
+        isbn: const BookMetadata(
+          title: 'One Piece',
+          authors: [],
+          edition: 'grimoire',
+        ),
+      },
+    );
+
+    expect(bnf.askedIsbns, [isbn]);
+    expect(repository.series.single.edition?.name, 'grimoire');
+    // La vérification des sorties cherche déjà dans cette édition.
+    expect(bnf.asked, [('one piece grimoire', 2)]);
   });
 }
 

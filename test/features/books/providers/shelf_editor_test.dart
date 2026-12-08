@@ -1238,6 +1238,42 @@ void main() {
     });
 
     test(
+      'a named edition is searched with its name, its records only',
+      () async {
+        final grimoire = SeriesEdition(
+          name: 'grimoire',
+          isbn: _isbn,
+          since: DateTime(2026),
+        );
+        shelf = RecordingBookshelfRepository(
+          series: [
+            Series(
+              id: 's1',
+              name: 'One Piece',
+              keys: const ['one piece'],
+              complete: false,
+              edition: grimoire,
+            ),
+          ],
+          volumes: [scanned(_isbn, 3)],
+        );
+        lookup = RecordingVolumeLookup(
+          numbered: {('one piece grimoire', 4): tome(4)},
+        );
+        final container = makeContainer();
+        await settle(container);
+
+        editorOf(container).addNumbers('s1', [4]);
+        await pumpEventQueue(times: 200);
+
+        expect(lookup.searchedNames, [
+          ['one piece grimoire'],
+        ]);
+        expect(lookup.searchedEditions, [grimoire]);
+      },
+    );
+
+    test(
       'addNumbers adds the numbers the series lacks, then their records',
       () async {
         shelf = RecordingBookshelfRepository(
@@ -2330,6 +2366,7 @@ class _GatedLookup extends Fake implements VolumeLookup {
     int number, {
     String? publisher,
     bool askGoogle = true,
+    SeriesEdition? edition,
   }) async => (record: null, settled: true);
 }
 
@@ -2355,6 +2392,7 @@ class _GatedNumbers extends RecordingVolumeLookup {
     int number, {
     String? publisher,
     bool askGoogle = true,
+    SeriesEdition? edition,
   }) async {
     await _gate;
     return super.findByNumber(

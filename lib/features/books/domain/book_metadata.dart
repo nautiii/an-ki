@@ -43,6 +43,11 @@ class const BookMetadata({
   /// art-book) ; null quand elle n'en dit pas assez (Google, notices
   /// d'éditeur).
   final bool? comics,
+
+  /// L'édition nommée du livre (BnF 205 : « Éd. grimoire » → `grimoire`,
+  /// voir `editionNameOf`) ; null pour l'édition courante, ou quand la
+  /// source ne le dit pas (Google).
+  final String? edition,
 }) {
   @override
   bool operator ==(Object other) =>
@@ -58,7 +63,8 @@ class const BookMetadata({
       other.numberedInCollection == numberedInCollection &&
       other.isbn == isbn &&
       other.catalogCoverUrl == catalogCoverUrl &&
-      other.comics == comics;
+      other.comics == comics &&
+      other.edition == edition;
 
   @override
   int get hashCode => Object.hash(
@@ -74,6 +80,7 @@ class const BookMetadata({
     isbn,
     catalogCoverUrl,
     comics,
+    edition,
   );
 }
 
@@ -89,7 +96,7 @@ class const BookMetadata({
 ///   `guessVolume` sur la réponse de Google seule.
 /// - Couverture : Google ; celle que la BnF sert peut-être reste à vérifier
 ///   (`catalogCoverUrl`, `VolumeLookup`).
-/// - Genre (`comics`) : celui de la BnF, seule à le dire.
+/// - Genre (`comics`) et édition : ceux de la BnF, seule à les dire.
 /// - Date de parution : celle de la BnF, sauf si Google la donne plus précise
 ///   pour la même année (la BnF n'a souvent que l'année).
 BookMetadata? mergeMetadata(BookMetadata? bnf, BookMetadata? google) {
@@ -117,6 +124,7 @@ BookMetadata? mergeMetadata(BookMetadata? bnf, BookMetadata? google) {
     isbn: bnf.isbn ?? google.isbn,
     catalogCoverUrl: bnf.catalogCoverUrl ?? google.catalogCoverUrl,
     comics: bnf.comics ?? google.comics,
+    edition: bnf.edition,
   );
 }
 

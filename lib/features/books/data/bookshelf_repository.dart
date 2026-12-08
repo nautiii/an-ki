@@ -303,6 +303,22 @@ class BookshelfRepository {
     }),
   );
 
+  /// L'édition de [seriesId], lue dans la notice BnF d'un de ses tomes.
+  Future<void> setSeriesEdition(
+    String uid,
+    String seriesId,
+    SeriesEdition edition,
+  ) => _guard(
+    // Champ par champ : `name` s'efface quand l'édition devient la courante,
+    // `unknown` quand une notice la dit.
+    () => _series(uid).doc(seriesId).update({
+      'edition.name': edition.name ?? FieldValue.delete(),
+      'edition.isbn': edition.isbn,
+      'edition.since': Timestamp.fromDate(edition.since),
+      'edition.unknown': edition.unknown ? true : FieldValue.delete(),
+    }),
+  );
+
   /// L'image de [seriesId] cherchée chez AniList (D15).
   Future<void> setSeriesArtwork(
     String uid,
@@ -410,6 +426,7 @@ Series _seriesFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     complete: data['complete'] == true,
     next: _nextFromMap(data['next']),
     artwork: _artworkFromMap(data['artwork']),
+    edition: _editionFromMap(data['edition']),
   );
 }
 
@@ -419,6 +436,7 @@ Map<String, Object?> _seriesToMap(Series series, {DateTime? createdAt}) => {
   if (series.complete) 'complete': true,
   if (series.next case final next?) 'next': _nextToMap(next),
   if (series.artwork case final artwork?) 'artwork': _artworkToMap(artwork),
+  if (series.edition case final edition?) 'edition': _editionToMap(edition),
   if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt),
 };
 
@@ -467,6 +485,29 @@ Map<String, Object?> _artworkToMap(SeriesArtwork artwork) => {
   'url': artwork.url,
   'forName': artwork.forName,
   'checkedAt': Timestamp.fromDate(artwork.checkedAt),
+};
+
+/// La carte `edition` ; null quand elle manque ou que `isbn` ou `since` est
+/// illisible (l'édition sera relue).
+SeriesEdition? _editionFromMap(Object? raw) {
+  if (raw is! Map<String, dynamic>) return null;
+  final isbn = _string(raw['isbn']);
+  final since = raw['since'];
+  if (isbn == null || since is! Timestamp) return null;
+  return SeriesEdition(
+    name: _string(raw['name']),
+    isbn: isbn,
+    since: since.toDate(),
+    unknown: raw['unknown'] == true,
+  );
+}
+
+/// `name` absent pour l'édition courante, `unknown` écrit seulement vrai.
+Map<String, Object> _editionToMap(SeriesEdition edition) => {
+  'name': ?edition.name,
+  'isbn': edition.isbn,
+  'since': Timestamp.fromDate(edition.since),
+  if (edition.unknown) 'unknown': true,
 };
 
 /// La date en chaîne ISO avec sa précision (`2026-12-03`, `2026-12`), jamais

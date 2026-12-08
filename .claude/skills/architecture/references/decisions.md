@@ -377,6 +377,25 @@ renamed or merged series (a merge or a guest takeover adds keys too) whose next 
 up to 3 BnF and 3 Google requests a week instead of 1 each. A volume already backfilled without a
 record during the rename stays as it is (« Tome N »).
 
+**Amended 2026-12-08: a series keeps to its edition.** A series collects one edition: the BnF
+record of its highest volume with an ISBN says which (205 `$a` « Éd. grimoire », or 225 `$i`/`$e`
+« Édition grimoire »; `editionNameOf` keeps the distinctive words, « nouvelle édition française »
+is the usual edition) and the series stores it (`edition`: name or none, the ISBN read, since
+when). A pass at the shelf opening reads it (`SeriesEditionCheck`, 20 series at most), again only
+when the highest volume changes; the completion of pending volumes and the release check start
+once it is done and the shelf shows what it wrote (2 s at most). No record and no edition known:
+the edition is `unknown` (nothing set aside, read again at the next highest volume), never « the
+usual one » — legal deposit is often weeks late, and a fresh Grimoire volume would freeze the
+series in the usual edition. Then every BnF search of a named edition drops the word « édition »
+from the series names (the BnF abbreviates it « Éd. », `bib.title all` wants every word), adds the
+edition's name (« l atelier des sorciers grimoire 7 ») and keeps only the records of that edition
+(the usual edition: records naming none); Google, which never names an edition, isn't asked for a named
+one; what a catalogue said of the next volume before the edition was read is checked again
+(`predatesEdition`). Case: « L'Atelier des Sorciers : Edition Grimoire » 7 read « paru » from the
+usual volume 7 of 2020. Not read yet (null): no filtering, as before. Cost: one BnF request per
+series, then one per new highest volume; fewer Google requests. A user entry (`source: user`)
+is never discarded.
+
 **Revisit when** a source offers French upcoming dates openly (a publisher or a bookseller API),
 Google Books stops giving French dates or its dates prove wrong in use, or the app is published
 (privacy policy, terms).

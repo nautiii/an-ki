@@ -9,6 +9,7 @@ import 'package:an_ki/features/books/data/decitre_covers.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
+import 'package:an_ki/features/books/domain/edition.dart';
 import 'package:an_ki/features/books/domain/next_volume_status.dart';
 import 'package:an_ki/features/books/domain/release_check.dart';
 import 'package:an_ki/features/books/domain/series.dart';
@@ -19,8 +20,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Vérifie à la BnF, puis chez Google Books quand la BnF ne date pas le tome
 /// ([needsGoogleCheck]), ce qu'on sait du prochain tome des séries (D14),
-/// cherché sous le nom de la série puis sous ses anciens noms
-/// ([catalogNamesOf]) tant que rien ne décrit ce tome, et
+/// cherché sous le nom de la série puis sous ses anciens noms, avec son
+/// édition à la BnF ([catalogQueriesOf]), tant que rien ne décrit ce tome, et
 /// le garde sur la série (`next`), pour qu'il se lise hors ligne, avec la
 /// couverture de ce tome ([coverCandidates] : BnF, Decitre, puis Google),
 /// téléchargée dans le cache du téléphone.
@@ -264,8 +265,9 @@ class ReleaseCheck extends AsyncNotifier<void> {
   );
 
   /// Les notices BnF du tome [number] de [entry] : sous le nom de la
-  /// série, puis sous ses anciens noms ([catalogNamesOf]) tant qu'aucune ne
-  /// décrit ce tome ([mentionsVolume]). Le premier échec remonte
+  /// série, puis sous ses anciens noms, suivis de son édition
+  /// ([catalogQueriesOf]), tant qu'aucune ne décrit ce tome
+  /// ([mentionsVolume]), de son édition. Le premier échec remonte
   /// ([BookFailure]). Libéré, ou un autre compte : rien de plus ne part.
   Future<List<BookMetadata>> _searchBnf(
     String uid,
@@ -274,8 +276,8 @@ class ReleaseCheck extends AsyncNotifier<void> {
   ) async {
     final catalog = ref.read(bnfCatalogProvider);
     var records = const <BookMetadata>[];
-    for (final name in catalogNamesOf(entry.series)) {
-      records = await catalog.searchVolume(name, number);
+    for (final query in catalogQueriesOf(entry.series)) {
+      records = await catalog.searchVolume(query, number);
       if (_left(uid) || mentionsVolume(entry, number, records)) break;
     }
     return records;

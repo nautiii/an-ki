@@ -4,6 +4,7 @@ import 'package:an_ki/core/providers/http_client_provider.dart';
 import 'package:an_ki/features/books/data/catalog_request.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
+import 'package:an_ki/features/books/domain/edition.dart';
 import 'package:an_ki/features/books/domain/isbn.dart';
 import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series_key.dart';
@@ -222,7 +223,24 @@ BookMetadata? _metadataFromRecord(XmlElement record, String? isbn) {
     isbn: isbn ?? noticeIsbns.firstOrNull,
     catalogCoverUrl: _coverUrlOf(record.getAttribute('id')),
     comics: _isComics(_contentForms(record), tagged('686')),
+    edition: _editionOf(tagged('205'), tagged('225')),
   );
+}
+
+/// L'édition nommée d'une notice (`editionNameOf`) : sa mention d'édition
+/// (205 `$a`), sinon celle que porte sa collection (225 `$i` ou `$e`,
+/// « Édition grimoire ») ; null pour l'édition courante.
+String? _editionOf(List<_DataField> f205, List<_DataField> f225) {
+  final statements = [
+    for (final field in f205) ...field.all('a'),
+    for (final field in f225)
+      for (final text in [...field.all('i'), ...field.all('e')])
+        if (isEditionStatement(text)) text,
+  ];
+  for (final statement in statements) {
+    if (editionNameOf(statement) case final name?) return name;
+  }
+  return null;
 }
 
 /// Le genre que disent une notice ([forms], ses codes de forme du contenu,

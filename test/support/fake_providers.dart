@@ -708,6 +708,7 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
         complete: true,
         next: series.next,
         artwork: series.artwork,
+        edition: series.edition,
       );
     }
   });
@@ -753,6 +754,7 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
       complete: series.complete,
       next: series.next,
       artwork: series.artwork,
+      edition: series.edition,
     );
   });
 
@@ -787,6 +789,7 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
       complete: target.complete,
       next: target.next,
       artwork: target.artwork,
+      edition: target.edition,
     );
     _series.remove(sourceId);
   });
@@ -805,6 +808,7 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
       complete: complete,
       next: series.next,
       artwork: series.artwork,
+      edition: series.edition,
     );
   });
 
@@ -822,6 +826,7 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
       complete: series.complete,
       next: next,
       artwork: series.artwork,
+      edition: series.edition,
     );
   });
 
@@ -839,6 +844,25 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
       complete: series.complete,
       next: series.next,
       artwork: artwork,
+      edition: series.edition,
+    );
+  });
+
+  @override
+  Future<void> setSeriesEdition(
+    String uid,
+    String seriesId,
+    SeriesEdition edition,
+  ) => _write(() {
+    final series = _series[seriesId]!;
+    _series[seriesId] = Series(
+      id: seriesId,
+      name: series.name,
+      keys: series.keys,
+      complete: series.complete,
+      next: series.next,
+      artwork: series.artwork,
+      edition: edition,
     );
   });
 
@@ -890,6 +914,9 @@ class RecordingVolumeLookup extends Fake implements VolumeLookup {
   /// Les noms de chaque recherche par numéro (le nom, puis les anciens).
   final searchedNames = <List<String>>[];
 
+  /// L'édition de chaque recherche par numéro.
+  final searchedEditions = <SeriesEdition?>[];
+
   @override
   Future<({BookMetadata? record, bool settled})> findByNumber(
     List<String> names,
@@ -897,9 +924,11 @@ class RecordingVolumeLookup extends Fake implements VolumeLookup {
     int number, {
     String? publisher,
     bool askGoogle = true,
+    SeriesEdition? edition,
   }) async {
     searched.add((names.first, number, askGoogle));
     searchedNames.add(names);
+    searchedEditions.add(edition);
     publishers.add(publisher);
     if (numberFailure case final error?) throw error;
     for (final name in names) {
@@ -1309,12 +1338,27 @@ class RecordingReminderPreferencesRepository extends Fake
 }
 
 /// Catalogue BnF dont les recherches de tome ([searchVolume]) répondent par
-/// (série, numéro) ; il retient chaque question.
+/// (série, numéro), et les notices par ISBN ([fetchByIsbn]) d'après
+/// [byIsbn] ; il retient chaque question.
 class RecordingBnfCatalog extends Fake implements BnfCatalog {
-  RecordingBnfCatalog([this.answers = const {}]);
+  RecordingBnfCatalog([this.answers = const {}, this.byIsbn = const {}]);
 
   /// Notices rendues pour (nom de série, numéro) ; aucune sinon.
   final Map<(String, int), List<BookMetadata>> answers;
+
+  /// Notices rendues par ISBN ; aucune sinon.
+  final Map<String, BookMetadata> byIsbn;
+
+  /// Les ISBN demandés, dans l'ordre.
+  final askedIsbns = <String>[];
+
+  @override
+  Future<BookMetadata?> fetchByIsbn(String isbn) async {
+    askedIsbns.add(isbn);
+    if (gate case final gate?) await gate;
+    if (failure case final failure?) throw failure;
+    return byIsbn[isbn];
+  }
 
   /// Les recherches reçues, dans l'ordre.
   final asked = <(String, int)>[];
