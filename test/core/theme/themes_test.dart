@@ -9,6 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
 List<TextStyle?> _allStyles(TextTheme t) => [
   t.displayLarge,
   t.displayMedium,
@@ -52,29 +58,32 @@ void main() {
     });
   });
 
-  test('paints lotus by day, plum night by night, from the icon', () {
+  test('paints the night and gold palette, ink by night, cloud by day', () {
     final day = AppTheme.light.colorScheme;
     final night = AppTheme.dark.colorScheme;
 
-    expect(AppTheme.seedColor, AnKiColors.lotusSeed);
-    expect(day.primary, const Color(0xFFBD0046));
-    expect(day.primaryContainer, const Color(0xFFFFD9DD));
-    expect(day.tertiary, const Color(0xFF35618E));
-    expect(day.tertiaryContainer, const Color(0xFFD1E4FF));
-    expect(day.surface, const Color(0xFFFFF8F7));
-    expect(day.surfaceContainerLow, const Color(0xFFFFF0F1));
-    expect(day.surfaceContainer, const Color(0xFFFFE9EA));
-    expect(day.surfaceContainerHigh, const Color(0xFFFDE2E4));
-    expect(night.primary, const Color(0xFFFFB2BC));
-    expect(night.primaryContainer, const Color(0xFF910034));
-    expect(night.tertiaryContainer, const Color(0xFF184974));
-    expect(night.surface, const Color(0xFF1D1011));
-    expect(night.surfaceContainerLow, const Color(0xFF261819));
-    // Lotus tonal en secondaire : boutons tonals et indicateur restent roses
-    // la nuit, jamais bruns ; le nuage en tertiaire.
-    expect(night.secondaryContainer, const Color(0xFF72333E));
-    expect(night.onSecondaryContainer, const Color(0xFFFFD9DD));
-    expect(night.tertiary, const Color(0xFF9FCAFD));
+    expect(AppTheme.seedColor, AnKiColors.nightSeed);
+    expect(night.primary, AnKiColors.gold);
+    expect(night.onPrimary, AnKiColors.nightInk);
+    expect(night.surface, const Color(0xFF070B14));
+    expect(night.surfaceContainerLow, const Color(0xFF12151E));
+    expect(night.surfaceContainerHigh, const Color(0xFF242831));
+    expect(night.onSurface, const Color(0xFFE4E8F8));
+    expect(night.onSurfaceVariant, const Color(0xFFC2CCE9));
+    expect(night.secondaryContainer, const Color(0xFF2A3B6F));
+    expect(night.tertiaryContainer, const Color(0xFF08406A));
+    expect(night.error, const Color(0xFFFF7D58));
+    // Le jour, `primary` est la nuit : l'or ne se lit pas en texte sur le
+    // clair (1,6:1), il reste l'aplat de l'action.
+    expect(day.primary, AnKiColors.navy);
+    expect(day.onPrimary, Colors.white);
+    expect(day.surface, const Color(0xFFFAF8FF));
+    expect(day.surfaceContainerLow, const Color(0xFFF1F3FF));
+    expect(day.surfaceContainerHigh, const Color(0xFFE1E8FF));
+    expect(day.onSurface, const Color(0xFF111B31));
+    expect(day.onSecondaryContainer, const Color(0xFF18285C));
+    expect(day.onTertiaryContainer, const Color(0xFF002E51));
+    expect(day.error, const Color(0xFF872100));
   });
 
   test('the native splash paints the dark surface, as the startup screen', () {
@@ -95,66 +104,122 @@ void main() {
     }
   });
 
+  test('every tonal button keeps its container colours, not the gold', () {
+    // Le thème des boutons pleins vaut aussi pour les tonals : chacun
+    // reprend ses couleurs (AppTheme.tonalStyle, ou les siennes).
+    final call = RegExp(r'FilledButton\.tonal(Icon)?\(');
+    final missing = <String>[];
+    for (final file in Directory('lib').listSync(recursive: true)) {
+      if (file is! File || !file.path.endsWith('.dart')) continue;
+      final source = file.readAsStringSync();
+      for (final match in call.allMatches(source)) {
+        // Les seuls arguments de l'appel : jusqu'à sa parenthèse fermante.
+        var depth = 1;
+        var end = match.end;
+        while (end < source.length && depth > 0) {
+          final char = source[end++];
+          if (char == '(') depth++;
+          if (char == ')') depth--;
+        }
+        final args = source.substring(match.end, end);
+        if (!args.contains('style:') ||
+            (!args.contains('tonalStyle(') &&
+                !args.contains('backgroundColor:'))) {
+          missing.add('${file.path}:${match.start}');
+        }
+      }
+    }
+    expect(missing, isEmpty);
+  });
+
   for (final (label, brightness) in [
     ('light', Brightness.light),
     ('dark', Brightness.dark),
   ]) {
-    test('takes secondary from the tonal lotus and tertiary from the cloud '
+    final theme = brightness == Brightness.dark
+        ? AppTheme.dark
+        : AppTheme.light;
+    final scheme = theme.colorScheme;
+
+    test('takes secondary from the night tones and tertiary from the cloud '
         '($label)', () {
-      final scheme =
-          (brightness == Brightness.dark ? AppTheme.dark : AppTheme.light)
-              .colorScheme;
-      final lotus = ColorScheme.fromSeed(
-        seedColor: AnKiColors.lotusSeed,
+      final night = ColorScheme.fromSeed(
+        seedColor: AnKiColors.nightSeed,
         brightness: brightness,
       );
+      final nightTones = TonalColors.fromSeed(AnKiColors.nightSeed, brightness);
       final cloud = ColorScheme.fromSeed(
         seedColor: AnKiColors.cloudSeed,
         brightness: brightness,
       );
+      final cloudTones = TonalColors.fromSeed(AnKiColors.cloudSeed, brightness);
 
-      expect(scheme.secondary, lotus.primary);
-      expect(scheme.onSecondary, lotus.onPrimary);
-      expect(scheme.secondaryContainer, lotus.primaryContainer);
-      expect(scheme.onSecondaryContainer, lotus.onPrimaryContainer);
-      expect(scheme.secondaryFixedDim, lotus.primaryFixedDim);
+      expect(scheme.secondary, night.primary);
+      expect(scheme.onSecondary, night.onPrimary);
+      expect(scheme.secondaryContainer, nightTones.container);
+      expect(scheme.onSecondaryContainer, nightTones.onContainer);
+      expect(scheme.secondaryFixedDim, night.primaryFixedDim);
       expect(scheme.tertiary, cloud.primary);
       expect(scheme.onTertiary, cloud.onPrimary);
-      expect(scheme.tertiaryContainer, cloud.primaryContainer);
-      expect(scheme.onTertiaryContainer, cloud.onPrimaryContainer);
+      expect(scheme.tertiaryContainer, cloudTones.container);
+      expect(scheme.onTertiaryContainer, cloudTones.onContainer);
       expect(scheme.tertiaryFixedDim, cloud.primaryFixedDim);
       expect(scheme.onTertiaryFixed, cloud.onPrimaryFixed);
     });
 
-    test('takes the errors from the vermilion, apart from the primary '
+    test('keeps every text at 7:1 or more on the canvas, cards and fields '
         '($label)', () {
-      final scheme =
-          (brightness == Brightness.dark ? AppTheme.dark : AppTheme.light)
-              .colorScheme;
-      final vermilion = ColorScheme.fromSeed(
-        seedColor: AnKiColors.errorSeed,
-        brightness: brightness,
-        dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
-      );
-
-      expect(scheme.error, vermilion.primary);
-      expect(scheme.onError, vermilion.onPrimary);
-      expect(scheme.errorContainer, vermilion.primaryContainer);
-      expect(scheme.onErrorContainer, vermilion.onPrimaryContainer);
-      final isLight = brightness == Brightness.light;
+      final backgrounds = [
+        scheme.surface,
+        scheme.surfaceContainerLow,
+        scheme.surfaceContainerHigh,
+      ];
+      for (final background in backgrounds) {
+        // Texte principal : « Super » (Coolors) partout.
+        expect(
+          _contrast(scheme.onSurface, background),
+          greaterThanOrEqualTo(12),
+        );
+        expect(
+          _contrast(scheme.onSurfaceVariant, background),
+          greaterThanOrEqualTo(7),
+        );
+        expect(_contrast(scheme.primary, background), greaterThanOrEqualTo(7));
+      }
+      // L'erreur : 7:1 sur la toile et les cartes ; dans un champ sombre,
+      // l'étiquette flottante descend à 5,9:1 (exception de l'identité).
+      for (final background in backgrounds.take(2)) {
+        expect(_contrast(scheme.error, background), greaterThanOrEqualTo(7));
+      }
       expect(
-        (scheme.error, scheme.onError),
-        isLight
-            ? (const Color(0xFFB02E00), const Color(0xFFFFFFFF))
-            : (const Color(0xFFFFB5A0), const Color(0xFF5F1500)),
+        _contrast(scheme.error, scheme.surfaceContainerHigh),
+        greaterThanOrEqualTo(4.5),
       );
-      // L'intention : l'erreur s'écarte du framboise (teinte HSV ; avec le
-      // rouge M3, l'écart n'était que de 22° de jour et 14° de nuit).
+    });
+
+    test('keeps text on the coloured fills at 7:1 or more, 8:1 on the brand '
+        'containers ($label)', () {
+      for (final (on, fill) in [
+        (scheme.onPrimary, scheme.primary),
+        (scheme.onPrimaryContainer, scheme.primaryContainer),
+        (scheme.onSecondaryContainer, scheme.secondaryContainer),
+        (scheme.onTertiaryContainer, scheme.tertiaryContainer),
+      ]) {
+        expect(_contrast(on, fill), greaterThanOrEqualTo(8));
+      }
+      expect(_contrast(scheme.onError, scheme.error), greaterThanOrEqualTo(7));
+      expect(
+        _contrast(scheme.onErrorContainer, scheme.errorContainer),
+        greaterThanOrEqualTo(7),
+      );
+    });
+
+    test('keeps the error apart from the primary ($label)', () {
       final gap =
           (HSVColor.fromColor(scheme.error).hue -
                   HSVColor.fromColor(scheme.primary).hue)
               .abs();
-      expect(math.min(gap, 360 - gap), greaterThan(isLight ? 30 : 18));
+      expect(math.min(gap, 360 - gap), greaterThan(20));
     });
   }
 
@@ -241,26 +306,71 @@ void main() {
         final colors = theme.extension<AnKiColors>();
 
         expect(colors, isNotNull);
-        expect(
-          colors!.hero.colors.first,
-          brightness == Brightness.dark
-              ? const Color(0xFF7A1035)
-              : theme.colorScheme.primaryFixedDim,
-        );
+        expect(colors!.hero.colors.first, AnKiColors.navy);
+        expect(colors.action, AnKiColors.gold);
         expect(colors.petals, hasLength(3));
       });
 
-      test('keeps the undo action of a snackbar AA on its background', () {
+      test('keeps the undo action of a snackbar at 7:1 on its background', () {
         // L'action « Annuler » des snackbars reste celle de Material
-        // (`inversePrimary`) sur `inverseSurface` : on fixe qu'elle se lit.
+        // (`inversePrimary`) sur `inverseSurface` : nuit sur clair la nuit,
+        // or sur encre le jour.
         expect(theme.snackBarTheme.actionTextColor, isNull);
         final scheme = theme.colorScheme;
-        final action = scheme.inversePrimary.computeLuminance();
-        final back = scheme.inverseSurface.computeLuminance();
-        final ratio =
-            (math.max(action, back) + 0.05) / (math.min(action, back) + 0.05);
 
-        expect(ratio, greaterThanOrEqualTo(4.5));
+        expect(
+          _contrast(scheme.inversePrimary, scheme.inverseSurface),
+          greaterThanOrEqualTo(7),
+        );
+        expect(
+          _contrast(scheme.onInverseSurface, scheme.inverseSurface),
+          greaterThanOrEqualTo(12),
+        );
+      });
+
+      test('paints every text style in the palette', () {
+        for (final style in _allStyles(theme.textTheme)) {
+          expect(style?.color, theme.colorScheme.onSurface);
+        }
+      });
+
+      test('fills the action in gold and keeps tonal buttons tonal', () {
+        final filled = theme.filledButtonTheme.style!;
+        final tonal = AppTheme.tonalStyle(theme.colorScheme);
+        final colors = theme.extension<AnKiColors>()!;
+        const enabled = <WidgetState>{};
+
+        expect(filled.backgroundColor?.resolve(enabled), colors.action);
+        expect(filled.foregroundColor?.resolve(enabled), colors.onAction);
+        expect(
+          tonal.backgroundColor?.resolve(enabled),
+          theme.colorScheme.secondaryContainer,
+        );
+        expect(
+          tonal.foregroundColor?.resolve(enabled),
+          theme.colorScheme.onSecondaryContainer,
+        );
+        // Désactivé : le gris de Material, pas un or éteint.
+        expect(filled.backgroundColor?.resolve({WidgetState.disabled}), isNull);
+      });
+
+      test('outlines sheets and dialogs by night only', () {
+        final sheet =
+            theme.bottomSheetTheme.shape! as RoundedSuperellipseBorder;
+        final dialog = theme.dialogTheme.shape! as RoundedSuperellipseBorder;
+        final isDark = brightness == Brightness.dark;
+        final hairline = isDark
+            ? BorderSide(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+              )
+            : BorderSide.none;
+
+        expect(sheet.side, hairline);
+        expect(dialog.side, hairline);
+        expect(
+          theme.dialogTheme.backgroundColor,
+          isDark ? theme.colorScheme.surfaceContainerLow : null,
+        );
       });
 
       test('shapes the components with the design tokens', () {

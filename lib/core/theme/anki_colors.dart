@@ -1,6 +1,10 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
-/// Paire tonale accessible (≥ 7:1 en clair comme en sombre) dérivée d'une graine.
+import 'package:flutter/material.dart';
+import 'package:material_color_utilities/material_color_utilities.dart';
+
+/// Paire tonale accessible dérivée d'une graine : texte ≥ 8:1 sur son
+/// conteneur, en clair comme en sombre (identité §3).
 ///
 /// `color`/`onColor` pour les pastilles et accents pleins,
 /// `container`/`onContainer` pour les chips, badges et grandes surfaces.
@@ -13,16 +17,25 @@ class TonalColors {
     required this.onContainer,
   });
 
+  /// La nuit, le conteneur descend d'un cran (ton 30 → 26) ; le jour, ses
+  /// lettres passent au ton 18. Avec les tons de Material, le texte ne
+  /// tenait que 7:1 sur ses conteneurs.
   factory TonalColors.fromSeed(Color seed, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
     );
+    final isDark = brightness == Brightness.dark;
+    final container = isDark
+        ? _atTone(scheme.primaryContainer, 26)
+        : scheme.primaryContainer;
     return TonalColors(
       color: scheme.primary,
       onColor: scheme.onPrimary,
-      container: scheme.primaryContainer,
-      onContainer: scheme.onPrimaryContainer,
+      container: container,
+      onContainer: isDark
+          ? scheme.onPrimaryContainer
+          : _atTone(container, 18, minChroma: 36),
     );
   }
 
@@ -30,6 +43,15 @@ class TonalColors {
   final Color onColor;
   final Color container;
   final Color onContainer;
+
+  /// [color] au ton HCT [tone], même teinte ; chroma relevée à [minChroma]
+  /// au besoin (des lettres très sombres mais pas grises).
+  static Color _atTone(Color color, double tone, {double minChroma = 0}) {
+    final hct = Hct.fromInt(color.toARGB32());
+    return Color(
+      Hct.from(hct.hue, math.max(hct.chroma, minChroma), tone).toInt(),
+    );
+  }
 
   static final Map<(Color, Brightness), TonalColors> _cache = {};
 
@@ -46,16 +68,20 @@ class TonalColors {
       );
 }
 
-/// Couleurs de marque AnKi (« lotus au clair de lune ») pour un thème donné.
+/// Couleurs de marque AnKi (« Nuit & or ») pour un thème donné.
 ///
 /// Ajoutée à `ThemeData.extensions` par `AppTheme` ; lue via `context.ankiColors`.
 @immutable
 class AnKiColors extends ThemeExtension<AnKiColors> {
   const AnKiColors({
+    required this.action,
+    required this.onAction,
     required this.hero,
     required this.onHero,
+    required this.heroAccent,
     required this.celebration,
     required this.onCelebration,
+    required this.dayAccent,
     required this.onCelebrationAction,
     required this.petals,
     required this.blossom,
@@ -72,21 +98,24 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
     required this.spineAlt,
   });
 
-  /// Rose lotus de l'icône : graine du thème.
-  static const Color lotusSeed = Color(0xFFFFB6BF);
+  /// Bleu nuit : graine du schéma (rôles secondaires et surfaces).
+  static const Color nightSeed = Color(0xFF1E3A8A);
 
   /// Bleu nuage de l'icône : rôles tertiaires.
   static const Color cloudSeed = Color(0xFFC5DEFF);
 
-  /// Rouge prune de l'icône : bout clair du dégradé du jour J.
-  static const Color plumSeed = Color(0xFFFF1E32);
+  /// L'or (Coolors « Tuscan Sun », HCT H86 C42 T80) : l'action, rare.
+  static const Color gold = Color(0xFFEEC05B);
 
-  /// Vermillon des erreurs : à 25° de teinte du framboise, une erreur ne se
-  /// confond plus avec l'action principale (le rouge M3 n'en était qu'à 15°).
-  static const Color errorSeed = Color(0xFFF4511E);
+  /// Or pâle : l'âge et « Souhaiter » sur la carte du jour J.
+  static const Color paleGold = Color(0xFFFDD275);
 
-  /// Lotus des illustrations : célébration, « aujourd'hui ».
-  static const Color blossomSeed = Color(0xFFF88898);
+  /// Encre nuit des lettres posées sur l'or.
+  static const Color nightInk = Color(0xFF0D244E);
+
+  /// Bleu nuit profond : le héros, et `primary` du thème clair (liens,
+  /// focus, sélection), où l'or ne se lirait pas en texte.
+  static const Color navy = Color(0xFF1F345E);
 
   /// Feuille des illustrations : succès, « souhaité ».
   static const Color mintSeed = Color(0xFF70D8B8);
@@ -94,63 +123,64 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
   /// Lavande de la lune (la mascotte) : accents calmes, motif lunaire.
   static const Color moonSeed = Color(0xFFD0D0F8);
 
-  /// Héros sombre : baie → bleu nuit. Les rôles du schéma sombre
-  /// (`primaryContainer`, `tertiaryContainer`) contrastent moins avec le texte.
-  static const Color _nightBerry = Color(0xFF7A1035);
-  static const Color _nightBlue = Color(0xFF1E3F6E);
+  /// Graines des avatars sans photo, tirées des illustrations : nuit,
+  /// pervenche, feuille, lune, nuage. Une par personne, stable selon son nom.
+  static const List<Color> avatarSeeds = [
+    Color(0xFF073165),
+    Color(0xFF8C9CC8),
+    mintSeed,
+    moonSeed,
+    Color(0xFFC0D8F8),
+  ];
 
-  /// Texte rose pâle sur les dégradés sombres.
-  static const Color _blush = Color(0xFFFFE0E5);
+  static const Color _heroEnd = Color(0xFF111F3B);
+  static const Color _onHero = Color(0xFFE1E8FF);
 
-  /// Jour J : framboise → rouge prune (clair), prune → grenat (sombre).
-  static const Color _raspberry = Color(0xFFA8003D);
+  /// Jour J : saphir → nuit. Le départ, assez profond pour que l'or pâle
+  /// et la bulle de vœu tiennent 7:1 jusque dans le coin clair.
+  static const Color _sapphire = Color(0xFF003A8A);
+  static const Color _sapphireEnd = Color(0xFF002358);
+  static const Color _onCelebration = Color(0xFFE9EEFF);
 
-  /// `primary` vibrant de [plumSeed] en clair : assez foncé pour le texte
-  /// blanc secondaire à 85 % (AA), calculé une seule fois.
-  static final Color _plumRed = ColorScheme.fromSeed(
-    seedColor: plumSeed,
-    dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
-  ).primary;
-  static const Color _plum = Color(0xFF7A0030);
-  static const Color _garnet = Color(0xFF9B1B30);
+  /// Crème des pétales, entre l'or pâle et le blanc.
+  static const Color _cream = Color(0xFFFFEFD6);
 
-  /// Pétales : lotus profond et or des étamines (le lotus clair est [lotusSeed]).
-  static const Color _deepLotus = Color(0xFFF98F9E);
-  static const Color _stamenGold = Color(0xFFFFD849);
-
-  /// Dérive les couleurs de marque du schéma de base : lotus et nuage au
-  /// jour, baie et bleu nuit la nuit, jamais un aplat pastel éblouissant.
+  /// Dérive les couleurs de marque du schéma de base : le héros nuit et la
+  /// carte saphir du jour J sont les mêmes dans les deux thèmes.
   factory AnKiColors.from(ColorScheme scheme) {
     final isDark = scheme.brightness == Brightness.dark;
     const top = Alignment.topLeft;
     const bottom = Alignment.bottomRight;
     final petalAlpha = isDark ? 0.75 : 0.9;
+    // Dos des tomes : la nuit, le conteneur tonal bordé d'un filet ; le jour,
+    // la nuit pleine (le bleu secondaire laissait le numéro à 6,5:1).
+    final spine = isDark ? scheme.secondaryContainer : scheme.primary;
+    final onSpine = isDark ? scheme.onSecondaryContainer : scheme.onPrimary;
     return AnKiColors(
-      // Clair : les rôles « fixed » (lotus → nuage) contrastent mieux avec
-      // leur texte que les valeurs du prototype.
-      hero: LinearGradient(
+      action: gold,
+      onAction: nightInk,
+      hero: const LinearGradient(
         begin: top,
         end: bottom,
-        colors: isDark
-            ? const [_nightBerry, _nightBlue]
-            : [scheme.primaryFixedDim, scheme.tertiaryFixedDim],
+        colors: [navy, _heroEnd],
       ),
-      onHero: isDark ? _blush : scheme.onPrimaryFixed,
-      celebration: LinearGradient(
+      onHero: _onHero,
+      heroAccent: gold,
+      celebration: const LinearGradient(
         begin: top,
         end: bottom,
-        colors: isDark ? const [_plum, _garnet] : [_raspberry, _plumRed],
+        colors: [_sapphire, _sapphireEnd],
       ),
-      onCelebration: isDark ? _blush : Colors.white,
-      // Le départ du dégradé, sur un bouton plein [onCelebration].
-      onCelebrationAction: isDark ? _plum : _raspberry,
-      // Lotus clair, lotus profond, or des étamines : visibles sur le dégradé
-      // de fête, adoucis la nuit.
+      onCelebration: _onCelebration,
+      dayAccent: paleGold,
+      // La fin du dégradé, sur le bouton or pâle « Souhaiter ».
+      onCelebrationAction: _sapphireEnd,
+      // Or pâle, or, crème : visibles sur le saphir, adoucis la nuit.
       petals: [
-        for (final color in const [lotusSeed, _deepLotus, _stamenGold])
+        for (final color in const [paleGold, gold, _cream])
           color.withValues(alpha: petalAlpha),
       ],
-      blossom: TonalColors.fromSeed(blossomSeed, scheme.brightness),
+      blossom: TonalColors.fromSeed(gold, scheme.brightness),
       success: TonalColors.fromSeed(mintSeed, scheme.brightness),
       moonlight: TonalColors.fromSeed(moonSeed, scheme.brightness),
       glass: scheme.surfaceContainer.withValues(alpha: isDark ? 0.65 : 0.78),
@@ -163,7 +193,7 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
         alpha: isDark ? 0.72 : 0.66,
       ),
       // Reflet du verre : la lumière prise par le haut de l'élément, qui
-      // s'éteint avant sa moitié. Blanc lotus le jour, rose lune la nuit.
+      // s'éteint avant sa moitié. Blanc le jour, lueur du texte la nuit.
       glassSheen: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.center,
@@ -174,7 +204,7 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
               .withValues(alpha: 0),
         ],
       ),
-      // Ombre rosée, teintée par le lotus.
+      // Ombre bleu nuit, en clair seulement.
       floatingShadow: isDark
           ? const []
           : [
@@ -184,33 +214,41 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
                 offset: const Offset(0, 8),
               ),
             ],
-      // Dos possédés du rayon : en clair, le lotus pâle se perdait sur la
-      // toile (1,2:1) ; le lotus profond tient 6:1. La nuit, le conteneur
-      // lotus garde sa douceur et un filet en dessine le bord.
-      spine: isDark ? scheme.secondaryContainer : scheme.secondary,
-      onSpine: isDark ? scheme.onSecondaryContainer : scheme.onSecondary,
-      spineEdge: isDark ? scheme.outline : scheme.secondary,
-      // Un dos sur deux un ton plus profond : des livres, pas un aplat.
-      spineAlt: Color.lerp(
-        isDark ? scheme.secondaryContainer : scheme.secondary,
-        isDark ? scheme.onSecondaryContainer : scheme.onSecondary,
-        0.08,
-      )!,
+      spine: spine,
+      onSpine: onSpine,
+      spineEdge: isDark ? scheme.outline : scheme.primary,
+      // Un dos sur deux d'un ton à part, son numéro toujours ≥ 7:1 : la nuit
+      // un ton plus sombre (vers la toile), le jour un ton plus clair.
+      spineAlt: isDark
+          ? Color.lerp(spine, scheme.surface, 0.25)!
+          : Color.lerp(spine, onSpine, 0.08)!,
     );
   }
+
+  /// Aplat de la seule action d'un écran (bouton flottant, boutons pleins) :
+  /// l'or dans les deux thèmes ; [onAction] dessus.
+  final Color action;
+  final Color onAction;
 
   /// Dégradé du héros « prochain anniversaire » (signature S1).
   final LinearGradient hero;
 
-  /// Texte et icônes sur [hero] ; texte secondaire à 85 % minimum.
+  /// Texte et icônes sur [hero], opaques.
   final Color onHero;
 
-  /// Dégradé du jour J (framboise → rouge prune, prune → grenat la nuit).
+  /// L'or posé sur [hero] : l'arc de l'orbite.
+  final Color heroAccent;
+
+  /// Dégradé du jour J (saphir → nuit).
   final LinearGradient celebration;
   final Color onCelebration;
 
-  /// Texte et icône d'un bouton plein posé sur [celebration], dont le fond
-  /// est [onCelebration] (« Souhaiter »).
+  /// Or pâle du jour J : l'âge en grand, « ans » et le fond de « Souhaiter »
+  /// (aussi l'âge du lendemain, sur [hero]).
+  final Color dayAccent;
+
+  /// Texte et icône du bouton plein [dayAccent] posé sur [celebration]
+  /// (« Souhaiter »).
   final Color onCelebrationAction;
 
   /// Teintes de la pluie de pétales (S4) sur [celebration].
@@ -241,15 +279,19 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
   final Color onSpine;
   final Color spineEdge;
 
-  /// Un dos sur deux, un ton plus profond que [spine] ; [onSpine] dessus.
+  /// Un dos sur deux, d'un ton à part de [spine] ; [onSpine] dessus.
   final Color spineAlt;
 
   @override
   AnKiColors copyWith({
+    Color? action,
+    Color? onAction,
     LinearGradient? hero,
     Color? onHero,
+    Color? heroAccent,
     LinearGradient? celebration,
     Color? onCelebration,
+    Color? dayAccent,
     Color? onCelebrationAction,
     List<Color>? petals,
     TonalColors? blossom,
@@ -266,10 +308,14 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
     Color? spineAlt,
   }) {
     return AnKiColors(
+      action: action ?? this.action,
+      onAction: onAction ?? this.onAction,
       hero: hero ?? this.hero,
       onHero: onHero ?? this.onHero,
+      heroAccent: heroAccent ?? this.heroAccent,
       celebration: celebration ?? this.celebration,
       onCelebration: onCelebration ?? this.onCelebration,
+      dayAccent: dayAccent ?? this.dayAccent,
       onCelebrationAction: onCelebrationAction ?? this.onCelebrationAction,
       petals: petals ?? this.petals,
       blossom: blossom ?? this.blossom,
@@ -291,10 +337,14 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
   AnKiColors lerp(AnKiColors? other, double t) {
     if (other == null) return this;
     return AnKiColors(
+      action: Color.lerp(action, other.action, t)!,
+      onAction: Color.lerp(onAction, other.onAction, t)!,
       hero: LinearGradient.lerp(hero, other.hero, t)!,
       onHero: Color.lerp(onHero, other.onHero, t)!,
+      heroAccent: Color.lerp(heroAccent, other.heroAccent, t)!,
       celebration: LinearGradient.lerp(celebration, other.celebration, t)!,
       onCelebration: Color.lerp(onCelebration, other.onCelebration, t)!,
+      dayAccent: Color.lerp(dayAccent, other.dayAccent, t)!,
       onCelebrationAction: Color.lerp(
         onCelebrationAction,
         other.onCelebrationAction,

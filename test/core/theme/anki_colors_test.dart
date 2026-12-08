@@ -4,6 +4,7 @@ import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_color_utilities/material_color_utilities.dart';
 
 import '../../support/test_harness.dart';
 
@@ -17,81 +18,130 @@ void main() {
   final light = AppTheme.light.colorScheme;
   final dark = AppTheme.dark.colorScheme;
 
-  test('hero is lotus to cloud by day, berry to night blue by night', () {
-    final day = AnKiColors.from(light);
-    final nightColors = AnKiColors.from(dark);
+  test('the hero is night and the day sapphire, the same in both themes', () {
+    for (final scheme in [light, dark]) {
+      final colors = AnKiColors.from(scheme);
 
-    expect(day.hero.colors, [light.primaryFixedDim, light.tertiaryFixedDim]);
-    expect(day.onHero, light.onPrimaryFixed);
-    expect(nightColors.hero.colors, const [
-      Color(0xFF7A1035),
-      Color(0xFF1E3F6E),
-    ]);
-    expect(nightColors.onHero, const Color(0xFFFFE0E5));
+      expect(colors.hero.colors, const [AnKiColors.navy, Color(0xFF111F3B)]);
+      expect(colors.onHero, const Color(0xFFE1E8FF));
+      expect(colors.heroAccent, AnKiColors.gold);
+      expect(colors.celebration.colors, const [
+        Color(0xFF003A8A),
+        Color(0xFF002358),
+      ]);
+      expect(colors.onCelebration, const Color(0xFFE9EEFF));
+      expect(colors.dayAccent, AnKiColors.paleGold);
+      expect(colors.onCelebrationAction, const Color(0xFF002358));
+      // L'action : l'or, lettres nuit, dans les deux thèmes.
+      expect(colors.action, AnKiColors.gold);
+      expect(colors.onAction, AnKiColors.nightInk);
+    }
   });
 
-  test('celebration is raspberry by day, plum by night', () {
-    final day = AnKiColors.from(light);
-    final nightColors = AnKiColors.from(dark);
-
-    // Le bout clair est le `primary` vibrant du rouge prune de l'icône.
-    expect(day.celebration.colors, const [
-      Color(0xFFA8003D),
-      Color(0xFFC0001D),
-    ]);
-    expect(day.onCelebration, Colors.white);
-    expect(day.onCelebrationAction, const Color(0xFFA8003D));
-    expect(nightColors.celebration.colors, const [
-      Color(0xFF7A0030),
-      Color(0xFF9B1B30),
-    ]);
-    expect(nightColors.onCelebration, const Color(0xFFFFE0E5));
-    expect(nightColors.onCelebrationAction, const Color(0xFF7A0030));
-  });
-
-  test('every brand pair meets WCAG AA in both themes', () {
+  test('every text on the hero and the day card keeps 7:1 on both ends', () {
     for (final scheme in [light, dark]) {
       final colors = AnKiColors.from(scheme);
       for (final background in colors.hero.colors) {
-        expect(_contrast(colors.onHero, background), greaterThanOrEqualTo(4.5));
-        // Texte secondaire du héros : 85 % d'opacité minimum.
-        final secondary = Color.alphaBlend(
-          colors.onHero.withValues(alpha: 0.85),
-          background,
+        expect(_contrast(colors.onHero, background), greaterThanOrEqualTo(7));
+        // L'âge du lendemain, en or pâle sur le héros.
+        expect(
+          _contrast(colors.dayAccent, background),
+          greaterThanOrEqualTo(7),
         );
-        expect(_contrast(secondary, background), greaterThanOrEqualTo(4.5));
+        // L'arc de l'orbite : un trait, 3:1.
+        expect(
+          _contrast(colors.heroAccent, background),
+          greaterThanOrEqualTo(3),
+        );
       }
       for (final background in colors.celebration.colors) {
         expect(
           _contrast(colors.onCelebration, background),
-          greaterThanOrEqualTo(4.5),
+          greaterThanOrEqualTo(7),
         );
-        // Texte secondaire du jour J : 85 % d'opacité minimum.
-        final secondary = Color.alphaBlend(
-          colors.onCelebration.withValues(alpha: 0.85),
+        expect(
+          _contrast(colors.dayAccent, background),
+          greaterThanOrEqualTo(7),
+        );
+        // La bulle de vœu : un voile du texte de fête à 10 %.
+        final bubble = Color.alphaBlend(
+          colors.onCelebration.withValues(alpha: 0.10),
           background,
         );
-        expect(_contrast(secondary, background), greaterThanOrEqualTo(4.5));
+        expect(
+          _contrast(colors.onCelebration, bubble),
+          greaterThanOrEqualTo(7),
+        );
       }
-      // « Souhaiter » : bouton plein [onCelebration], texte dessus.
+    }
+  });
+
+  test('text on the gold fills keeps 8:1', () {
+    for (final scheme in [light, dark]) {
+      final colors = AnKiColors.from(scheme);
       expect(
-        _contrast(colors.onCelebrationAction, colors.onCelebration),
-        greaterThanOrEqualTo(4.5),
+        _contrast(colors.onAction, colors.action),
+        greaterThanOrEqualTo(8),
       );
+      // « Souhaiter » : bouton plein [dayAccent] sur la carte du jour J.
+      expect(
+        _contrast(colors.onCelebrationAction, colors.dayAccent),
+        greaterThanOrEqualTo(8),
+      );
+    }
+  });
+
+  test('derived tones keep their text at 8:1 on their containers', () {
+    for (final scheme in [light, dark]) {
+      final colors = AnKiColors.from(scheme);
       for (final tones in [colors.blossom, colors.success, colors.moonlight]) {
         expect(
-          _contrast(tones.onColor, tones.color),
-          greaterThanOrEqualTo(4.5),
+          _contrast(tones.onContainer, tones.container),
+          greaterThanOrEqualTo(8),
         );
         expect(
-          _contrast(tones.onContainer, tones.container),
+          _contrast(tones.onColor, tones.color),
           greaterThanOrEqualTo(4.5),
         );
       }
     }
   });
 
-  test('owned spines stand out from the surface, their number readable', () {
+  test('avatar initials keep 8:1 on every seed, in both themes', () {
+    expect(AnKiColors.avatarSeeds, hasLength(5));
+    for (final brightness in Brightness.values) {
+      for (final seed in AnKiColors.avatarSeeds) {
+        final tones = TonalColors.of(seed, brightness);
+        expect(
+          _contrast(tones.onContainer, tones.container),
+          greaterThanOrEqualTo(8),
+          reason: '$seed $brightness',
+        );
+      }
+    }
+  });
+
+  test('TonalColors lowers the night container to tone 26 and darkens the '
+      'day text to tone 18', () {
+    const seed = AnKiColors.mintSeed;
+    final night = TonalColors.fromSeed(seed, Brightness.dark);
+    final day = TonalColors.fromSeed(seed, Brightness.light);
+    final material = ColorScheme.fromSeed(seedColor: seed);
+
+    expect(
+      Hct.fromInt(night.container.toARGB32()).tone,
+      moreOrLessEquals(26, epsilon: 0.5),
+    );
+    expect(
+      Hct.fromInt(day.onContainer.toARGB32()).tone,
+      moreOrLessEquals(18, epsilon: 0.5),
+    );
+    // Le jour, le conteneur et les pastilles restent ceux de Material.
+    expect(day.container, material.primaryContainer);
+    expect(day.color, material.primary);
+  });
+
+  test('owned spines stand out from the surface, their number at 7:1', () {
     for (final scheme in [light, dark]) {
       final colors = AnKiColors.from(scheme);
       // Le dos (clair) ou son bord (sombre) dessine le livre : 3:1 au moins.
@@ -103,13 +153,19 @@ void main() {
         greaterThanOrEqualTo(3),
       );
       for (final fill in [colors.spine, colors.spineAlt]) {
-        expect(_contrast(colors.onSpine, fill), greaterThanOrEqualTo(4.5));
+        expect(_contrast(colors.onSpine, fill), greaterThanOrEqualTo(7));
       }
+      expect(colors.spineAlt, isNot(colors.spine));
     }
     final day = AnKiColors.from(light);
     final nightColors = AnKiColors.from(dark);
-    expect(day.spine, light.secondary);
+    expect(day.spine, light.primary);
     expect(nightColors.spine, dark.secondaryContainer);
+    // La nuit, le dos alterné descend vers la toile.
+    expect(
+      nightColors.spineAlt.computeLuminance(),
+      lessThan(nightColors.spine.computeLuminance()),
+    );
     expect(day.lerp(nightColors, 1).spineEdge, nightColors.spineEdge);
     expect(day.lerp(nightColors, 1).spineAlt, nightColors.spineAlt);
     expect(day.copyWith(spineAlt: const Color(0xFF000000)).spineAlt.a, 1);
@@ -117,22 +173,30 @@ void main() {
     expect(day.copyWith(spine: red, onSpine: red, spineEdge: red).spine, red);
   });
 
-  test('petals take three tones per theme, softer at night', () {
+  test('petals take three golds per theme, softer at night', () {
     final day = AnKiColors.from(light);
     final nightColors = AnKiColors.from(dark);
 
     expect(day.petals, hasLength(3));
     expect(nightColors.petals, hasLength(3));
-    // Lotus clair, lotus profond, or des étamines.
-    expect(day.petals.last.withValues(alpha: 1), const Color(0xFFFFD849));
+    expect(day.petals.map((petal) => petal.withValues(alpha: 1)), const [
+      AnKiColors.paleGold,
+      AnKiColors.gold,
+      Color(0xFFFFEFD6),
+    ]);
     for (final (index, petal) in nightColors.petals.indexed) {
       expect(petal.a, lessThan(day.petals[index].a));
     }
     expect(day.lerp(nightColors, 1).petals, nightColors.petals);
     expect(day.copyWith(petals: const []).petals, isEmpty);
+    // Les petites marques du jour J (gâteau de l'agenda) prennent l'or.
+    expect(
+      day.blossom.color,
+      TonalColors.fromSeed(AnKiColors.gold, Brightness.light).color,
+    );
   });
 
-  test('floating elements cast a lotus shadow in light only', () {
+  test('floating elements cast a night shadow in light only', () {
     final shadow = AnKiColors.from(light).floatingShadow.single;
 
     expect(shadow.color.withValues(alpha: 1), light.primary);
@@ -149,7 +213,7 @@ void main() {
     for (final scheme in [light, dark]) {
       final colors = AnKiColors.from(scheme);
       // Ce qui peut passer sous la barre, flouté : fond, cartes, accents,
-      // texte, et une couverture ou une photo toute blanche ou toute noire.
+      // texte, l'or, et une couverture ou une photo toute blanche ou noire.
       for (final under in [
         scheme.surface,
         scheme.surfaceContainerHighest,
@@ -157,6 +221,7 @@ void main() {
         scheme.secondaryContainer,
         scheme.tertiaryContainer,
         scheme.onSurface,
+        colors.action,
         const Color(0xFFFFFFFF),
         const Color(0xFF000000),
       ]) {
@@ -221,17 +286,32 @@ void main() {
       nightColors.onCelebrationAction,
     );
     expect(day.copyWith(onCelebrationAction: red).onCelebrationAction, red);
+    expect(day.copyWith(action: red).action, red);
+    expect(day.copyWith(onAction: red).onAction, red);
+    expect(day.copyWith(heroAccent: red).heroAccent, red);
+    expect(day.copyWith(dayAccent: red).dayAccent, red);
+    final dim = day.copyWith(
+      action: red,
+      onAction: red,
+      heroAccent: red,
+      dayAccent: red,
+    );
+    final lerped = dim.lerp(nightColors, 1);
+    expect(lerped.action, nightColors.action);
+    expect(lerped.onAction, nightColors.onAction);
+    expect(lerped.heroAccent, nightColors.heroAccent);
+    expect(lerped.dayAccent, nightColors.dayAccent);
   });
 
   test('TonalColors.of caches one instance per seed and brightness', () {
-    const lotus = AnKiColors.lotusSeed;
+    const night = AnKiColors.nightSeed;
     expect(
-      TonalColors.of(lotus, Brightness.light),
-      same(TonalColors.of(lotus, Brightness.light)),
+      TonalColors.of(night, Brightness.light),
+      same(TonalColors.of(night, Brightness.light)),
     );
     expect(
-      TonalColors.of(lotus, Brightness.dark),
-      isNot(same(TonalColors.of(lotus, Brightness.light))),
+      TonalColors.of(night, Brightness.dark),
+      isNot(same(TonalColors.of(night, Brightness.light))),
     );
   });
 

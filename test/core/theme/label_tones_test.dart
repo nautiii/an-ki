@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:an_ki/core/theme/label_tones.dart';
+import 'package:an_ki/core/theme/themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,15 +16,16 @@ void main() {
     for (var index = 0; index < LabelTones.seeds.length; index++) {
       for (final brightness in Brightness.values) {
         final tones = LabelTones.of(index, brightness);
-        final surface = ColorScheme.fromSeed(
-          seedColor: const Color(0xFF073165),
-          brightness: brightness,
-        ).surface;
+        final surface =
+            (brightness == Brightness.dark ? AppTheme.dark : AppTheme.light)
+                .colorScheme
+                .surface;
 
-        // Puce : texte sur conteneur ; pastille : couleur pleine sur la surface.
+        // Puce : texte sur conteneur, ≥ 8:1 (Coolors « Very good ») ;
+        // pastille : couleur pleine sur la toile du thème.
         expect(
           _contrast(tones.onContainer, tones.container),
-          greaterThanOrEqualTo(4.5),
+          greaterThanOrEqualTo(8),
         );
         expect(_contrast(tones.color, surface), greaterThanOrEqualTo(3));
       }

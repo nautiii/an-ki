@@ -23,6 +23,7 @@ when"; changing one is a **system** change (brief + approval) and updates this f
 - D16 Contact link: a number picked by the user, kept on this phone
 - D17 Launcher shortcuts with quick_actions
 - D18 Volume covers from the BnF, kept on the phone
+- D19 HCT tones from material_color_utilities, pinned to the SDK's version
 - Sources
 
 ---
@@ -624,6 +625,28 @@ one.
 **Revisit when** the BnF refuses or changes its cover service, Decitre changes or closes its
 image server, covers turn out wrong in use, the cache grows a problem on the phone, or the app is
 published (cover rights; Decitre's images are a retailer's).
+
+---
+
+## D19 — HCT tones from material_color_utilities, pinned to the SDK's version
+
+**Decision.** The « Nuit & or » palette (2026-12-08, ux-ui identity §3) sets some tones by HCT
+tone rather than by Material's tonal-spot roles: `TonalColors.fromSeed` lowers the dark
+container to tone 26 and darkens the light container text to tone 18, so derived pairs keep
+8:1. `material_color_utilities` (`Hct`), already in every Flutter app through the SDK, becomes a
+direct dependency, pinned to 0.13.0: the exact version the Flutter SDK pins.
+
+**Why.** `ColorScheme.fromSeed` exposes roles, not tones; reaching a tone needs `Hct`. The
+package is the one Flutter itself builds schemes with, so no new code ships.
+
+**Rejected.**
+- *Tones copied as hex constants*: every derived group (avatars, success, moon, gold marks)
+  would need its own table per theme, and a new seed would need hand measurement.
+- *A loose constraint (`^0.13.0`)*: the SDK pins it exactly, and the house rule pins every
+  dependency.
+
+**Revisit when** Flutter is upgraded: if the SDK pins another version of
+material_color_utilities, `flutter pub get` fails to resolve until this pin follows it.
 
 ---
 

@@ -37,15 +37,6 @@ class AnKiAvatar extends StatelessWidget {
   /// Côté occupé par un avatar de [defaultRadius] avec la place de son anneau.
   static double ringedExtent() => 2 * (defaultRadius + ringGap + ringWidth);
 
-  // Graines tirées des illustrations : nuit, lotus, feuille, lune, nuage.
-  static const List<Color> _seeds = [
-    Color(0xFF073165),
-    Color(0xFFF88898),
-    Color(0xFF70D8B8),
-    Color(0xFFD0D0F8),
-    Color(0xFFC0D8F8),
-  ];
-
   /// Deux initiales au plus, en majuscules (« Léa Martin » → « LM »).
   static String initialsOf(String name) => name
       .trim()
@@ -89,7 +80,7 @@ class AnKiAvatar extends StatelessWidget {
       (h, c) => (h * 31 + c) & 0x7fffffff,
     );
     final tones = TonalColors.of(
-      _seeds[hash % _seeds.length],
+      AnKiColors.avatarSeeds[hash % AnKiColors.avatarSeeds.length],
       Theme.of(context).brightness,
     );
     final initials = initialsOf(name);

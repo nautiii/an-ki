@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_dates.dart';
 import 'package:an_ki/features/birthday/domain/birthday_wishes.dart';
@@ -222,6 +223,9 @@ class _LinkedCard extends ConsumerWidget {
                   children: [
                     if (showMessage)
                       FilledButton.tonalIcon(
+                        style: AppTheme.tonalStyle(
+                          Theme.of(context).colorScheme,
+                        ),
                         onPressed: () =>
                             unawaited(linker.message(link.number, '')),
                         icon: const Icon(Icons.sms_rounded),

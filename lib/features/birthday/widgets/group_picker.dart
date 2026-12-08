@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/core/theme/label_tones.dart';
+import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/birthday_groups.dart';
 import 'package:an_ki/features/birthday/providers/category_editor.dart';
@@ -216,6 +217,7 @@ class _NewGroupState extends ConsumerState<_NewGroup> {
           children: [
             TextButton(onPressed: widget.onCancel, child: Text(l10n.cancel)),
             FilledButton.tonal(
+              style: AppTheme.tonalStyle(Theme.of(context).colorScheme),
               onPressed: issue == null ? _create : null,
               child: Text(l10n.createGroup),
             ),

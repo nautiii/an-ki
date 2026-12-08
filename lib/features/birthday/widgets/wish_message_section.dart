@@ -67,7 +67,7 @@ class WishMessageSection extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Légende à 85 % : 5,1:1 (clair), 5,7:1 (sombre).
+                        // Légende opaque : à 85 %, elle tombait à 6,5:1 la nuit.
                         Text(
                           custom == null
                               ? l10n.wishMessageSuggestedCaption
@@ -78,7 +78,7 @@ class WishMessageSection extends ConsumerWidget {
                                   ),
                                 ),
                           style: theme.textTheme.labelMedium?.copyWith(
-                            color: onFill.withValues(alpha: 0.85),
+                            color: onFill,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xxs),

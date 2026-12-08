@@ -1,10 +1,11 @@
 import 'package:an_ki/core/theme/anki_colors.dart';
+import 'package:an_ki/core/theme/anki_scheme.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class AppTheme {
-  static const seedColor = AnKiColors.lotusSeed;
+  static const seedColor = AnKiColors.nightSeed;
 
   /// Famille embarquée (lib/assets/fonts, licence OFL) : vraies graisses de
   /// 400 à 800, rendu identique hors ligne.
@@ -13,76 +14,44 @@ class AppTheme {
   static ThemeData light = _buildTheme(Brightness.light);
   static ThemeData dark = _buildTheme(Brightness.dark);
 
-  /// Lotus vif (variante `vibrant`) ; les rôles secondaires reprennent le
-  /// lotus en `tonalSpot` (sinon les boutons tonals et l'indicateur de la
-  /// barre virent au brun en sombre), les tertiaires le bleu nuage de l'icône,
-  /// les erreurs un vermillon distinct du framboise.
-  static ColorScheme _colorScheme(Brightness brightness) {
-    final lotus = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: brightness,
-    );
-    final cloud = ColorScheme.fromSeed(
-      seedColor: AnKiColors.cloudSeed,
-      brightness: brightness,
-    );
-    final vermilion = ColorScheme.fromSeed(
-      seedColor: AnKiColors.errorSeed,
-      brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
-    );
-    return ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
-    ).copyWith(
-      secondary: lotus.primary,
-      onSecondary: lotus.onPrimary,
-      secondaryContainer: lotus.primaryContainer,
-      onSecondaryContainer: lotus.onPrimaryContainer,
-      secondaryFixed: lotus.primaryFixed,
-      secondaryFixedDim: lotus.primaryFixedDim,
-      onSecondaryFixed: lotus.onPrimaryFixed,
-      onSecondaryFixedVariant: lotus.onPrimaryFixedVariant,
-      tertiary: cloud.primary,
-      onTertiary: cloud.onPrimary,
-      tertiaryContainer: cloud.primaryContainer,
-      onTertiaryContainer: cloud.onPrimaryContainer,
-      tertiaryFixed: cloud.primaryFixed,
-      tertiaryFixedDim: cloud.primaryFixedDim,
-      onTertiaryFixed: cloud.onPrimaryFixed,
-      onTertiaryFixedVariant: cloud.onPrimaryFixedVariant,
-      error: vermilion.primary,
-      onError: vermilion.onPrimary,
-      errorContainer: vermilion.primaryContainer,
-      onErrorContainer: vermilion.onPrimaryContainer,
-    );
-  }
+  /// Style d'un bouton tonal (`FilledButton.tonal`, `.tonalIcon`).
+  ///
+  /// Le thème des boutons pleins vaut aussi pour les tonals : Flutter ne
+  /// distingue pas les variantes. Sans ce style, un bouton tonal prendrait
+  /// l'or de l'action ; il garde ici son conteneur secondaire.
+  static ButtonStyle tonalStyle(ColorScheme scheme) => FilledButton.styleFrom(
+    backgroundColor: scheme.secondaryContainer,
+    foregroundColor: scheme.onSecondaryContainer,
+  );
 
   static ThemeData _buildTheme(Brightness brightness) {
-    final colorScheme = _colorScheme(brightness);
-    final base = ThemeData(
-      brightness: brightness,
-      fontFamily: fontFamily,
-    ).textTheme;
+    final colorScheme = AnKiScheme.of(brightness);
+    final brand = AnKiColors.from(colorScheme);
+    final isDark = brightness == Brightness.dark;
+    // Tout le texte prend les couleurs de la palette (sinon le gris-mauve
+    // par défaut de Material, #E6E0E9 en sombre).
+    final base = ThemeData(brightness: brightness, fontFamily: fontFamily)
+        .textTheme
+        .apply(
+          bodyColor: colorScheme.onSurface,
+          displayColor: colorScheme.onSurface,
+        );
     final textTheme = base.copyWith(
-      headlineLarge: base.headlineLarge?.copyWith(
-        fontWeight: FontWeight.bold,
-        color: colorScheme.onSurface,
-      ),
+      headlineLarge: base.headlineLarge?.copyWith(fontWeight: FontWeight.bold),
       headlineMedium: base.headlineMedium?.copyWith(
         fontWeight: FontWeight.bold,
-        color: colorScheme.onSurface,
       ),
-      titleLarge: base.titleLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        color: colorScheme.onSurface,
-      ),
+      titleLarge: base.titleLarge?.copyWith(fontWeight: FontWeight.w600),
     );
     // Forme « galet » (superellipse) des cartes et des dialogues.
     const pebble = RoundedSuperellipseBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppRadii.lg)),
     );
+    // La nuit, un filet dessine les couches flottantes (feuilles, dialogues)
+    // sur la toile quasi noire.
+    final hairline = isDark
+        ? BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.6))
+        : BorderSide.none;
     const buttonPadding = EdgeInsets.symmetric(
       horizontal: AppSpacing.lg,
       vertical: AppSpacing.md,
@@ -93,14 +62,14 @@ class AppTheme {
       colorScheme: colorScheme,
       fontFamily: fontFamily,
       textTheme: textTheme,
-      extensions: [AnKiColors.from(colorScheme)],
+      extensions: [brand],
       appBarTheme: AppBarThemeData(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
         // Icônes de la barre d'état lisibles sur le fond du thème (edge-to-edge).
-        systemOverlayStyle: brightness == Brightness.dark
+        systemOverlayStyle: isDark
             ? SystemUiOverlayStyle.light
             : SystemUiOverlayStyle.dark,
         titleTextStyle: TextStyle(
@@ -110,12 +79,16 @@ class AppTheme {
           fontWeight: FontWeight.bold,
         ),
       ),
+      // L'action d'un écran : un aplat d'or, lettres nuit, dans les deux
+      // thèmes (en clair, `primary` est le bleu nuit des liens).
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 56),
           padding: buttonPadding,
           shape: const StadiumBorder(),
           textStyle: textTheme.labelLarge,
+          backgroundColor: brand.action,
+          foregroundColor: brand.onAction,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -168,10 +141,11 @@ class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(
         showDragHandle: true,
         backgroundColor: colorScheme.surfaceContainerLow,
-        shape: const RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.vertical(
+        shape: RoundedSuperellipseBorder(
+          borderRadius: const BorderRadius.vertical(
             top: Radius.circular(AppRadii.xl),
           ),
+          side: hairline,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -180,7 +154,12 @@ class AppTheme {
           borderRadius: BorderRadius.circular(AppRadii.md),
         ),
       ),
-      dialogTheme: const DialogThemeData(shape: pebble),
+      // La nuit, le dialogue prend le ton des cartes et son filet ; le jour,
+      // le fond par défaut de Material (`surfaceContainerHigh`).
+      dialogTheme: DialogThemeData(
+        backgroundColor: isDark ? colorScheme.surfaceContainerLow : null,
+        shape: pebble.copyWith(side: hairline),
+      ),
       listTileTheme: const ListTileThemeData(
         minVerticalPadding: AppSpacing.sm,
         contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.md),

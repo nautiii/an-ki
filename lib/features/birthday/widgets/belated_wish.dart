@@ -5,6 +5,7 @@ import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_dates.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
@@ -139,7 +140,7 @@ class _BelatedCard extends ConsumerWidget {
         style: FilledButton.styleFrom(
           padding: _wishPadding,
           minimumSize: const Size(64, kMinInteractiveDimension),
-        ),
+        ).merge(AppTheme.tonalStyle(colorScheme)),
         icon: Icon(linked ? Icons.sms_rounded : Icons.send_rounded),
         label: Text(linked ? context.l10n.contactMessage : context.l10n.wish),
       ),

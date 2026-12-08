@@ -34,6 +34,9 @@ dependencies:
   timezone: 0.11.2
   flutter_timezone: 5.1.1
   intl: 0.20.3
+  # Tons HCT de la palette (TonalColors). Même version que celle épinglée par
+  # le SDK Flutter : à aligner sur la sienne à chaque montée de Flutter.
+  material_color_utilities: 0.13.0
   mobile_scanner: 7.5.0
   http: 1.6.0
   flutter_contacts: 2.6.0
@@ -110,7 +113,7 @@ flutter_launcher_icons:
 flutter_native_splash:
   # Docs: https://pub.dev/packages/flutter_native_splash
   # Run: dart run flutter_native_splash:create
-  color: "#1D1011"
+  color: "#070B14"
   # color_dark: "#01295B"
   image: "lib/assets/icon.png"
   # image_dark: "lib/assets/icon.png"
@@ -119,7 +122,7 @@ flutter_native_splash:
   ios: true
   # Configuration spécifique pour Android 12+
   android_12:
-    color: "#1D1011"
+    color: "#070B14"
     image: "lib/assets/icon.png"
     branding: "lib/assets/brand.png"
     # branding_dark: "lib/assets/mythologie.png"

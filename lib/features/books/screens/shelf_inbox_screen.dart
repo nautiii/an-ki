@@ -6,15 +6,16 @@ import 'package:an_ki/core/constants/app_assets.dart';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/books/domain/placement_suggestion.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_editor.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
 import 'package:an_ki/features/books/providers/shelf_view.dart';
 import 'package:an_ki/features/books/widgets/classify_sheet.dart';
+import 'package:an_ki/features/books/widgets/pending_completer.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
-import 'package:an_ki/features/books/widgets/pending_completer.dart';
 import 'package:an_ki/features/books/widgets/volume_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -211,6 +212,7 @@ class _InboxTile extends ConsumerWidget {
     final Widget primary = switch (suggestion) {
       // Rien à proposer (sans titre, coffret) : le classement complet.
       null => FilledButton.tonalIcon(
+        style: AppTheme.tonalStyle(Theme.of(context).colorScheme),
         onPressed: () => unawaited(ClassifySheet.show(context, volume)),
         icon: const Icon(Icons.drive_file_move_rounded),
         label: Text(l10n.volumeSort),
@@ -218,6 +220,7 @@ class _InboxTile extends ConsumerWidget {
       // Ce numéro est déjà là : pas d'un toucher, le classement s'ouvre
       // prérempli et dit qu'il ferait un deuxième exemplaire.
       final suggestion when suggestion.alreadyOwned => FilledButton.tonalIcon(
+        style: AppTheme.tonalStyle(Theme.of(context).colorScheme),
         onPressed: () => unawaited(
           ClassifySheet.show(
             context,
@@ -239,6 +242,7 @@ class _InboxTile extends ConsumerWidget {
         ),
       ),
       final suggestion => FilledButton.tonalIcon(
+        style: AppTheme.tonalStyle(Theme.of(context).colorScheme),
         onPressed: () => _accept(context, ref, suggestion),
         icon: Icon(
           suggestion.isNew

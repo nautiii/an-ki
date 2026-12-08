@@ -1,10 +1,11 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/birthday_search.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
-import 'package:an_ki/features/birthday/widgets/agenda_tile.dart';
 import 'package:an_ki/features/birthday/widgets/add_birthday_sheet.dart';
+import 'package:an_ki/features/birthday/widgets/agenda_tile.dart';
 import 'package:an_ki/features/birthday/widgets/category_display.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -207,6 +208,7 @@ class _NoResults extends ConsumerWidget {
           if (query.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             FilledButton.tonalIcon(
+              style: AppTheme.tonalStyle(Theme.of(context).colorScheme),
               onPressed: () => AddBirthdaySheet.show(context, name: query),
               icon: const Icon(Icons.add_rounded),
               label: Text(l10n.addNamed(query)),

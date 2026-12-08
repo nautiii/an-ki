@@ -4,6 +4,7 @@ import 'package:an_ki/core/common/skeleton_box.dart';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/services/notification_service.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/reminders/providers/reminder_permission.dart';
 import 'package:an_ki/features/reminders/providers/reminder_preferences_provider.dart';
 import 'package:an_ki/features/reminders/widgets/reminder_access_actions.dart';
@@ -112,7 +113,11 @@ class _Off extends StatelessWidget {
       children: [
         Text(status),
         const SizedBox(height: AppSpacing.xs),
-        FilledButton.tonal(onPressed: onAction, child: Text(action)),
+        FilledButton.tonal(
+          onPressed: onAction,
+          style: AppTheme.tonalStyle(Theme.of(context).colorScheme),
+          child: Text(action),
+        ),
       ],
     );
   }

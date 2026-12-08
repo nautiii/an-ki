@@ -4,6 +4,7 @@ import 'package:an_ki/core/constants/app_assets.dart';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/auth/domain/biometric_lock.dart';
 import 'package:an_ki/features/auth/providers/auth_controller.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
@@ -241,6 +242,7 @@ class _AuthButton extends StatelessWidget {
             label: text,
           ),
           _AuthButtonKind.tonal => FilledButton.tonalIcon(
+            style: AppTheme.tonalStyle(Theme.of(context).colorScheme),
             onPressed: onPressed,
             icon: iconWidget,
             label: text,
