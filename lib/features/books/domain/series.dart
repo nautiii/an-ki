@@ -97,16 +97,27 @@ class const SeriesArtwork({
 
   /// Quand AniList a été interrogé.
   required final DateTime checkedAt,
+
+  /// Le dernier tome de l'œuvre quand AniList la dit terminée et que son
+  /// titre entier désigne la série ; null sinon (en cours, ou pas sûr).
+  final int? lastVolume,
+
+  /// Vrai quand cette recherche a lu le statut de l'œuvre ([lastVolume]) ;
+  /// faux pour une image cherchée avant : elle est redemandée une fois.
+  final bool endChecked = false,
 }) {
   @override
   bool operator ==(Object other) =>
       other is SeriesArtwork &&
       other.url == url &&
       other.forName == forName &&
-      other.checkedAt == checkedAt;
+      other.checkedAt == checkedAt &&
+      other.lastVolume == lastVolume &&
+      other.endChecked == endChecked;
 
   @override
-  int get hashCode => Object.hash(url, forName, checkedAt);
+  int get hashCode =>
+      Object.hash(url, forName, checkedAt, lastVolume, endChecked);
 }
 
 /// Ce qu'une source dit du prochain tome d'une série, gardé sur la série pour

@@ -83,11 +83,12 @@ void main() {
         url: 'https://a/op.jpg',
         forName: 'One Piece',
         checkedAt: _now,
+        endChecked: true,
       ),
     );
     expect(
       artworkOf('bs'),
-      SeriesArtwork(forName: 'Blacksad', checkedAt: _now),
+      SeriesArtwork(forName: 'Blacksad', checkedAt: _now, endChecked: true),
     );
   });
 
@@ -110,7 +111,7 @@ void main() {
 
     expect(
       artworkOf('op'),
-      SeriesArtwork(forName: 'One Piece', checkedAt: _now),
+      SeriesArtwork(forName: 'One Piece', checkedAt: _now, endChecked: true),
     );
   });
 
@@ -142,6 +143,8 @@ void main() {
             url: 'https://a/op.jpg',
             forName: 'One Piece',
             checkedAt: DateTime(2026),
+            lastVolume: 100,
+            endChecked: true,
           ),
         ),
       ],
@@ -151,6 +154,98 @@ void main() {
     await lookupOf(container).illustrateMissing();
 
     expect(aniList.asked, isEmpty);
+  });
+
+  test('a finished work keeps its last volume', () async {
+    shelf = RecordingBookshelfRepository(
+      series: [_series('tg', 'Tokyo Ghoul')],
+    );
+    aniList = RecordingAniListCatalog({
+      'Tokyo Ghoul': [
+        const ArtworkCandidate(
+          titles: ['Tokyo Ghoul:re'],
+          imageUrl: 'https://a/re.jpg',
+          lastVolume: 16,
+          countsVolumes: true,
+        ),
+        const ArtworkCandidate(
+          titles: ['Tokyo Ghoul'],
+          imageUrl: 'https://a/tg.jpg',
+          lastVolume: 14,
+          countsVolumes: true,
+        ),
+      ],
+    });
+    final container = makeContainer();
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(artworkOf('tg')?.url, 'https://a/tg.jpg');
+    expect(artworkOf('tg')?.lastVolume, 14);
+    expect(artworkOf('tg')?.endChecked, isTrue);
+  });
+
+  test('an image found before is asked once for the end of the work: '
+      'kept as it is, not downloaded again', () async {
+    final before = SeriesArtwork(
+      url: 'https://a/old.jpg',
+      forName: 'Tokyo Ghoul',
+      checkedAt: DateTime(2026),
+    );
+    shelf = RecordingBookshelfRepository(
+      series: [_series('tg', 'Tokyo Ghoul', artwork: before)],
+    );
+    aniList = RecordingAniListCatalog({
+      'Tokyo Ghoul': [
+        const ArtworkCandidate(
+          titles: ['Tokyo Ghoul'],
+          imageUrl: 'https://a/old.jpg',
+          lastVolume: 14,
+          countsVolumes: true,
+        ),
+      ],
+    });
+    final container = makeContainer();
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(covers.fetched, isEmpty);
+    expect(
+      artworkOf('tg'),
+      SeriesArtwork(
+        url: 'https://a/old.jpg',
+        forName: 'Tokyo Ghoul',
+        checkedAt: _now,
+        lastVolume: 14,
+        endChecked: true,
+      ),
+    );
+  });
+
+  test('asked again, AniList matching nothing now: the image stays', () async {
+    shelf = RecordingBookshelfRepository(
+      series: [
+        _series(
+          'bs',
+          'Blacksad',
+          artwork: SeriesArtwork(
+            url: 'https://a/bs.jpg',
+            forName: 'Blacksad',
+            checkedAt: DateTime(2026),
+          ),
+        ),
+      ],
+    );
+    final container = makeContainer();
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(aniList.asked, ['Blacksad']);
+    expect(artworkOf('bs')?.url, 'https://a/bs.jpg');
+    expect(artworkOf('bs')?.endChecked, isTrue);
   });
 
   test('a second pass in the session asks nothing again', () async {
@@ -216,6 +311,72 @@ void main() {
     // Le nouveau nom est cherché à la passe suivante.
     await lookupOf(container).illustrateMissing();
     expect(aniList.asked, ['One Piece', 'One Pièce']);
+  });
+
+  test(
+    'an image found before stays, even when AniList serves another',
+    () async {
+      shelf = RecordingBookshelfRepository(
+        series: [
+          _series(
+            'op',
+            'One Piece',
+            artwork: SeriesArtwork(
+              url: 'https://a/old.jpg',
+              forName: 'One Piece',
+              checkedAt: DateTime(2026),
+            ),
+          ),
+        ],
+      );
+      final container = makeContainer();
+
+      await lookupOf(container).illustrateMissing();
+      await flush();
+
+      expect(covers.fetched, isEmpty);
+      expect(artworkOf('op')?.url, 'https://a/old.jpg');
+      expect(artworkOf('op')?.endChecked, isTrue);
+    },
+  );
+
+  test('keys merged in during the lookup that change only the end of the '
+      'work: written at the next pass', () async {
+    const ghoul = ArtworkCandidate(
+      titles: ['Tokyo Ghoul'],
+      imageUrl: 'https://a/tg.jpg',
+      lastVolume: 14,
+      countsVolumes: true,
+    );
+    final gate = Completer<void>();
+    aniList = RecordingAniListCatalog({
+      'Ghoul': [
+        const ArtworkCandidate(
+          titles: ['Ghoul', 'Tokyo Ghoul: Days'],
+          imageUrl: 'https://a/tg.jpg',
+        ),
+        ghoul,
+      ],
+    })..gate = gate.future;
+    shelf = RecordingBookshelfRepository(series: [_series('g', 'Ghoul')]);
+    final container = makeContainer();
+
+    final pass = lookupOf(container).illustrateMissing();
+    await flush();
+    // La même image, mais la fusion fait de « Tokyo Ghoul » un titre de la
+    // série : sa fin n'est plus celle de la recherche.
+    await shelf.mergeSeries(
+      'u1',
+      sourceId: 'tg',
+      targetId: 'g',
+      keys: ['tokyo ghoul'],
+    );
+    await flush();
+    gate.complete();
+    await pass;
+    await flush();
+
+    expect(artworkOf('g'), isNull);
   });
 
   test('keys merged in during the lookup: written at the next pass', () async {

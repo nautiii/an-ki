@@ -1,4 +1,5 @@
 import 'package:an_ki/features/books/domain/book_metadata.dart';
+import 'package:an_ki/features/books/domain/next_volume_status.dart';
 import 'package:an_ki/features/books/domain/release_check.dart';
 import 'package:an_ki/features/books/domain/release_date.dart';
 import 'package:an_ki/features/books/domain/series.dart';
@@ -31,6 +32,7 @@ ShelfEntry entry({
   bool complete = false,
   int ownedUpTo = 108,
   SeriesEdition? edition,
+  int? lastVolume,
 }) {
   final series = Series(
     id: id,
@@ -39,6 +41,15 @@ ShelfEntry entry({
     complete: complete,
     next: next,
     edition: edition,
+    artwork: lastVolume == null
+        ? null
+        : SeriesArtwork(
+            url: 'https://a',
+            forName: name,
+            checkedAt: DateTime(2026, 11),
+            lastVolume: lastVolume,
+            endChecked: true,
+          ),
   );
   final volumes = [
     for (var n = 1; n <= ownedUpTo; n++)
@@ -485,6 +496,44 @@ void main() {
         isFalse,
       );
       expect(mentionsVolume(entry(), 109, const []), isFalse);
+    });
+  });
+
+  group('a series finished per AniList', () {
+    test('is checked monthly, at the BnF only', () {
+      NextVolumeInfo nothing(Duration age) =>
+          info(checkedAt: now.subtract(age));
+
+      expect(needsReleaseCheck(entry(lastVolume: 108), now), isTrue);
+      expect(
+        needsReleaseCheck(
+          entry(lastVolume: 108, next: nothing(releaseCheckInterval)),
+          now,
+        ),
+        isFalse,
+      );
+      expect(
+        needsReleaseCheck(
+          entry(lastVolume: 108, next: nothing(endedCheckInterval)),
+          now,
+        ),
+        isTrue,
+      );
+      expect(
+        needsGoogleCheck(entry(lastVolume: 108), 109, const [], now),
+        isFalse,
+      );
+    });
+
+    test('a BnF record of the next volume reopens it', () {
+      final ended = entry(lastVolume: 108);
+      final released = checkedRelease(ended, 109, [record()], now);
+
+      expect(released?.status, ReleaseStatus.released);
+      expect(
+        nextVolumeStatus(entry(lastVolume: 108, next: released), now),
+        NextVolumeStatus.released,
+      );
     });
   });
 

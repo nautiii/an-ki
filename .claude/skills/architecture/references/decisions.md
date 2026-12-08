@@ -450,6 +450,22 @@ names (D14, « a rename is cosmetic »). `forName` only says which name the last
 rename no longer clears a wrong image (another work); a « Retirer l'image » action is in the ux
 backlog (B9).
 
+**Amended 2026-12-08 (a finished work ends its series).** The same request reads the work's
+`status`, `volumes` and `format`: a manga (`MANGA`: not the novel « Toradora! » nor a one-shot of
+the same title) AniList says `FINISHED` in N volumes, found by a whole title (not the short one:
+« Tokyo Ghoul » is not « Tokyo Ghoul:re »), keeps N (`artwork.lastVolume`). A
+series whose highest owned volume is N then shows « Série terminée » (`endedByCatalog`) without
+being closed: nothing is written, owning fewer or more than N changes nothing, a named edition
+(D14) is left out (Perfect or Grimoire volumes may be cut otherwise), and the release check asks
+the BnF alone about N + 1 every month instead of the BnF and Google weekly: a record of N + 1
+(out or dated) reopens the series by itself, and so does a date the user enters: the « Série
+terminée » card of such a series keeps « Ajouter la date » (a closed one has none). A found image
+is asked again once for the status (`endChecked` absent), then every 30 days while the work runs;
+the image itself never changes; series never looked up go first in the 20 lookups per opening. BD series (not on AniList) are closed by hand, as before. Case: Tokyo Ghoul showed
+« Tome 15 · date inconnue » after its last volume, 14 (AniList: FINISHED, 14, checked
+2026-12-08). Cost: one AniList request per illustrated series at the update, then one a month
+per running work; fewer catalogue requests for finished series.
+
 **Why.** Google Books thumbnails, the only volume covers, are missing for most French manga
 (measured 2026-11-14: its by-ISBN image is the « image not available » placeholder for 6 ISBNs
 out of 7), and the series row used the highest volume's, so it changed with each purchase. The

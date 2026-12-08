@@ -25,6 +25,8 @@ ShelfEntry entry({
   NextVolumeInfo? next,
   bool complete = false,
   int ownedUpTo = 108,
+  int? lastVolume,
+  SeriesEdition? edition,
 }) {
   final series = Series(
     id: 'op',
@@ -32,6 +34,16 @@ ShelfEntry entry({
     keys: const ['one piece'],
     complete: complete,
     next: next,
+    artwork: lastVolume == null
+        ? null
+        : SeriesArtwork(
+            url: 'https://a',
+            forName: 'One Piece',
+            checkedAt: DateTime(2026, 11),
+            lastVolume: lastVolume,
+            endChecked: true,
+          ),
+    edition: edition,
   );
   final volumes = [
     for (var n = 1; n <= ownedUpTo; n++)
@@ -49,6 +61,160 @@ ShelfEntry entry({
 }
 
 void main() {
+  group('endedByCatalog', () {
+    test('AniList says finished in N volumes and N is the highest owned', () {
+      final ended = entry(ownedUpTo: 14, lastVolume: 14);
+
+      expect(endedByCatalog(ended), isTrue);
+      expect(nextVolumeStatus(ended, today), NextVolumeStatus.complete);
+      // Le tome à vérifier chaque mois reste le suivant.
+      expect(upcomingVolumeNumber(ended), 15);
+    });
+
+    test('owning fewer, or more, than N changes nothing', () {
+      expect(endedByCatalog(entry(ownedUpTo: 13, lastVolume: 14)), isFalse);
+      expect(endedByCatalog(entry(ownedUpTo: 15, lastVolume: 14)), isFalse);
+      expect(endedByCatalog(entry(ownedUpTo: 14)), isFalse);
+    });
+
+    test('a catalogue that found volume N + 1 reopens the series', () {
+      NextVolumeInfo found(ReleaseStatus status, {ReleaseDate? date}) => info(
+        number: 15,
+        status: status,
+        date: date,
+        source: ReleaseSource.bnf,
+      );
+
+      expect(
+        endedByCatalog(
+          entry(
+            ownedUpTo: 14,
+            lastVolume: 14,
+            next: found(ReleaseStatus.unknown),
+          ),
+        ),
+        isTrue,
+      );
+      final reopened = entry(
+        ownedUpTo: 14,
+        lastVolume: 14,
+        next: found(ReleaseStatus.released),
+      );
+      expect(endedByCatalog(reopened), isFalse);
+      expect(nextVolumeStatus(reopened, today), NextVolumeStatus.released);
+      expect(
+        endedByCatalog(
+          entry(
+            ownedUpTo: 14,
+            lastVolume: 14,
+            next: found(
+              ReleaseStatus.announced,
+              date: const ReleaseDate(year: 2027, month: 2),
+            ),
+          ),
+        ),
+        isFalse,
+      );
+    });
+
+    test('a date entered for volume N + 1 reopens it', () {
+      final entered = entry(
+        ownedUpTo: 14,
+        lastVolume: 14,
+        next: info(
+          number: 15,
+          status: ReleaseStatus.announced,
+          date: const ReleaseDate(year: 2027, month: 3, day: 4),
+        ),
+      );
+
+      expect(endedByCatalog(entered), isFalse);
+      expect(nextVolumeStatus(entered, today), NextVolumeStatus.announced);
+    });
+
+    test('a Google date for volume N + 1 does not reopen it', () {
+      final google = entry(
+        ownedUpTo: 14,
+        lastVolume: 14,
+        next: info(
+          number: 15,
+          status: ReleaseStatus.announced,
+          date: const ReleaseDate(year: 2026, month: 5),
+          source: ReleaseSource.googleBooks,
+        ),
+      );
+
+      expect(endedByCatalog(google), isTrue);
+      expect(nextVolumeStatus(google, today), NextVolumeStatus.complete);
+    });
+
+    test('a BnF announcement without a date reopens it, date unknown', () {
+      final announced = entry(
+        ownedUpTo: 14,
+        lastVolume: 14,
+        next: info(
+          number: 15,
+          status: ReleaseStatus.announced,
+          source: ReleaseSource.bnf,
+        ),
+      );
+
+      expect(endedByCatalog(announced), isFalse);
+      expect(nextVolumeStatus(announced, today), NextVolumeStatus.unknown);
+    });
+
+    test('holes do not keep it open: the first one is still to buy', () {
+      final series = Series(
+        id: 'tg',
+        name: 'Tokyo Ghoul',
+        keys: const ['tokyo ghoul'],
+        complete: false,
+        artwork: SeriesArtwork(
+          url: 'https://a',
+          forName: 'Tokyo Ghoul',
+          checkedAt: DateTime(2026, 11),
+          lastVolume: 14,
+          endChecked: true,
+        ),
+      );
+      final holed = shelfOf(
+        [series],
+        [
+          for (final n in [1, 2, 3, 14])
+            Volume(
+              id: '$n',
+              seriesId: 'tg',
+              number: n,
+              title: 'T$n',
+              authors: const [],
+              lookup: LookupState.found,
+              addedAt: DateTime(2026),
+            ),
+        ],
+      ).entries.single;
+
+      expect(nextVolumeStatus(holed, today), NextVolumeStatus.complete);
+      expect(holed.nextToBuy, 4);
+    });
+
+    test('a named edition may count its volumes otherwise', () {
+      expect(
+        endedByCatalog(
+          entry(
+            ownedUpTo: 14,
+            lastVolume: 14,
+            edition: SeriesEdition(
+              name: 'perfect',
+              isbn: 'i',
+              since: DateTime(2026),
+            ),
+          ),
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('nextVolumeStatus', () {
     test('a closed series is complete, whatever it knows', () {
       expect(

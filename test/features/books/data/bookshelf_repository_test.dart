@@ -757,6 +757,52 @@ void main() {
       expect(data['complete'], isFalse);
     });
 
+    test('the end of the work is written and read back', () async {
+      await repository.createSeries('u1', _series('s1'), createdAt: _added);
+
+      await repository.setSeriesArtwork(
+        'u1',
+        's1',
+        SeriesArtwork(
+          url: 'https://a/tg.jpg',
+          forName: 'S',
+          checkedAt: _added,
+          lastVolume: 14,
+          endChecked: true,
+        ),
+      );
+      final data = (await seriesOf('u1').doc('s1').get()).data()!;
+      expect(data['artwork'], {
+        'url': 'https://a/tg.jpg',
+        'forName': 'S',
+        'checkedAt': Timestamp.fromDate(_added),
+        'lastVolume': 14,
+        'endChecked': true,
+      });
+      final artwork = (await repository.watchSeries('u1').first).single.artwork;
+      expect(artwork?.lastVolume, 14);
+      expect(artwork?.endChecked, isTrue);
+    });
+
+    test('an artwork from before, or a last volume that cannot be read, '
+        'means the end is not known', () async {
+      await seriesOf('u1').doc('s1').set({
+        'name': 'S',
+        'artwork': {
+          'url': 'https://a',
+          'forName': 'S',
+          'checkedAt': Timestamp.fromDate(_added),
+          'lastVolume': -2,
+        },
+      });
+
+      final artwork = (await repository.watchSeries('u1').first).single.artwork;
+
+      expect(artwork?.url, 'https://a');
+      expect(artwork?.lastVolume, isNull);
+      expect(artwork?.endChecked, isFalse);
+    });
+
     test('sets the artwork and reads it back', () async {
       await repository.createSeries('u1', _series('s1'), createdAt: _added);
 

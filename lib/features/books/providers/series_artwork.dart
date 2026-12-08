@@ -14,7 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Cherche chez AniList l'image des séries qui n'en ont pas
 /// ([seriesToIllustrate]) et la garde sur la série (`artwork`), pour
-/// qu'elle se lise hors ligne et ne soit plus redemandée (D15).
+/// qu'elle se lise hors ligne et ne soit plus redemandée (D15), avec le
+/// dernier tome de l'œuvre quand elle est terminée ([lastVolumeOf]).
 ///
 /// Une passe à l'ouverture de l'étagère, en silence : la première erreur de
 /// réseau l'arrête, les échecs d'écriture sont tus (rien n'a été demandé).
@@ -64,9 +65,12 @@ class SeriesArtworkLookup extends Notifier<void> {
         if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
         // L'image trouvée est téléchargée avant d'être écrite : elle
         // s'affiche aussitôt. Réseau en échec : rien n'est écrit, la passe
-        // s'arrête et la série sera recherchée à la prochaine.
-        var url = matchArtwork(one, candidates);
-        if (url != null) {
+        // s'arrête et la série sera recherchée à la prochaine. Une image
+        // déjà trouvée ne change pas (la recherche ne demandait que la fin
+        // de l'œuvre), même quand AniList en sert une autre.
+        final previous = one.artwork?.url;
+        var url = previous ?? matchArtwork(one, candidates);
+        if (url != null && previous == null) {
           final kept = await ref.read(coverStoreProvider).fetch(url);
           if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
           if (kept == null) return;
@@ -86,7 +90,8 @@ class SeriesArtworkLookup extends Notifier<void> {
         // Une fusion lui a apporté des clés qui désignent une autre œuvre :
         // rien n'est écrit, elle est recherchée de nouveau à la passe
         // suivante.
-        if (matchArtwork(fresh, candidates) != matchArtwork(one, candidates)) {
+        if (matchArtwork(fresh, candidates) != matchArtwork(one, candidates) ||
+            lastVolumeOf(fresh, candidates) != lastVolumeOf(one, candidates)) {
           continue;
         }
         _looked.add((one.id, one.name));
@@ -94,6 +99,8 @@ class SeriesArtworkLookup extends Notifier<void> {
           url: url,
           forName: fresh.name,
           checkedAt: now,
+          lastVolume: lastVolumeOf(fresh, candidates),
+          endChecked: true,
         );
         unawaited(
           _quietly(

@@ -21,7 +21,8 @@ enum NextVolumeStatus {
 /// Statut du prochain tome de [entry] à [today] (seuls l'année, le mois et le
 /// jour comptent ; rien ici ne lit l'horloge).
 ///
-/// 1. Série close : [NextVolumeStatus.complete].
+/// 1. Série close, ou terminée selon AniList ([endedByCatalog]) :
+///    [NextVolumeStatus.complete].
 /// 2. Pas d'information, ou elle est périmée ([currentNextInfo]) :
 ///    [NextVolumeStatus.unknown].
 /// 3. La source dit « paru » : [NextVolumeStatus.released].
@@ -30,7 +31,9 @@ enum NextVolumeStatus {
 ///    devrait être sorti).
 /// 5. Sinon [NextVolumeStatus.unknown] : une annonce sans date n'apprend rien.
 NextVolumeStatus nextVolumeStatus(ShelfEntry entry, DateTime today) {
-  if (entry.series.complete) return NextVolumeStatus.complete;
+  if (entry.series.complete || endedByCatalog(entry)) {
+    return NextVolumeStatus.complete;
+  }
   final info = currentNextInfo(entry);
   if (info == null) return NextVolumeStatus.unknown;
   if (info.status == ReleaseStatus.released) return NextVolumeStatus.released;
@@ -40,6 +43,34 @@ NextVolumeStatus nextVolumeStatus(ShelfEntry entry, DateTime today) {
       ? NextVolumeStatus.announced
       : NextVolumeStatus.released;
 }
+
+/// Vrai quand [entry] est terminée sans que l'utilisateur l'ait close :
+/// AniList dit l'œuvre finie en N tomes (`SeriesArtwork.lastVolume`), le
+/// plus haut possédé est le N, et ni la BnF ni l'utilisateur n'ont trouvé
+/// le N + 1 (paru ou daté : la série se rouvre d'elle-même ; une date
+/// Google ne compte pas). Pas pour une édition nommée,
+/// dont le découpage peut différer (Perfect, Grimoire), ni quand le plus
+/// haut possédé dépasse N (AniList en retard). Rien n'est écrit : la série
+/// reste vérifiée, chaque mois ([endedCheckInterval]).
+bool endedByCatalog(ShelfEntry entry) {
+  final series = entry.series;
+  final lastVolume = series.artwork?.lastVolume;
+  if (lastVolume == null ||
+      series.edition?.name != null ||
+      entry.last != lastVolume) {
+    return false;
+  }
+  final info = currentNextInfo(entry);
+  return info == null ||
+      // Google se trompe de tome (dates mesurées fausses) : seule la BnF ou
+      // l'utilisateur rouvre la série.
+      info.source == ReleaseSource.googleBooks ||
+      (info.status == ReleaseStatus.unknown && info.date == null);
+}
+
+/// Délai entre deux vérifications d'une série terminée selon AniList
+/// ([endedByCatalog]) : un tome de plus reste possible (un épilogue).
+const endedCheckInterval = Duration(days: 30);
 
 /// Numéro du prochain tome de [entry], celui dont [nextVolumeStatus] parle :
 /// le tome que décrit [currentNextInfo], sinon le suivant du dernier possédé

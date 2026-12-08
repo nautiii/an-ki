@@ -23,7 +23,9 @@ const releaseChecksPerOpening = 20;
 ///   jamais sinon : rien d'autre à en savoir avant qu'il l'achète ;
 /// - toujours quand personne n'a cherché, ou que l'information est périmée
 ///   ([currentNextInfo]) ;
-/// - sinon quand la dernière vérification a [releaseCheckInterval] ou plus.
+/// - sinon quand la dernière vérification a [releaseCheckInterval] ou plus
+///   ([endedCheckInterval] pour une série terminée selon AniList :
+///   [endedByCatalog]).
 bool needsReleaseCheck(ShelfEntry entry, DateTime now) {
   if (entry.series.complete) return false;
   if (_userAhead(entry, (entry.last ?? 0) + 1)) return false;
@@ -36,7 +38,8 @@ bool needsReleaseCheck(ShelfEntry entry, DateTime now) {
         (info.checkedAt.isBefore(nextCoversSince) ||
             (info.date?.isOnOrAfter(info.checkedAt) ?? false));
   }
-  return now.difference(info.checkedAt) >= releaseCheckInterval;
+  return now.difference(info.checkedAt) >=
+      (endedByCatalog(entry) ? endedCheckInterval : releaseCheckInterval);
 }
 
 /// Jour à partir duquel la vérification garde la couverture du prochain
@@ -169,14 +172,19 @@ bool mentionsVolume(ShelfEntry entry, int number, List<BookMetadata> records) =>
 /// date ou un « paru » de la BnF (elle l'emporte, même muette ce jour-là),
 /// ou une date Google passée (le tome devrait être sorti) ; jamais pour une
 /// série d'une édition nommée : Google ne dit pas l'édition, ses volumes ne
-/// comptent pas ([sameEdition]).
+/// comptent pas ([sameEdition]) ; ni pour une série terminée selon AniList
+/// ([endedByCatalog]) : seule une notice BnF du tome suivant la rouvre.
 bool needsGoogleCheck(
   ShelfEntry entry,
   int number,
   List<BookMetadata> bnfRecords,
   DateTime now,
 ) {
-  if (entry.series.edition?.name != null) return false;
+  // Une édition nommée : Google ne dit pas l'édition. Une série terminée
+  // selon AniList : seule une notice BnF du tome suivant la rouvre.
+  if (entry.series.edition?.name != null || endedByCatalog(entry)) {
+    return false;
+  }
   final known = _known(entry, number);
   if (known != null &&
       (known.source == ReleaseSource.user ||

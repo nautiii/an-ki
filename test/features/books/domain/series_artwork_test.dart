@@ -14,11 +14,31 @@ Series _series(String name, {SeriesArtwork? artwork, List<String>? keys}) =>
       artwork: artwork,
     );
 
-SeriesArtwork _artwork(String forName, String? url, {DateTime? checkedAt}) =>
-    SeriesArtwork(url: url, forName: forName, checkedAt: checkedAt ?? _now);
+SeriesArtwork _artwork(
+  String forName,
+  String? url, {
+  DateTime? checkedAt,
+  int? lastVolume,
+  bool endChecked = true,
+}) => SeriesArtwork(
+  url: url,
+  forName: forName,
+  checkedAt: checkedAt ?? _now,
+  lastVolume: lastVolume,
+  endChecked: endChecked,
+);
 
-ArtworkCandidate _candidate(List<String> titles, [String? url = 'https://a']) =>
-    ArtworkCandidate(titles: titles, imageUrl: url);
+ArtworkCandidate _candidate(
+  List<String> titles, [
+  String? url = 'https://a',
+  int? lastVolume,
+  bool countsVolumes = true,
+]) => ArtworkCandidate(
+  titles: titles,
+  imageUrl: url,
+  lastVolume: lastVolume,
+  countsVolumes: countsVolumes,
+);
 
 void main() {
   group('artworkUrlOf', () {
@@ -54,13 +74,53 @@ void main() {
       expect(needsArtworkLookup(_series('One Piece'), _now), isTrue);
     });
 
-    test('a found artwork is never asked again', () {
+    test('a found artwork of a finished work is never asked again', () {
       final series = _series(
-        'One Piece',
-        artwork: _artwork('One Piece', 'https://a', checkedAt: DateTime(2020)),
+        'Tokyo Ghoul',
+        artwork: _artwork(
+          'Tokyo Ghoul',
+          'https://a',
+          checkedAt: DateTime(2020),
+          lastVolume: 14,
+        ),
       );
 
       expect(needsArtworkLookup(series, _now), isFalse);
+    });
+
+    test('a found artwork is asked again once for the end of the work, then '
+        'monthly while it runs', () {
+      SeriesArtwork found(Duration age, {bool endChecked = true}) => _artwork(
+        'One Piece',
+        'https://a',
+        checkedAt: _now.subtract(age),
+        endChecked: endChecked,
+      );
+
+      expect(
+        needsArtworkLookup(
+          _series(
+            'One Piece',
+            artwork: found(Duration.zero, endChecked: false),
+          ),
+          _now,
+        ),
+        isTrue,
+      );
+      expect(
+        needsArtworkLookup(
+          _series('One Piece', artwork: found(const Duration(days: 29))),
+          _now,
+        ),
+        isFalse,
+      );
+      expect(
+        needsArtworkLookup(
+          _series('One Piece', artwork: found(artworkRetryInterval)),
+          _now,
+        ),
+        isTrue,
+      );
     });
 
     test('a rename keeps a found image, asks again for a missing one', () {
@@ -102,6 +162,17 @@ void main() {
     });
   });
 
+  test('seriesToIllustrate puts the series never looked up first', () {
+    final asked = _series(
+      'Asked',
+      artwork: _artwork('Asked', 'https://a', endChecked: false),
+    );
+    final fresh = _series('Fresh');
+
+    expect(seriesToIllustrate([asked, fresh], _now), [fresh, asked]);
+    expect(seriesToIllustrate([asked, fresh], _now, limit: 1), [fresh]);
+  });
+
   test('seriesToIllustrate keeps the due series in order, up to the limit', () {
     final due = [for (var i = 0; i < 5; i++) _series('S$i')];
     final done = _series('Done', artwork: _artwork('Done', 'https://a'));
@@ -111,6 +182,62 @@ void main() {
       due[1],
       due[2],
     ]);
+  });
+
+  group('lastVolumeOf', () {
+    test('the finished work whose whole title names the series', () {
+      expect(
+        lastVolumeOf(_series('Tokyo Ghoul'), [
+          _candidate(['Tokyo Ghoul:re'], 'https://re', 16),
+          _candidate(['Tokyo Ghoul', '東京喰種'], 'https://tg', 14),
+        ]),
+        14,
+      );
+    });
+
+    test('none from a short title, nor for a running work', () {
+      expect(
+        lastVolumeOf(_series('Chiruran'), [
+          _candidate(['Chiruran: Shinsengumi Requiem'], 'https://c', 20),
+        ]),
+        isNull,
+      );
+      expect(
+        lastVolumeOf(_series('One Piece'), [
+          _candidate(['ONE PIECE'], 'https://op'),
+        ]),
+        isNull,
+      );
+    });
+
+    test('a novel or a one-shot of the same title is skipped', () {
+      // « Toradora! » : le roman terminé passe avant le manga en cours.
+      expect(
+        lastVolumeOf(_series('Toradora!'), [
+          _candidate(['Toradora!'], 'https://novel', 10, false),
+          _candidate(['Toradora!'], 'https://manga'),
+        ]),
+        isNull,
+      );
+      expect(
+        lastVolumeOf(_series('Tokyo Ghoul'), [
+          _candidate(['Tokyo Ghoul'], 'https://oneshot', 1, false),
+          _candidate(['Tokyo Ghoul'], 'https://tg', 14),
+        ]),
+        14,
+      );
+    });
+
+    test('the first work whose title matches decides', () {
+      // La première œuvre qui désigne la série est en cours : pas de fin.
+      expect(
+        lastVolumeOf(_series('Dragon Ball'), [
+          _candidate(['Dragon Ball'], 'https://db'),
+          _candidate(['DRAGON BALL'], 'https://db2', 42),
+        ]),
+        isNull,
+      );
+    });
   });
 
   group('matchArtwork', () {

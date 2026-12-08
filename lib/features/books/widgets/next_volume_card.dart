@@ -42,6 +42,20 @@ class NextVolumeCard extends StatelessWidget {
     final number = upcomingVolumeNumber(entry);
     final status = nextVolumeStatus(entry, today);
     if (number == null || status == NextVolumeStatus.complete) {
+      // Terminée selon AniList, pas close à la main : une date saisie du
+      // tome suivant (un tome bonus) la rouvre.
+      if (number != null && !entry.series.complete) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Complete(words: words),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: _DateButton(entry: entry, number: number),
+            ),
+          ],
+        );
+      }
       return _Complete(words: words);
     }
     return switch (status) {

@@ -13,7 +13,7 @@ final aniListCatalogProvider = Provider<AniListCatalog>(
 );
 
 /// AniList (API GraphQL publique, sans clé) : l'image d'une série de manga
-/// (D15). Une requête par série ; ni logique métier, ni texte d'UI, ni état.
+/// et, quand l'œuvre est terminée, son dernier tome (D15). Une requête par série ; ni logique métier, ni texte d'UI, ni état.
 class AniListCatalog {
   AniListCatalog({required this._httpClient});
 
@@ -67,7 +67,8 @@ class AniListCatalog {
 final _word = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
 /// Cinq œuvres au plus, par pertinence (tri par défaut d'AniList), jamais
-/// une œuvre pour adultes. Aucun résultat : `media` vide, en 200.
+/// une œuvre pour adultes, avec leur statut, leur nombre de tomes (null
+/// tant qu'elle paraît) et leur format (`MANGA`, `NOVEL`, `ONE_SHOT`). Aucun résultat : `media` vide, en 200.
 const _query = r'''
 query ($search: String) {
   Page(perPage: 5) {
@@ -75,6 +76,9 @@ query ($search: String) {
       title { romaji english native }
       synonyms
       coverImage { extraLarge large }
+      status
+      volumes
+      format
     }
   }
 }''';
@@ -91,5 +95,13 @@ ArtworkCandidate _candidateOf(Map<String, dynamic> media) {
     ],
     // `large` (~230 px de large) suffit à une vignette, `extraLarge` à l'en-tête.
     imageUrl: cover?['large'] as String? ?? cover?['extraLarge'] as String?,
+    // Terminée (`FINISHED`) en un nombre de tomes connu ; une œuvre annulée
+    // ou en pause peut reprendre.
+    lastVolume: switch ((media['status'], media['volumes'])) {
+      ('FINISHED', final int volumes) when volumes > 0 => volumes,
+      _ => null,
+    },
+    // Un roman ou un one-shot du même titre ne dit rien des tomes du manga.
+    countsVolumes: media['format'] == 'MANGA',
   );
 }

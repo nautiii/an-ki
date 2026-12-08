@@ -49,6 +49,70 @@ void main() {
     );
   });
 
+  test('a finished work gives its last volume, a running one none', () async {
+    final catalog = catalogReturning(
+      (_) => json200(
+        page([
+          {
+            'title': {'romaji': 'Tokyo Ghoul'},
+            'status': 'FINISHED',
+            'volumes': 14,
+            'format': 'MANGA',
+          },
+          {
+            'title': {'romaji': 'Toradora!'},
+            'status': 'FINISHED',
+            'volumes': 10,
+            'format': 'NOVEL',
+          },
+          {
+            'title': {'romaji': 'One Piece'},
+            'status': 'RELEASING',
+            'volumes': null,
+          },
+          {
+            'title': {'romaji': 'Annulée'},
+            'status': 'CANCELLED',
+            'volumes': 3,
+          },
+          {
+            'title': {'romaji': 'Sans tomes'},
+            'status': 'FINISHED',
+            'volumes': 0,
+          },
+        ]),
+      ),
+    );
+
+    final candidates = await catalog.searchManga('x');
+
+    expect(candidates.map((c) => c.lastVolume), [14, 10, null, null, null]);
+    // Seul un manga compte ses tomes : ni un roman, ni un format absent.
+    expect(candidates.map((c) => c.countsVolumes), [
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  test('asks for the status and the volume count', () async {
+    late http.Request sent;
+    final catalog = catalogReturning((request) {
+      sent = request;
+      return json200(page(const []));
+    });
+
+    await catalog.searchManga('One Piece');
+
+    final query = (jsonDecode(sent.body) as Map<String, dynamic>)['query'];
+    expect(
+      query,
+      allOf(contains('status'), contains('volumes'), contains('format')),
+    );
+  });
+
   test('a name without letters or digits calls nothing', () async {
     var calls = 0;
     final catalog = catalogReturning((_) {

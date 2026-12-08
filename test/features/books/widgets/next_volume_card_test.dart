@@ -12,7 +12,11 @@ import '../../../support/test_harness.dart';
 
 final _today = DateTime(2026, 11, 24);
 
-ShelfEntry _entry({NextVolumeInfo? next, bool complete = false}) => shelfOf(
+ShelfEntry _entry({
+  NextVolumeInfo? next,
+  bool complete = false,
+  int? lastVolume,
+}) => shelfOf(
   [
     Series(
       id: 's1',
@@ -20,6 +24,15 @@ ShelfEntry _entry({NextVolumeInfo? next, bool complete = false}) => shelfOf(
       keys: const ['one piece'],
       complete: complete,
       next: next,
+      artwork: lastVolume == null
+          ? null
+          : SeriesArtwork(
+              url: 'https://a',
+              forName: 'One Piece',
+              checkedAt: DateTime(2026, 11),
+              lastVolume: lastVolume,
+              endChecked: true,
+            ),
     ),
   ],
   [
@@ -231,5 +244,14 @@ void main() {
     expect(find.text('Série terminée : rien à attendre'), findsOneWidget);
     expect(find.byType(TextButton), findsNothing);
     expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('a series finished per AniList still takes a date for the '
+      'next volume', (tester) async {
+    await pumpCard(tester, _entry(lastVolume: 1));
+
+    expect(find.text('Série terminée : rien à attendre'), findsOneWidget);
+    expect(find.text('Ajouter la date'), findsOneWidget);
+    expect(tester, meetsGuideline(androidTapTargetGuideline));
   });
 }

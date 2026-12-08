@@ -472,19 +472,25 @@ SeriesArtwork? _artworkFromMap(Object? raw) {
   final forName = _string(raw['forName']);
   final checkedAt = raw['checkedAt'];
   if (forName == null || checkedAt is! Timestamp) return null;
+  final lastVolume = _int(raw['lastVolume']);
   return SeriesArtwork(
     url: _string(raw['url']),
     forName: forName,
     checkedAt: checkedAt.toDate(),
+    lastVolume: lastVolume != null && lastVolume > 0 ? lastVolume : null,
+    endChecked: raw['endChecked'] == true,
   );
 }
 
 /// `url` toujours écrit, null quand rien n'a été trouvé : la carte remplace
 /// l'ancienne en entier, une image d'avant un renommage ne survit pas.
+/// `lastVolume` seulement connu, `endChecked` seulement vrai.
 Map<String, Object?> _artworkToMap(SeriesArtwork artwork) => {
   'url': artwork.url,
   'forName': artwork.forName,
   'checkedAt': Timestamp.fromDate(artwork.checkedAt),
+  'lastVolume': ?artwork.lastVolume,
+  if (artwork.endChecked) 'endChecked': true,
 };
 
 /// La carte `edition` ; null quand elle manque ou que `isbn` ou `since` est
