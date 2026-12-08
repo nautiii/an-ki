@@ -112,7 +112,7 @@ class _LinkTile extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        // Le lotus : le lien aux gens.
+        // Le bleu nuit : le lien aux gens.
         leading: Icon(Icons.person_add_alt_1_rounded, color: scheme.secondary),
         title: Text(l10n.contactLinkAction),
         subtitle: Text(l10n.contactLinkPrivacy),

@@ -85,7 +85,7 @@ void main() {
     );
   });
 
-  testWidgets('a released volume is raspberry, a closed series done', (
+  testWidgets('a released volume is in primary, a closed series done', (
     tester,
   ) async {
     final released = shelfOf(

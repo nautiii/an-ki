@@ -107,9 +107,10 @@ class SeriesTile extends ConsumerWidget {
   }
 }
 
-/// Le statut du prochain tome, teinté par ce qu'il demande : framboise pour
-/// un tome paru (à acheter), nuage pour une date à venir, menthe pour une
-/// série terminée, neutre quand on ne sait pas. L'icône double la couleur.
+/// Le statut du prochain tome, teinté par ce qu'il demande : `primary` (l'or
+/// la nuit, le bleu nuit le jour) pour un tome paru (à acheter), nuage
+/// (`tertiary`) pour une date à venir, menthe pour une série terminée, neutre
+/// quand on ne sait pas. L'icône double la couleur.
 class SeriesStatusLine extends StatelessWidget {
   const SeriesStatusLine({super.key, required this.entry, required this.today});
 

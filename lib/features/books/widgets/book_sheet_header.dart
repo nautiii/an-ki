@@ -56,7 +56,7 @@ class BookSheetHeader extends StatelessWidget {
 }
 
 /// Le visuel d'une feuille sans couverture : une icône sur une pastille
-/// lotus, de la taille d'une couverture d'étagère. Décorative.
+/// tonale, de la taille d'une couverture d'étagère. Décorative.
 class BookSheetIcon extends StatelessWidget {
   const BookSheetIcon({super.key, required this.icon});
 

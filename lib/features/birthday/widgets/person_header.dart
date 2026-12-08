@@ -10,14 +10,14 @@ import 'package:flutter/material.dart';
 /// En-tête de la page d'une personne : la carte du héros de l'accueil (S1),
 /// en plus grand, le nom en titre de la page.
 ///
-/// - Avant le jour : dégradé lotus → nuage, « Dans 12 jours », le nom, la
+/// - Avant le jour : dégradé nuit, « Dans 12 jours », le nom, la
 ///   date de naissance et l'âge à venir dans son orbite (S3).
 /// - Le jour J : dégradé de fête et pétales (S4), « fête ses 36 ans
 ///   aujourd'hui », l'âge en grand, puis la bulle du vœu, « Souhaiter » et
 ///   « Déjà souhaité » tant qu'il n'est pas fait.
-/// - Le lendemain : la carte reste pastel, « Hier », « a eu 36 ans » ; le vœu
-///   en retard se fait sous la carte, sur la surface calme (le framboise de
-///   « Déjà souhaité » ne contraste qu'à 3,8:1 sur le pastel).
+/// - Le lendemain : la carte reste nuit, « Hier », « a eu 36 ans » ; le vœu en
+///   retard se fait sous la carte, sur la surface calme (le bleu nuit de
+///   « Déjà souhaité », `primary` le jour, se perdrait sur la carte nuit).
 class PersonHeader extends StatelessWidget {
   const PersonHeader({super.key, required this.birthday, required this.today});
 

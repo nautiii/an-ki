@@ -200,9 +200,11 @@ void main() {
       expect(find.byIcon(Icons.menu_book_rounded), findsOneWidget);
     });
 
-    testWidgets('on lotus, the fallback takes the canvas', (tester) async {
+    testWidgets('on a tonal container, the fallback takes the canvas', (
+      tester,
+    ) async {
       await tester.pumpHarness(
-        const SeriesCover(name: 'Blacksad', width: 40, onLotus: true),
+        const SeriesCover(name: 'Blacksad', width: 40, onTonal: true),
       );
 
       final context = tester.element(find.byType(SeriesCover));

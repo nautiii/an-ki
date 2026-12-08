@@ -36,10 +36,10 @@ const double _labelGap = AppSpacing.xs;
 ///
 /// Sans état : l'appelant fournit les destinations et l'index sélectionné, et
 /// reçoit l'index choisi dans [onSelected] (jamais l'index déjà sélectionné).
-/// L'onglet actif s'ouvre en pastille lotus avec son nom, les autres restent
-/// des icônes ; si le nom ne tient pas entier, l'onglet actif garde son icône
-/// seule, jamais un nom coupé. Le libellé de chaque destination est aussi son
-/// infobulle et ce que lisent les lecteurs d'écran.
+/// L'onglet actif s'ouvre en pastille tonale bleu nuit avec son nom, les
+/// autres restent des icônes ; si le nom ne tient pas entier, l'onglet actif
+/// garde son icône seule, jamais un nom coupé. Le libellé de chaque
+/// destination est aussi son infobulle et ce que lisent les lecteurs d'écran.
 /// [trailing] (le bouton d'action de l'onglet) se pose au bord de fin, sous
 /// le pouce, et la barre au bord de départ ; sans lui, la barre est centrée.
 class BottomBar extends StatelessWidget {

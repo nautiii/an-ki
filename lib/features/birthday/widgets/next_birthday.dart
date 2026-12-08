@@ -16,7 +16,7 @@ import 'package:go_router/go_router.dart';
 /// Héros « prochain anniversaire » (signature S1) : la ou les personnes dont
 /// l'anniversaire arrive en premier, empilées quand elles tombent le même jour.
 /// Avant le jour J, l'âge à venir tourne dans son orbite (S3) ; le jour J, la
-/// carte passe en fête : dégradé nuit → lotus, phrase et âge en grand.
+/// carte passe en fête : dégradé saphir, phrase et âge en grand.
 ///
 /// Squelette pendant le chargement ; rien sans anniversaire, l'accueil
 /// affichant alors son état vide.

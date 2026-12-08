@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 
 /// « Paru · pas encore chez vous » : en tête de l'étagère, les tomes sortis
 /// que l'on n'a pas, chacun avec « Acheté » (un toucher, « Annuler »
-/// ensuite). La seule carte lotus de l'écran : c'est ce qui demande d'agir.
+/// ensuite). La seule carte tonale de l'écran : c'est ce qui demande d'agir.
 /// Au-delà de [shown] tomes, « Voir les N autres » déplie le reste : la liste
 /// des séries ne disparaît pas sous la carte.
 class ToBuyCard extends StatefulWidget {
@@ -138,7 +138,7 @@ class _ToBuyRow extends StatelessWidget {
       name: name,
       imageUrl: purchase.coverUrl,
       width: 40,
-      onLotus: true,
+      onTonal: true,
     );
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +168,7 @@ class _ToBuyRow extends StatelessWidget {
         ),
       ),
     );
-    // Tonal, mais sur le lotus : la pastille prend la toile pour se voir.
+    // Tonal, mais sur le conteneur tonal : la pastille prend la toile.
     final button = FilledButton.tonalIcon(
       onPressed: onBought,
       style: FilledButton.styleFrom(

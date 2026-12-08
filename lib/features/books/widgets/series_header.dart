@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// En-tête de la page d'une série : sa couverture floutée en fond sous un
-/// voile de surface (une bande lotus sans image), la couverture nette au
+/// voile de surface (une bande tonale sans image), la couverture nette au
 /// centre, le nom, le dernier tome en gros chiffres (S6) et « 106 tomes sur
 /// 108 ». Lu d'un trait par TalkBack.
 class SeriesHeader extends ConsumerWidget {
@@ -62,7 +62,7 @@ class SeriesHeader extends ConsumerWidget {
                 alignment: Alignment.topCenter,
                 // Une autre couverture : le fond d'avant reste jusqu'à elle.
                 gaplessPlayback: true,
-                // Image en échec (hors ligne sans cache) : la bande lotus.
+                // Image en échec (hors ligne sans cache) : la bande tonale.
                 errorBuilder: (context, _, _) => ColoredBox(
                   color: Theme.of(context).colorScheme.secondaryContainer,
                 ),
@@ -74,7 +74,7 @@ class SeriesHeader extends ConsumerWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 // Sur l'image, un voile qui monte à la surface : le texte
-                // repose sur une quasi-surface. Sans image, une bande lotus.
+                // repose sur une quasi-surface. Sans image, une bande tonale.
                 colors: hasImage
                     ? [
                         colorScheme.surface.withValues(alpha: veil),

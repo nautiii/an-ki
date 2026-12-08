@@ -44,7 +44,7 @@ import '../../support/probe_module.dart';
 
 void main() {
   group('startup', () {
-    testWidgets('paints the startup screen in the splash plum night', (
+    testWidgets('paints the startup screen in the splash night ink', (
       tester,
     ) async {
       await tester.pumpApp(

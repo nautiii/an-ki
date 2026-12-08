@@ -177,7 +177,7 @@ class _GroupChips extends StatelessWidget {
 /// Le lendemain, tant qu'il n'est pas souhaité : le message dans sa bulle,
 /// « Souhaiter » (« Message » par SMS, la personne reliée à son contact) et
 /// « Déjà souhaité ». La bulle est en nuage : une information calme à côté
-/// de l'action en lotus.
+/// de l'action en or.
 class _BelatedWish extends ConsumerWidget {
   const _BelatedWish({required this.birthday});
 

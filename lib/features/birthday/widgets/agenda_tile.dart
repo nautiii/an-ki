@@ -265,7 +265,7 @@ TextSpan _highlighted(BuildContext context, String name, MatchRange? range) {
 }
 
 /// Jours restants dans leur orbite (S3) : la proximité d'un coup d'œil. Le
-/// jour J, l'orbite bouclée porte un gâteau en lotus, puis la coche menthe
+/// jour J, l'orbite bouclée porte un gâteau d'or, puis la coche menthe
 /// une fois le vœu fait. TalkBack lit « Dans 12 jours », « Demain »…
 class _Countdown extends StatelessWidget {
   const _Countdown({required this.days, required this.wished});

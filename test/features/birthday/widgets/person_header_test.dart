@@ -68,7 +68,7 @@ void main() {
     return ((box.decoration as ShapeDecoration).gradient, colors);
   }
 
-  testWidgets('before the day: the lotus hero and the orbit', (tester) async {
+  testWidgets('before the day: the night hero and the orbit', (tester) async {
     await pump(tester, alice(12));
 
     final (gradient, colors) = gradientOf(tester);
@@ -99,7 +99,7 @@ void main() {
     expect(find.byType(WishedPill), findsOneWidget);
   });
 
-  testWidgets('the day after: the lotus hero, « Hier », no actions inside', (
+  testWidgets('the day after: the night hero, « Hier », no actions inside', (
     tester,
   ) async {
     await pump(tester, alice(-1));

@@ -13,8 +13,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Surface du héros (signature S1) : dégradé lotus → nuage avant le jour J,
-/// dégradé de fête le jour J ([celebrating]), avec les pétales (S4) qui
+/// Surface du héros (signature S1) : dégradé nuit avant le jour J,
+/// dégradé saphir de fête le jour J ([celebrating]), avec les pétales (S4) qui
 /// tombent derrière [child] une fois par personne et par jour.
 class HeroSurface extends ConsumerWidget {
   const HeroSurface({

@@ -14,9 +14,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// nouvelle soit prête ; pour une autre série ([name]), la jaquette.
 ///
 /// Sans image, ou tant qu'elle n'est pas chargée (hors ligne sans copie :
-/// jamais), une « jaquette » lotus : à partir de 72 dp le nom composé en haut, en dessous
-/// les initiales, avec la pliure côté dos et le bandeau du bas dès 48 dp. Un
-/// repli qui reste un livre, jamais un trou ni une icône d'erreur.
+/// jamais), une « jaquette » tonale : à partir de 72 dp le nom composé en haut,
+/// en dessous les initiales, avec la pliure côté dos et le bandeau du bas dès
+/// 48 dp. Un repli qui reste un livre, jamais un trou ni une icône d'erreur.
 /// Décorative : le nom est lu à côté.
 class SeriesCover extends ConsumerWidget {
   const SeriesCover({
@@ -24,16 +24,16 @@ class SeriesCover extends ConsumerWidget {
     required this.name,
     this.imageUrl,
     this.width = defaultWidth,
-    this.onLotus = false,
+    this.onTonal = false,
   });
 
   final String name;
   final String? imageUrl;
   final double width;
 
-  /// Posée sur un conteneur lotus (`secondaryContainer`) : le repli prend la
-  /// toile et l'encre framboise, sinon il s'y fondrait.
-  final bool onLotus;
+  /// Posée sur un conteneur tonal (`secondaryContainer`) : le repli prend la
+  /// toile et l'encre `primary`, sinon il s'y fondrait.
+  final bool onTonal;
 
   /// Largeur dans une ligne de l'étagère.
   static const double defaultWidth = 56;
@@ -41,10 +41,10 @@ class SeriesCover extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
-    final background = onLotus
+    final background = onTonal
         ? colorScheme.surface
         : colorScheme.secondaryContainer;
-    final ink = onLotus
+    final ink = onTonal
         ? colorScheme.primary
         : colorScheme.onSecondaryContainer;
     final radius = BorderRadius.all(

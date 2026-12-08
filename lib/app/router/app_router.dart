@@ -189,7 +189,7 @@ class _SettingsPage extends ConsumerWidget {
 
 /// Démarrage : session et verrou biométrique pas encore connus (quelques
 /// millisecondes). Un fond neutre, plutôt que la bienvenue qui clignoterait
-/// avant l'app ou le verrou ; peint en prune nuit, la couleur du splash natif
+/// avant l'app ou le verrou ; peint en encre de nuit, la couleur du splash natif
 /// (surface du thème sombre), pour qu'aucun écran clair ne s'intercale (D28).
 class _StartupScreen extends StatelessWidget {
   const _StartupScreen();
