@@ -1,6 +1,8 @@
+import 'package:an_ki/core/services/biometric_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 /// In-memory mock of the `local_auth` and `flutter_secure_storage` platform
@@ -17,6 +19,21 @@ class FakeBiometricChannels {
 
   /// Le stockage sécurisé échoue à chaque appel (clé du Keystore perdue).
   bool storageFails = false;
+
+  /// Levée par `authenticate`, comme local_auth le fait sur Android pour une
+  /// invite fermée ou une empreinte bloquée : le canal simulé ne sait lever
+  /// que des `PlatformException`.
+  LocalAuthException? authenticateException;
+
+  /// Levée par `getAvailableBiometrics`, comme local_auth le fait sur Android
+  /// sans écran pour l'invite (`uiUnavailable`).
+  LocalAuthException? availableBiometricsException;
+
+  /// Vrai service biométrique sur ces canaux, [authenticateException] et
+  /// [availableBiometricsException] comprises.
+  late final BiometricService biometricService = BiometricService(
+    _FakeLocalAuthentication(this),
+  );
 
   static const _localAuth = MethodChannel('plugins.flutter.io/local_auth');
   static const _secureStorage = MethodChannel(
@@ -71,6 +88,43 @@ class FakeBiometricChannels {
   void uninstall() {
     _messenger.setMockMethodCallHandler(_localAuth, null);
     _messenger.setMockMethodCallHandler(_secureStorage, null);
+  }
+}
+
+/// Client local_auth qui passe par les canaux simulés, sauf quand
+/// [FakeBiometricChannels.authenticateException] est posée.
+class _FakeLocalAuthentication extends LocalAuthentication {
+  _FakeLocalAuthentication(this._channels);
+
+  final FakeBiometricChannels _channels;
+
+  @override
+  Future<List<BiometricType>> getAvailableBiometrics() async {
+    if (_channels.availableBiometricsException case final exception?) {
+      throw exception;
+    }
+    return super.getAvailableBiometrics();
+  }
+
+  @override
+  Future<bool> authenticate({
+    required String localizedReason,
+    // Type élargi : `AuthMessages` n'est pas exporté par local_auth. Textes
+    // ignorés : le service n'en passe pas, ceux du plugin s'appliquent.
+    Iterable<Object> authMessages = const <Object>[],
+    bool biometricOnly = false,
+    bool sensitiveTransaction = true,
+    bool persistAcrossBackgrounding = false,
+  }) async {
+    if (_channels.authenticateException case final exception?) {
+      throw exception;
+    }
+    return super.authenticate(
+      localizedReason: localizedReason,
+      biometricOnly: biometricOnly,
+      sensitiveTransaction: sensitiveTransaction,
+      persistAcrossBackgrounding: persistAcrossBackgrounding,
+    );
   }
 }
 

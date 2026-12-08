@@ -1,5 +1,6 @@
 import 'package:an_ki/core/services/biometric_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:local_auth/local_auth.dart';
 
 import '../../support/platform_mocks.dart';
 
@@ -7,11 +8,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late FakeBiometricChannels channels;
-  final service = BiometricService.instance;
+  late BiometricService service;
 
   setUp(() {
     channels = FakeBiometricChannels();
     channels.install();
+    service = channels.biometricService;
   });
 
   tearDown(() => channels.uninstall());
@@ -48,6 +50,14 @@ void main() {
 
       expect(await service.canUseFingerprint(), isFalse);
     });
+
+    test('is false when local_auth has no screen for the prompt', () async {
+      channels.availableBiometricsException = const LocalAuthException(
+        code: LocalAuthExceptionCode.uiUnavailable,
+      );
+
+      expect(await service.canUseFingerprint(), isFalse);
+    });
   });
 
   group('authenticate', () {
@@ -72,6 +82,42 @@ void main() {
       channels.throwPlatformException = true;
 
       expect(await service.authenticate(reason: 'Empreinte ?'), isFalse);
+    });
+
+    // local_auth lève une LocalAuthException, pas une PlatformException,
+    // pour une invite fermée : ce n'est pas un échec à annoncer.
+    for (final code in const [
+      LocalAuthExceptionCode.userCanceled,
+      LocalAuthExceptionCode.systemCanceled,
+      LocalAuthExceptionCode.timeout,
+      LocalAuthExceptionCode.userRequestedFallback,
+      LocalAuthExceptionCode.authInProgress,
+    ]) {
+      test(
+        'returns false when the prompt is dismissed (${code.name})',
+        () async {
+          channels.authenticateException = LocalAuthException(code: code);
+
+          expect(await service.authenticate(reason: 'Empreinte ?'), isFalse);
+        },
+      );
+    }
+
+    test('throws when the fingerprint cannot be used', () async {
+      channels.authenticateException = const LocalAuthException(
+        code: LocalAuthExceptionCode.biometricLockout,
+      );
+
+      await expectLater(
+        service.authenticate(reason: 'Empreinte ?'),
+        throwsA(
+          isA<LocalAuthException>().having(
+            (e) => e.code,
+            'code',
+            LocalAuthExceptionCode.biometricLockout,
+          ),
+        ),
+      );
     });
   });
 

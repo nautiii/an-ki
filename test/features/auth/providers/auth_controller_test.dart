@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:mock_exceptions/mock_exceptions.dart';
 
 import '../../../support/fake_providers.dart'
@@ -149,6 +150,7 @@ void main() {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
       overrides: [
+        biometricServiceProvider.overrideWithValue(channels.biometricService),
         authRepositoryProvider.overrideWithValue(
           repository ??
               AuthRepository(
@@ -764,6 +766,44 @@ void main() {
         expect(ok, isFalse);
         expect(failureOf(container), isNull);
         expect(container.read(authAccessProvider), AuthAccess.locked);
+      });
+
+      // local_auth lève une LocalAuthException pour une invite fermée : elle
+      // ne doit pas s'annoncer comme une empreinte non vérifiée.
+      test(
+        'stays locked without a failure when the prompt is cancelled',
+        () async {
+          final (container, _) = await lockedSession();
+          channels.authenticateException = const LocalAuthException(
+            code: LocalAuthExceptionCode.userCanceled,
+          );
+
+          final ok = await controllerOf(container)
+              .unlockWithBiometrics(reason: _reason);
+
+          expect(ok, isFalse);
+          expect(
+            container.read(authControllerProvider),
+            isA<AsyncData<void>>(),
+          );
+          expect(container.read(authAccessProvider), AuthAccess.locked);
+          expect(channels.storage[_tokenKey], 'tok');
+        },
+      );
+
+      test('reports a failure when the fingerprint is locked out', () async {
+        final (container, _) = await lockedSession();
+        channels.authenticateException = const LocalAuthException(
+          code: LocalAuthExceptionCode.biometricLockout,
+        );
+
+        final ok = await controllerOf(container)
+            .unlockWithBiometrics(reason: _reason);
+
+        expect(ok, isFalse);
+        expect(failureOf(container), AuthFailure.biometricFailed);
+        expect(container.read(authAccessProvider), AuthAccess.locked);
+        expect(channels.storage[_tokenKey], 'tok');
       });
 
       test('signs out when the token was revoked', () async {

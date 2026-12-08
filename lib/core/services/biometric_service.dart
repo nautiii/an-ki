@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -5,11 +6,27 @@ import 'package:local_auth/local_auth.dart';
 import 'package:uuid/uuid.dart';
 
 class BiometricService {
-  BiometricService._();
+  @visibleForTesting
+  BiometricService(this._auth);
+
+  BiometricService._() : _auth = LocalAuthentication();
 
   static final BiometricService instance = BiometricService._();
 
-  final LocalAuthentication _auth = LocalAuthentication();
+  /// Codes de local_auth qui disent une invite fermée sans échec : par
+  /// l'utilisateur, par le système (app passée en arrière-plan), par
+  /// l'expiration, parce qu'une autre invite est déjà ouverte, ou par un
+  /// repli demandé (iOS : « Saisir le code » après un échec ; AnKi n'en offre
+  /// pas, l'écran garde ses autres connexions).
+  static const _dismissals = {
+    LocalAuthExceptionCode.userCanceled,
+    LocalAuthExceptionCode.systemCanceled,
+    LocalAuthExceptionCode.timeout,
+    LocalAuthExceptionCode.userRequestedFallback,
+    LocalAuthExceptionCode.authInProgress,
+  };
+
+  final LocalAuthentication _auth;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
   static const String _biometricTokenKey = 'biometric_auth_token';
@@ -32,17 +49,26 @@ class BiometricService {
           availableBiometrics.contains(BiometricType.strong);
     } on PlatformException {
       return false;
+    } on LocalAuthException {
+      // Sans écran pour l'invite (`uiUnavailable`) : pas d'empreinte ici.
+      return false;
     }
   }
 
   /// Lance l'authentification biométrique (Empreinte uniquement, pas de PIN).
-  /// [reason] : texte de l'invite, choisi et traduit par l'UI.
+  /// [reason] : texte de l'invite, choisi et traduit par l'UI. Faux pour une
+  /// empreinte refusée ou une invite fermée ([_dismissals]) ; lève
+  /// `LocalAuthException` quand l'empreinte ne peut pas servir (trop
+  /// d'essais, doigt retiré, capteur indisponible), pour que l'écran le dise.
   Future<bool> authenticate({required String reason}) async {
     try {
       return await _auth.authenticate(
         localizedReason: reason,
         biometricOnly: true,
       );
+    } on LocalAuthException catch (error) {
+      if (_dismissals.contains(error.code)) return false;
+      rethrow;
     } on PlatformException {
       return false;
     }
