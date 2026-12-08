@@ -38,20 +38,22 @@ class VolumeLookup {
   /// Le livre [isbn] (un ISBN-13 normalisé) ; null quand les deux catalogues
   /// ont répondu sans le connaître.
   ///
-  /// Sa couverture : la première servie de celle de la BnF pour ce tome, puis
-  /// de celle de Decitre (`decitreCoverUrl`), chacune téléchargée dans le
-  /// cache du téléphone avec [download], pour s'afficher aussitôt (seulement
-  /// vérifiée sinon) ; à défaut la vignette de Google, plus petite.
-  /// `settled` du résultat est faux quand un catalogue a échoué, ou qu'aucune
-  /// couverture n'a été trouvée alors que l'une n'a pas pu être vérifiée
-  /// (réseau).
+  /// Sa couverture : la première servie de celle de la BnF pour ce tome, de
+  /// celle de Decitre (`decitreCoverUrl`), puis de la vignette de Google,
+  /// plus petite ; téléchargée dans le cache du téléphone avant d'être
+  /// rendue, pour s'afficher aussitôt. `settled` du résultat est faux quand
+  /// un catalogue a échoué, ou qu'aucune couverture n'a été trouvée alors
+  /// que l'une n'a pas pu être vérifiée (réseau).
   ///
   /// Une source en échec est ignorée si l'autre connaît le livre. Sinon,
   /// l'échec remonte, pour que le livre reste « en attente » plutôt
   /// qu'« introuvable » : [BookFailure.network] dès qu'une source était
   /// injoignable, puis [BookFailure.quotaExceeded], puis
   /// [BookFailure.unavailable].
-  Future<IdentifiedVolume?> lookUp(String isbn, {bool download = true}) async {
+  ///
+  /// [urgent] (un scan que l'écran attend) : sa couverture passe devant les
+  /// téléchargements de fond.
+  Future<IdentifiedVolume?> lookUp(String isbn, {bool urgent = false}) async {
     final (bnf, google) = await (
       _ask(() => _bnf.fetchByIsbn(isbn)),
       _ask(() => _google.fetchByIsbn(isbn)),
@@ -61,13 +63,11 @@ class VolumeLookup {
       final cover = await firstCover(_covers, [
         ?identified.metadata.catalogCoverUrl,
         ?decitreCoverUrl(isbn),
-      ], download: download);
+        ?identified.metadata.imageUrl,
+      ], urgent: urgent);
       return IdentifiedVolume(
         isbn: isbn,
-        metadata: switch (cover.url) {
-          final url? => _withImage(identified.metadata, url),
-          null => identified.metadata,
-        },
+        metadata: _withImage(identified.metadata, cover.url),
         guess: identified.guess,
         settled: bnf.failure == null && google.failure == null && cover.settled,
       );
@@ -86,7 +86,9 @@ class VolumeLookup {
   /// La notice du tome [number] de la série [seriesName] (clés [keys]), pour
   /// un tome ajouté sans ISBN : la BnF d'abord, puis Google Books quand elle
   /// n'en a pas et que [askGoogle] le permet ; [backfillRecordOf] choisit,
-  /// l'éditeur [publisher] d'abord.
+  /// l'éditeur [publisher] d'abord. Sa vignette n'est gardée qu'une fois
+  /// téléchargée dans le cache du téléphone (sinon le rattrapage, par ISBN,
+  /// la cherchera).
   ///
   /// `settled` vrai quand la réponse est définitive (une notice, ou aucune
   /// des sources interrogées n'en a) ; faux quand Google, nécessaire, n'a pas
@@ -105,7 +107,9 @@ class VolumeLookup {
       await _bnf.searchVolume(seriesName, number),
       publisher: publisher,
     );
-    if (fromBnf != null) return (record: fromBnf, settled: true);
+    if (fromBnf != null) {
+      return (record: await _withDownloadedImage(fromBnf), settled: true);
+    }
     if (!askGoogle) return (record: null, settled: false);
     final List<BookMetadata> google;
     try {
@@ -113,10 +117,26 @@ class VolumeLookup {
     } on BookFailure {
       return (record: null, settled: false);
     }
+    final fromGoogle = backfillRecordOf(
+      keys,
+      number,
+      google,
+      publisher: publisher,
+    );
     return (
-      record: backfillRecordOf(keys, number, google, publisher: publisher),
+      record: fromGoogle == null
+          ? null
+          : await _withDownloadedImage(fromGoogle),
       settled: true,
     );
+  }
+
+  /// [record], son image gardée seulement si elle est désormais sur le
+  /// téléphone.
+  Future<BookMetadata> _withDownloadedImage(BookMetadata record) async {
+    final url = record.imageUrl;
+    if (url == null || await _covers.fetch(url) == true) return record;
+    return _withImage(record, null);
   }
 }
 

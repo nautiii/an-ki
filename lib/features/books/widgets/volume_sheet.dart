@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:an_ki/features/books/domain/series_artwork.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_view.dart';
 import 'package:an_ki/features/books/widgets/classify_sheet.dart';
@@ -53,9 +52,6 @@ class VolumeSheet extends ConsumerWidget {
     return _VolumeDetails(
       volume: volume,
       seriesName: series?.name,
-      // Sans couverture du tome, l'image de sa série : jamais celle d'un
-      // autre tome, qui tromperait.
-      seriesImageUrl: series == null ? null : artworkUrlOf(series),
       missingPrevious: ref.watch(missingPreviousProvider(volumeId)),
     );
   }
@@ -65,7 +61,6 @@ class _VolumeDetails extends StatelessWidget {
   const _VolumeDetails({
     required this.volume,
     required this.seriesName,
-    required this.seriesImageUrl,
     required this.missingPrevious,
   });
 
@@ -73,9 +68,6 @@ class _VolumeDetails extends StatelessWidget {
 
   /// Nom de la série du tome ; null s'il est à classer.
   final String? seriesName;
-
-  /// L'image de la série (AniList), montrée quand le tome n'a pas la sienne.
-  final String? seriesImageUrl;
 
   /// Numéros d'avant que sa série n'a pas : « J'ai aussi les tomes 1 à 4 ».
   final List<int> missingPrevious;
@@ -112,10 +104,9 @@ class _VolumeDetails extends StatelessWidget {
         children: [
           _Header(
             volume: volume,
-            imageUrl: switch (volume.imageUrl) {
-              final url? when url.isNotEmpty => url,
-              _ => seriesImageUrl,
-            },
+            // Sans couverture du tome, la jaquette : jamais l'image d'un
+            // autre tome ni celle de la série, qui tromperaient.
+            imageUrl: volume.imageUrl,
             coverName: seriesName ?? volume.title,
             title: title,
             overline: classified
@@ -197,7 +188,7 @@ class _Header extends StatelessWidget {
 
   final Volume volume;
 
-  /// L'image de la couverture : celle du tome, sinon celle de sa série.
+  /// La couverture du tome ; null sans elle (la jaquette).
   final String? imageUrl;
 
   /// Le nom que porte une couverture sans image : celui de la série.

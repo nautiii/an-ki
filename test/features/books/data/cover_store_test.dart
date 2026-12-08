@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -123,7 +124,7 @@ void main() {
 
       expect(await store.fetch(_bnf), isNull);
       status = 429;
-      expect(await store.exists(_bnf), isNull);
+      expect(await store.load(_bnf), isNull);
       status = 200;
       expect(await store.fetch(_bnf), isTrue);
     });
@@ -145,7 +146,7 @@ void main() {
 
       expect(await store.load('not a url'), isNull);
       expect(await store.fetch('file:///cover.jpg'), isFalse);
-      expect(await store.exists('/relative.jpg'), isFalse);
+      expect(await store.has('/relative.jpg'), isFalse);
       expect(requests, isEmpty);
     });
 
@@ -227,23 +228,29 @@ void main() {
     });
   });
 
-  group('exists', () {
-    test('asks the head only: true for an image, false otherwise', () async {
-      final store = storeAnswering(
-        (request) => request.url.path.contains('none')
-            ? http.Response('', 500, headers: {'content-type': 'text/html'})
-            : http.Response('', 200, headers: {'content-type': 'image/jpeg'}),
-      );
+  group('has and fetch', () {
+    test('an image on the phone is there, without network', () async {
+      final small = jpeg(40, 60);
+      final store = storeAnswering((_) => image(small));
 
-      expect(await store.exists(_bnf), isTrue);
-      expect(await store.exists('https://catalogue.bnf.fr/none'), isFalse);
-      expect(requests.map((r) => r.method), ['HEAD', 'HEAD']);
+      expect(await store.has(_anilist), isFalse);
+      expect(await store.fetch(_anilist), isTrue);
+      expect(await store.has(_anilist), isTrue);
+
+      final again = storeAnswering((_) => throw StateError('no network'));
+      expect(await again.has(_anilist), isTrue);
+      expect(await again.fetch(_anilist), isTrue);
+      expect(requests, hasLength(1));
     });
 
-    test('a network failure is unknown', () async {
-      final store = storeAnswering((_) => throw http.ClientException('off'));
+    test('without a folder, nothing is on the phone', () async {
+      final store = storeAnswering(
+        (_) => image(jpeg(40, 60)),
+        directory: () async => throw const FileSystemException('none'),
+      );
 
-      expect(await store.exists(_bnf), isNull);
+      expect(await store.fetch(_anilist), isTrue);
+      expect(await store.has(_anilist), isFalse);
     });
   });
 
@@ -263,12 +270,155 @@ void main() {
     );
 
     await Future.wait([
-      store.exists('https://catalogue.bnf.fr/a'),
-      store.exists('https://catalogue.bnf.fr/b'),
-      store.exists('https://catalogue.bnf.fr/c'),
+      store.fetch('https://catalogue.bnf.fr/a'),
+      store.load('https://catalogue.bnf.fr/b'),
+      store.fetch('https://catalogue.bnf.fr/c'),
     ]);
 
     expect(most, 1);
+  });
+
+  group('priority', () {
+    /// Un cache dont chaque réponse attend [release] ; [asked] retient les
+    /// chemins demandés, dans l'ordre où ils partent.
+    ({CoverStore store, List<String> asked, Completer<void> release}) gated() {
+      final asked = <String>[];
+      final release = Completer<void>();
+      final small = jpeg(40, 60);
+      final store = CoverStore(
+        httpClient: MockClient((request) async {
+          asked.add(request.url.path);
+          await release.future;
+          return image(small);
+        }),
+        clock: () => now,
+        // Sans dossier : aucune lecture de disque ne change l'ordre
+        // d'arrivée dans la file.
+        directory: () async => throw const FileSystemException('none'),
+      );
+      return (store: store, asked: asked, release: release);
+    }
+
+    test('an image the screen waits for passes the background ones', () async {
+      final (:store, :asked, :release) = gated();
+
+      final all = Future.wait([
+        store.fetch('https://catalogue.bnf.fr/a'),
+        store.fetch('https://catalogue.bnf.fr/b'),
+        store.fetch('https://catalogue.bnf.fr/c'),
+      ]);
+      await pumpEventQueue();
+      final shown = store.load('https://catalogue.bnf.fr/d');
+      await pumpEventQueue();
+      release.complete();
+      await (all, shown).wait;
+
+      // « a » était déjà parti ; « d » passe devant « b » et « c ».
+      expect(asked, ['/a', '/d', '/b', '/c']);
+    });
+
+    test('an image already waiting in the background moves up', () async {
+      final (:store, :asked, :release) = gated();
+
+      final all = Future.wait([
+        store.fetch('https://catalogue.bnf.fr/a'),
+        store.fetch('https://catalogue.bnf.fr/b'),
+        store.fetch('https://catalogue.bnf.fr/c'),
+      ]);
+      await pumpEventQueue();
+      final shown = store.load('https://catalogue.bnf.fr/c');
+      await pumpEventQueue();
+      release.complete();
+      final (fetched, loaded) = await (all, shown).wait;
+
+      expect(asked, ['/a', '/c', '/b']);
+      expect(fetched, [true, true, true]);
+      expect(loaded, isNotNull);
+    });
+
+    test(
+      'an image already on its way in the background: one request',
+      () async {
+        final (:store, :asked, :release) = gated();
+
+        final fetched = store.fetch('https://catalogue.bnf.fr/a');
+        await pumpEventQueue();
+        final shown = store.load('https://catalogue.bnf.fr/a');
+        await pumpEventQueue();
+        release.complete();
+
+        expect(await fetched, isTrue);
+        expect(await shown, isNotNull);
+        expect(asked, ['/a']);
+      },
+    );
+
+    test('images the screen waits for go in their order', () async {
+      final (:store, :asked, :release) = gated();
+
+      final all = Future.wait([
+        store.load('https://catalogue.bnf.fr/a'),
+        store.fetch('https://catalogue.bnf.fr/b'),
+        store.load('https://catalogue.bnf.fr/c'),
+        store.load('https://catalogue.bnf.fr/d'),
+      ]);
+      await pumpEventQueue();
+      release.complete();
+      await all;
+
+      expect(asked, ['/a', '/c', '/d', '/b']);
+    });
+
+    test('a scan the screen waits for passes the background ones', () async {
+      final (:store, :asked, :release) = gated();
+
+      final all = Future.wait([
+        store.fetch('https://catalogue.bnf.fr/a'),
+        store.fetch('https://catalogue.bnf.fr/b'),
+        store.fetch('https://catalogue.bnf.fr/c', urgent: true),
+      ]);
+      await pumpEventQueue();
+      release.complete();
+
+      expect(await all, [true, true, true]);
+      expect(asked, ['/a', '/c', '/b']);
+    });
+
+    test('an address known as no image costs nothing', () async {
+      final store = CoverStore(
+        httpClient: MockClient((_) async => http.Response('', 404)),
+        clock: () => now,
+        directory: () async => folder,
+      );
+      const url = 'https://catalogue.bnf.fr/none';
+
+      expect(store.knownMissing(url), isFalse);
+      expect(await store.fetch(url), isFalse);
+      expect(store.knownMissing(url), isTrue);
+      expect(store.knownMissing('not an address'), isTrue);
+    });
+
+    test('a failure reaches its caller and the queue goes on', () async {
+      final asked = <String>[];
+      final small = jpeg(40, 60);
+      final store = CoverStore(
+        httpClient: MockClient((request) async {
+          asked.add(request.url.path);
+          if (request.url.path == '/a') throw http.ClientException('off');
+          return image(small);
+        }),
+        clock: () => now,
+        directory: () async => folder,
+      );
+
+      final (a, b) = await (
+        store.fetch('https://catalogue.bnf.fr/a'),
+        store.fetch('https://catalogue.bnf.fr/b'),
+      ).wait;
+
+      expect((a, b), (null, true));
+      expect(asked, unorderedEquals(['/a', '/b']));
+    });
   });
 
   test('reduceCover keeps small images and refuses what is no image', () {

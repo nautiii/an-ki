@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:an_ki/features/books/providers/cover_images.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:flutter/material.dart';
@@ -85,6 +89,82 @@ void main() {
       expect(find.byType(Image), findsNWidgets(2));
       // Deux couvertures de même adresse : une seule lecture du cache.
       expect(asked, ['https://img/cached.jpg']);
+    });
+
+    testWidgets('another cover: the previous one stays until it is ready', (
+      tester,
+    ) async {
+      final later = Completer<Uint8List?>();
+      final url = ValueNotifier('https://img/a.jpg');
+      addTearDown(url.dispose);
+      await tester.pumpHarness(
+        ValueListenableBuilder<String>(
+          valueListenable: url,
+          builder: (_, current, _) =>
+              SeriesCover(name: 'One Piece', imageUrl: current),
+        ),
+        overrides: [
+          coverLoaderProvider.overrideWithValue(
+            (asked) => asked.endsWith('a.jpg')
+                ? Future.value(transparentPng)
+                : later.future,
+          ),
+        ],
+      );
+      // Le décodage se fait hors de l'horloge du test.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+      ui.Image? painted() =>
+          tester.widget<RawImage>(find.byType(RawImage)).image;
+      final first = painted();
+      expect(first, isNotNull);
+
+      url.value = 'https://img/b.jpg';
+      await tester.pump();
+
+      // La nouvelle n'est pas là : l'ancienne reste, pas les initiales seules.
+      expect(painted(), same(first));
+      later.complete(null);
+    });
+
+    testWidgets('another series: never the previous series cover', (
+      tester,
+    ) async {
+      final later = Completer<Uint8List?>();
+      final cover = ValueNotifier(('One Piece', 'https://img/a.jpg'));
+      addTearDown(cover.dispose);
+      await tester.pumpHarness(
+        ValueListenableBuilder<(String, String)>(
+          valueListenable: cover,
+          builder: (_, current, _) =>
+              SeriesCover(name: current.$1, imageUrl: current.$2),
+        ),
+        overrides: [
+          coverLoaderProvider.overrideWithValue(
+            (asked) => asked.endsWith('a.jpg')
+                ? Future.value(transparentPng)
+                : later.future,
+          ),
+        ],
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+      ui.Image? painted() =>
+          tester.widget<RawImage>(find.byType(RawImage)).image;
+      expect(painted(), isNotNull);
+
+      // Une ligne de liste filtrée qui passe à une autre série.
+      cover.value = ('Tokyo Ghoul', 'https://img/b.jpg');
+      await tester.pump();
+
+      // La couverture de One Piece ne reste pas : la jaquette de Tokyo Ghoul.
+      expect(painted(), isNull);
+      expect(find.text('TG'), findsOneWidget);
+      later.complete(null);
     });
 
     testWidgets('no copy and no network: the initials stay', (tester) async {

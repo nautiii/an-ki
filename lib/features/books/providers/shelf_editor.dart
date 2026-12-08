@@ -125,7 +125,12 @@ class ShelfEditor extends AsyncNotifier<void> {
           AsyncValue.guard(() => repository.saveScannedVolume(uid, volume)),
         );
       }
-      final result = await _lookedUp(uid, volume, written: existing == null);
+      final result = await _lookedUp(
+        uid,
+        volume,
+        written: existing == null,
+        urgent: true,
+      );
       if (_stale(uid)) return;
       completion = result.completion;
     }
@@ -175,8 +180,9 @@ class ShelfEditor extends AsyncNotifier<void> {
   /// Rattrapage, à l'ouverture de l'étagère : redemande aux catalogues, en
   /// silence, les tomes scannés encore incomplets ([volumesToRefresh] :
   /// introuvables, sans couverture, sans date au jour, à classer), un à la
-  /// fois, [refreshesPerPass] au plus ; la couverture de la BnF est
-  /// seulement vérifiée, pas téléchargée. Ne remplit que ce qui manque : une
+  /// fois, [refreshesPerPass] au plus ; une couverture trouvée est
+  /// téléchargée avant d'être écrite, pour s'afficher aussitôt. Ne remplit
+  /// que ce qui manque : une
   /// couverture, une date plus précise ; un tome à classer ou introuvable
   /// que les catalogues identifient désormais est rangé comme un scan. La
   /// vérification (`coverCheckedAt`) n'avance que si chaque catalogue a
@@ -215,9 +221,7 @@ class ShelfEditor extends AsyncNotifier<void> {
     for (final volume in due) {
       final IdentifiedVolume? found;
       try {
-        found = await ref
-            .read(volumeLookupProvider)
-            .lookUp(volume.isbn!, download: false);
+        found = await ref.read(volumeLookupProvider).lookUp(volume.isbn!);
       } on BookFailure {
         return;
       }
@@ -743,11 +747,13 @@ class ShelfEditor extends AsyncNotifier<void> {
   /// sinon ce qu'il faut écrire : `notFound` quand les catalogues ne le
   /// connaissent pas, rien quand le tome a été retiré ou trouvé entre-temps.
   /// [written] : le tome vient d'être écrit, même si le flux ne le montre
-  /// pas encore.
+  /// pas encore. [urgent] : un scan que l'écran attend, sa couverture passe
+  /// devant les téléchargements de fond.
   Future<({bool ok, _Completion? completion})> _lookedUp(
     String uid,
     Volume volume, {
     bool written = false,
+    bool urgent = false,
   }) async {
     final lookup = ref.read(volumeLookupProvider);
     final isbn = volume.isbn!;
@@ -764,7 +770,7 @@ class ShelfEditor extends AsyncNotifier<void> {
 
     final IdentifiedVolume? found;
     try {
-      found = await lookup.lookUp(isbn);
+      found = await lookup.lookUp(isbn, urgent: urgent);
     } on BookFailure {
       return released(false);
     }

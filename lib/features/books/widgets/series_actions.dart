@@ -264,6 +264,7 @@ class _MergeSheet extends ConsumerWidget {
               children: [
                 for (final entry in others)
                   ListTile(
+                    key: ValueKey(entry.series.id),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.lg,
                     ),

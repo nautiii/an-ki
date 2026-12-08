@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:an_ki/features/books/providers/cover_warmup.dart';
 import 'package:an_ki/features/books/providers/release_check.dart';
 import 'package:an_ki/features/books/providers/series_artwork.dart';
 import 'package:an_ki/features/books/providers/shelf_editor.dart';
@@ -18,7 +19,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// prochain tome des séries dues (`ReleaseCheck.checkStale`) et cherche
 /// l'image des séries qui n'en ont pas (`SeriesArtworkLookup`) ; la
 /// complétion et cette vérification finies, il rattrape les tomes restés
-/// incomplets (`ShelfEditor.refreshIncomplete`).
+/// incomplets (`ShelfEditor.refreshIncomplete`), puis prépare les couvertures
+/// absentes du téléphone (`CoverWarmup`).
 class PendingCompleter extends ConsumerStatefulWidget {
   const PendingCompleter({
     super.key,
@@ -46,7 +48,8 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
     if (widget.checkReleases) {
       ref
         ..listenManual(releaseCheckProvider, (_, _) {})
-        ..listenManual(seriesArtworkLookupProvider, (_, _) {});
+        ..listenManual(seriesArtworkLookupProvider, (_, _) {})
+        ..listenManual(coverWarmupProvider, (_, _) {});
     }
     _lifecycle = AppLifecycleListener(
       onResume: () {
@@ -69,12 +72,16 @@ class _PendingCompleterState extends ConsumerState<PendingCompleter> {
     // ne double pas leurs recherches, et la BnF ne reçoit pas tout à la fois.
     // Une reprise pendant leur passe ne l'attend pas (elles rendent la main
     // aussitôt) : un chevauchement rare, borné à une recherche à la fois
-    // chacune.
+    // chacune. Les couvertures se préparent en dernier, avec ce que les
+    // passes ont écrit.
+    final warmup = ref.read(coverWarmupProvider.notifier);
     unawaited(
       (
-        editor.completePending(),
-        ref.read(releaseCheckProvider.notifier).checkStale(),
-      ).wait.then((_) => editor.refreshIncomplete()),
+            editor.completePending(),
+            ref.read(releaseCheckProvider.notifier).checkStale(),
+          ).wait
+          .then((_) => editor.refreshIncomplete())
+          .then((_) => warmup.warmCovers()),
     );
     unawaited(
       ref.read(seriesArtworkLookupProvider.notifier).illustrateMissing(),

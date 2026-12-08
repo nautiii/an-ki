@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -28,7 +29,8 @@ final coverStoreProvider = Provider<CoverStore>(
 /// les images vues le moins récemment partent en premier. Une adresse qui
 /// n'est pas une image (la BnF répond 500 sans couverture) n'est plus
 /// redemandée de la session. Les requêtes à la BnF partent une à la fois :
-/// elle a déjà refusé des rafales (D15).
+/// elle a déjà refusé des rafales (D15) ; une image que l'écran attend
+/// ([load]) passe devant celles que les passes de fond préparent ([fetch]).
 class CoverStore {
   CoverStore({
     required this._httpClient,
@@ -61,15 +63,19 @@ class CoverStore {
   /// qu'une fois.
   final _inFlight = <String, Future<Uint8List?>>{};
 
-  /// Dernière requête vers un hôte servi une requête à la fois.
-  final _queues = <String, Future<void>>{};
+  /// File de chaque hôte servi une requête à la fois.
+  final _queues = <String, _HostQueue>{};
 
   /// Taille du dossier, comptée à la première écriture.
   int? _size;
 
   /// L'image de [url], du disque ou du réseau ; null quand l'adresse n'est
   /// pas une image, ou que le réseau a échoué (redemandée plus tard).
-  Future<Uint8List?> load(String url) async {
+  ///
+  /// [urgent] (l'écran l'attend) : dans la file de son hôte, elle passe
+  /// devant les images que les passes de fond préparent, même quand l'une
+  /// d'elles l'a déjà demandée.
+  Future<Uint8List?> load(String url, {bool urgent = true}) async {
     if (_notImages.contains(url) || _uriOf(url) == null) return null;
     final file = await _fileOf(url);
     if (file != null) {
@@ -81,49 +87,61 @@ class CoverStore {
         // Absente (ou illisible) : téléchargée ci-dessous.
       }
     }
+    if (_inFlight[url] case final pending?) {
+      if (urgent) _queues[_uriOf(url)!.host]?.promote(url);
+      return pending;
+    }
     // Le rappel ne rend rien : rendre la future retirée (`remove`) ferait
     // attendre `whenComplete` sur elle-même.
-    return _inFlight[url] ??= _download(url, file).whenComplete(() {
-      _inFlight.remove(url);
-    });
+    return _inFlight[url] = _download(url, file, urgent: urgent).whenComplete(
+      () {
+        _inFlight.remove(url);
+      },
+    );
   }
 
-  /// Télécharge l'image de [url] pour qu'elle s'affiche aussitôt plus tard ;
-  /// vrai quand elle est là, faux quand l'adresse n'est pas une image, null
-  /// quand le réseau a échoué (à redemander).
-  Future<bool?> fetch(String url) async {
-    if (await load(url) != null) return true;
-    return _notImages.contains(url) || _uriOf(url) == null ? false : null;
-  }
-
-  /// Vrai quand [url] sert une image, sans la télécharger (`HEAD`) ; faux
-  /// quand elle n'en sert pas ; null quand le réseau a échoué.
-  Future<bool?> exists(String url) async {
-    final uri = _uriOf(url);
-    if (_notImages.contains(url) || uri == null) return false;
+  /// Vrai quand l'image de [url] est déjà sur le téléphone : elle
+  /// s'affichera aussitôt, sans réseau.
+  Future<bool> has(String url) async {
+    if (_uriOf(url) == null) return false;
+    final file = await _fileOf(url);
+    if (file == null) return false;
     try {
-      final response = await _serialized(
-        uri,
-        () => _httpClient.head(uri).timeout(catalogTimeout),
-      );
-      if (_transient.contains(response.statusCode)) return null;
-      final image = _isImage(response.statusCode, response.headers);
-      if (!image) _notImages.add(url);
-      return image;
-    } on Exception catch (e) {
-      debugPrint('Cover check failed: $e');
-      return null;
+      return await file.exists();
+    } on FileSystemException {
+      return false;
     }
   }
 
-  Future<Uint8List?> _download(String url, File? file) async {
+  /// Vrai quand [url] est déjà connue pour ne pas être une image : [fetch]
+  /// rendrait faux sans rien demander.
+  bool knownMissing(String url) =>
+      _notImages.contains(url) || _uriOf(url) == null;
+
+  /// Télécharge l'image de [url] pour qu'elle s'affiche aussitôt plus tard,
+  /// derrière les images que l'écran attend, sauf [urgent] (un scan que
+  /// l'écran attend) ; vrai quand elle est là (déjà sur le téléphone : sans
+  /// réseau), faux quand l'adresse n'est pas une image, null quand le réseau
+  /// a échoué (à redemander).
+  Future<bool?> fetch(String url, {bool urgent = false}) async {
+    if (knownMissing(url)) return false;
+    if (await has(url)) return true;
+    if (await load(url, urgent: urgent) != null) return true;
+    return _notImages.contains(url) ? false : null;
+  }
+
+  Future<Uint8List?> _download(
+    String url,
+    File? file, {
+    required bool urgent,
+  }) async {
     final uri = _uriOf(url)!;
     final http.Response response;
     try {
       // Le délai d'un catalogue pour les en-têtes ; le corps (jusqu'à 700 Ko
       // à la BnF) a plus de temps sur un réseau lent. Dans la file de
       // l'hôte : la requête suivante attend la fin de celle-ci.
-      response = await _serialized(uri, () async {
+      response = await _serialized(uri, url, urgent: urgent, () async {
         final streamed = await _httpClient
             .send(http.Request('GET', uri))
             .timeout(catalogTimeout);
@@ -160,14 +178,18 @@ class CoverStore {
   bool _isImage(int status, Map<String, String> headers) =>
       status == 200 && (headers['content-type'] ?? '').startsWith('image/');
 
-  /// [request] vers l'hôte de [uri], après la précédente quand cet hôte est
-  /// servi une requête à la fois.
-  Future<T> _serialized<T>(Uri uri, Future<T> Function() request) {
+  /// [request] (l'image [url]) vers l'hôte de [uri], dans sa file quand cet
+  /// hôte est servi une requête à la fois ; [urgent] passe devant.
+  Future<T> _serialized<T>(
+    Uri uri,
+    String url,
+    Future<T> Function() request, {
+    required bool urgent,
+  }) {
     if (!_oneAtATime.contains(uri.host)) return request();
-    final previous = _queues[uri.host] ?? Future<void>.value();
-    final result = previous.then((_) => request());
-    _queues[uri.host] = result.then<void>((_) {}, onError: (Object _) {});
-    return result;
+    return _queues
+        .putIfAbsent(uri.host, _HostQueue.new)
+        .add(url, request, urgent: urgent);
   }
 
   Future<Directory?> _openFolder() async {
@@ -234,20 +256,18 @@ class CoverStore {
   }
 }
 
-/// La première de [candidates] que [covers] sert comme image, dans l'ordre
-/// (téléchargée dans le cache avec [download], seulement vérifiée sinon) ;
-/// `settled` faux quand aucune n'en sert et que l'une n'a pas pu être
-/// vérifiée (réseau).
+/// La première de [candidates] que [covers] sert comme image, dans l'ordre,
+/// téléchargée dans le cache du téléphone : une adresse rendue s'affiche
+/// aussitôt. `settled` faux quand aucune n'en sert et que l'une n'a pas pu
+/// être vérifiée (réseau). [urgent] : l'écran attend (voir [CoverStore.fetch]).
 Future<({String? url, bool settled})> firstCover(
   CoverStore covers,
   List<String> candidates, {
-  bool download = true,
+  bool urgent = false,
 }) async {
   var settled = true;
   for (final candidate in candidates) {
-    final served = download
-        ? await covers.fetch(candidate)
-        : await covers.exists(candidate);
+    final served = await covers.fetch(candidate, urgent: urgent);
     if (served == true) return (url: candidate, settled: true);
     if (served == null) settled = false;
   }
@@ -256,6 +276,67 @@ Future<({String? url, bool settled})> firstCover(
 
 /// Hôtes servis une requête à la fois.
 const _oneAtATime = {'catalogue.bnf.fr'};
+
+/// Les requêtes d'un hôte servi une requête à la fois : les urgentes (l'écran
+/// attend) d'abord, dans l'ordre d'arrivée, puis celles des passes de fond.
+class _HostQueue {
+  final _urgent = Queue<_Job<Object?>>();
+  final _background = Queue<_Job<Object?>>();
+  bool _running = false;
+
+  /// [request] (l'image [url]) mise en file ; sa réponse, une fois servie.
+  Future<T> add<T>(
+    String url,
+    Future<T> Function() request, {
+    required bool urgent,
+  }) {
+    final job = _Job<T>(url, request);
+    (urgent ? _urgent : _background).add(job);
+    unawaited(_drain());
+    return job.done.future;
+  }
+
+  /// L'image [url], attendue en fond, passe avec les urgentes.
+  void promote(String url) {
+    final waiting = _background.where((job) => job.url == url).firstOrNull;
+    if (waiting == null) return;
+    _background.remove(waiting);
+    _urgent.add(waiting);
+  }
+
+  Future<void> _drain() async {
+    if (_running) return;
+    _running = true;
+    try {
+      while (_urgent.isNotEmpty || _background.isNotEmpty) {
+        final job = _urgent.isNotEmpty
+            ? _urgent.removeFirst()
+            : _background.removeFirst();
+        await job.run();
+      }
+    } finally {
+      _running = false;
+    }
+  }
+}
+
+/// Une requête en file et sa réponse à venir.
+class _Job<T> {
+  _Job(this.url, this._request);
+
+  final String url;
+  final Future<T> Function() _request;
+  final done = Completer<T>();
+
+  /// Sert la requête ; son échec va à celui qui l'attend, jamais à la file.
+  Future<void> run() async {
+    try {
+      done.complete(await _request());
+    } on Object catch (error, stack) {
+      done.completeError(error, stack);
+    }
+  }
+}
 
 /// Réponses passagères : ni une image ni une absence d'image.
 const _transient = {408, 429, 502, 503, 504};

@@ -4,6 +4,7 @@ import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/anilist_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/books/data/cover_store.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/series_artwork.dart';
@@ -33,6 +34,7 @@ const _onePiece = ArtworkCandidate(
 void main() {
   late RecordingBookshelfRepository shelf;
   late RecordingAniListCatalog aniList;
+  late RecordingCoverStore covers;
 
   ProviderContainer makeContainer({String? uid = 'u1', Override? session}) {
     final container = ProviderContainer.test(
@@ -40,6 +42,7 @@ void main() {
       overrides: [
         bookshelfRepositoryProvider.overrideWithValue(shelf),
         aniListCatalogProvider.overrideWithValue(aniList),
+        coverStoreProvider.overrideWithValue(covers),
         session ?? currentUidProvider.overrideWithValue(uid),
         clockProvider.overrideWithValue(() => _now),
       ],
@@ -64,6 +67,7 @@ void main() {
     aniList = RecordingAniListCatalog({
       'One Piece': [_onePiece],
     });
+    covers = RecordingCoverStore(answer: true);
   });
 
   test('stores the matching artwork, or the miss, for each series', () async {
@@ -85,6 +89,47 @@ void main() {
       artworkOf('bs'),
       SeriesArtwork(forName: 'Blacksad', checkedAt: _now),
     );
+  });
+
+  test('the image is on the phone before its address is written', () async {
+    final container = makeContainer();
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(covers.fetched, ['https://a/op.jpg']);
+    expect(covers.kept, {'https://a/op.jpg'});
+  });
+
+  test('an address that serves no image is a miss', () async {
+    covers = RecordingCoverStore();
+    final container = makeContainer();
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(
+      artworkOf('op'),
+      SeriesArtwork(forName: 'One Piece', checkedAt: _now),
+    );
+  });
+
+  test('the image not downloaded (network): nothing written, the pass '
+      'stops and the next one asks again', () async {
+    covers = RecordingCoverStore(answer: null);
+    final container = makeContainer();
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(aniList.asked, ['One Piece']);
+    expect(artworkOf('op'), isNull);
+
+    covers = RecordingCoverStore(answer: true);
+    final next = makeContainer();
+    await lookupOf(next).illustrateMissing();
+    await flush();
+    expect(artworkOf('op')?.url, 'https://a/op.jpg');
   });
 
   test('a series already illustrated is not asked again', () async {
@@ -171,6 +216,40 @@ void main() {
     // Le nouveau nom est cherché à la passe suivante.
     await lookupOf(container).illustrateMissing();
     expect(aniList.asked, ['One Piece', 'One Pièce']);
+  });
+
+  test('keys merged in during the lookup: written at the next pass', () async {
+    const titans = ArtworkCandidate(
+      titles: ['Shingeki no Kyojin'],
+      imageUrl: 'https://a/snk.jpg',
+    );
+    final gate = Completer<void>();
+    aniList = RecordingAniListCatalog({
+      'Titans': [titans],
+    })..gate = gate.future;
+    shelf = RecordingBookshelfRepository(series: [_series('t', 'Titans')]);
+    final container = makeContainer();
+
+    final pass = lookupOf(container).illustrateMissing();
+    await flush();
+    // Une fusion apporte le titre japonais : l'œuvre trouvée devient la
+    // bonne, mais pas avec les clés de la recherche.
+    await shelf.mergeSeries(
+      'u1',
+      sourceId: 'snk',
+      targetId: 't',
+      keys: ['shingeki no kyojin'],
+    );
+    await flush();
+    gate.complete();
+    await pass;
+    await flush();
+
+    expect(artworkOf('t'), isNull);
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+    expect(artworkOf('t')?.url, 'https://a/snk.jpg');
   });
 
   test(

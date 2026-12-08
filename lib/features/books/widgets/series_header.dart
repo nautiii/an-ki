@@ -60,6 +60,8 @@ class SeriesHeader extends ConsumerWidget {
                 ),
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
+                // Une autre couverture : le fond d'avant reste jusqu'à elle.
+                gaplessPlayback: true,
                 // Image en échec (hors ligne sans cache) : la bande lotus.
                 errorBuilder: (context, _, _) => ColoredBox(
                   color: Theme.of(context).colorScheme.secondaryContainer,

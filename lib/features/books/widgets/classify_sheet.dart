@@ -259,7 +259,8 @@ class _ClassifySheetState extends ConsumerState<ClassifySheet> {
           secondary: const Icon(Icons.library_add_rounded),
           title: Text(l10n.classifyCreate(newName)),
         ),
-      for (final entry in rows) _SeriesRow(entry: entry),
+      for (final entry in rows)
+        _SeriesRow(key: ValueKey(entry.series.id), entry: entry),
     ];
     final footer = Padding(
       key: _footerKey,
@@ -354,7 +355,7 @@ class _ClassifySheetState extends ConsumerState<ClassifySheet> {
 
 /// Une série à choisir : sa couverture en petit, son nom, son dernier tome.
 class _SeriesRow extends StatelessWidget {
-  const _SeriesRow({required this.entry});
+  const _SeriesRow({super.key, required this.entry});
 
   final ShelfEntry entry;
 

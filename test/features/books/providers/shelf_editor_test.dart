@@ -95,6 +95,15 @@ void main() {
   });
 
   group('addScanned', () {
+    test('a scan asks its cover before the background ones', () async {
+      final container = makeContainer();
+      await settle(container);
+
+      await editorOf(container).addScanned(_isbn);
+
+      expect(lookup.urgentLookups, [_isbn]);
+    });
+
     test('a series deleted with its last volume is created again by the '
         'next scan', () async {
       final container = makeContainer();
@@ -393,7 +402,6 @@ void main() {
         await editorOf(container).refreshIncomplete();
         await pumpEventQueue();
 
-        expect(lookup.downloads, [false]);
         final refreshed = shelf.completedVolumes.single;
         expect(
           refreshed.imageUrl,
@@ -800,6 +808,8 @@ void main() {
       await editorOf(container).completePending();
 
       expect(lookup.lookedUp, [_isbn, _other]);
+      // En fond : derrière les couvertures que l'écran attend.
+      expect(lookup.urgentLookups, isEmpty);
       expect(shelf.volumes.every((v) => v.lookup == LookupState.found), isTrue);
     });
 
@@ -2279,7 +2289,7 @@ class _GatedLookup extends Fake implements VolumeLookup {
   var calls = 0;
 
   @override
-  Future<IdentifiedVolume?> lookUp(String isbn, {bool download = true}) {
+  Future<IdentifiedVolume?> lookUp(String isbn, {bool urgent = false}) {
     calls++;
     return _answer();
   }

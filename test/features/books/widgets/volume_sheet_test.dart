@@ -139,7 +139,9 @@ void main() {
       expect(tester.getSize(find.byType(SeriesCover)), const Size(120, 180));
     });
 
-    testWidgets('without its own, the image of its series', (tester) async {
+    testWidgets('without its own, the jacket, never the series image', (
+      tester,
+    ) async {
       await openSheet(
         tester,
         RecordingBookshelfRepository(
@@ -148,7 +150,7 @@ void main() {
         ),
       );
 
-      expect(shownImage(tester), 'https://anilist/op.jpg');
+      expect(shownImage(tester), isNull);
     });
 
     testWidgets('an empty cover address counts as none', (tester) async {
@@ -160,7 +162,13 @@ void main() {
         ),
       );
 
-      expect(shownImage(tester), 'https://anilist/op.jpg');
+      expect(
+        find.descendant(
+          of: find.byType(SeriesCover),
+          matching: find.byType(Image),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('never the cover of another volume', (tester) async {

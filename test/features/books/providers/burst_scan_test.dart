@@ -391,17 +391,32 @@ void main() {
       expect(row.status, BurstRowStatus.classified);
     });
 
-    test('a shelved volume carries its series and cover', () {
-      final row = burstRowOf(_isbn, shelfOf([_series], [_owned(_isbn)]));
+    test('a shelved volume carries its series and its own cover', () {
+      Volume covered(String isbn, int number) => Volume(
+        id: isbn,
+        seriesId: 's1',
+        number: number,
+        isbn: isbn,
+        title: 'One Piece',
+        authors: const [],
+        imageUrl: 'https://c/$number.jpg',
+        lookup: LookupState.found,
+        addedAt: _now,
+      );
+      final shelf = shelfOf(
+        [_series],
+        [covered(_isbn, 107), covered('9782344059579', 108)],
+      );
+
+      final row = burstRowOf(_isbn, shelf);
 
       expect(
         (row.status, row.seriesId, row.seriesName),
         (BurstRowStatus.classified, 's1', 'One Piece'),
       );
-      expect(
-        row.coverUrl,
-        shelfOf([_series], [_owned(_isbn)]).entries.single.coverUrl,
-      );
+      // Pas l'image de la série (le tome 108) : celle du tome scanné.
+      expect(shelf.entries.single.coverUrl, 'https://c/108.jpg');
+      expect(row.coverUrl, 'https://c/107.jpg');
     });
   });
 
@@ -504,7 +519,7 @@ class _GatedLookup extends Fake implements VolumeLookup {
   final Future<IdentifiedVolume?> _answer;
 
   @override
-  Future<IdentifiedVolume?> lookUp(String isbn, {bool download = true}) =>
+  Future<IdentifiedVolume?> lookUp(String isbn, {bool urgent = false}) =>
       _answer;
 }
 

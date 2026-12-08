@@ -48,9 +48,12 @@ class const BurstRow({
   required final String isbn,
   required final BurstRowStatus status,
 
-  /// Sa série ([BurstRowStatus.classified]) : id, nom et image.
+  /// Sa série ([BurstRowStatus.classified]) : id et nom.
   final String? seriesId,
   final String? seriesName,
+
+  /// Sa propre couverture ; null sans elle (la jaquette), jamais celle d'un
+  /// autre tome de la série.
   final String? coverUrl,
   final int? number,
 
@@ -243,7 +246,7 @@ BurstRow _burstRowOf(String isbn, Shelf? shelf) {
             status: BurstRowStatus.classified,
             seriesId: entry.series.id,
             seriesName: entry.series.name,
-            coverUrl: entry.coverUrl,
+            coverUrl: volume.imageUrl,
             number: volume.number,
             title: volume.title,
             missingPrevious: missingBefore(entry, volume.number!),

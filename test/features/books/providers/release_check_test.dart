@@ -56,21 +56,6 @@ BookMetadata _record(
   catalogCoverUrl: cover,
 );
 
-/// Couvertures : chaque adresse répond selon [answers] (faux par défaut :
-/// pas une image) ; null, le réseau a échoué.
-class _Covers extends Fake implements CoverStore {
-  _Covers([this.answers = const {}]);
-
-  final Map<String, bool?> answers;
-  final fetched = <String>[];
-
-  @override
-  Future<bool?> fetch(String url) async {
-    fetched.add(url);
-    return answers.containsKey(url) ? answers[url] : false;
-  }
-}
-
 const _bnf109 = 'https://catalogue.bnf.fr/couverture?idArk=ark:/12148/cb109';
 const _decitre109 =
     'https://products-images.di-static.com/image/x/9782344000109-475x500-1.jpg';
@@ -79,7 +64,7 @@ void main() {
   late RecordingBookshelfRepository shelf;
   late RecordingBnfCatalog bnf;
   late RecordingGoogleBooksCatalog google;
-  late _Covers covers;
+  late RecordingCoverStore covers;
 
   ProviderContainer makeContainer({
     String? uid = 'u1',
@@ -116,7 +101,7 @@ void main() {
       ('One Piece', 109): [_record('One Piece', 109, date: '2026-12-03')],
     });
     google = RecordingGoogleBooksCatalog();
-    covers = _Covers();
+    covers = RecordingCoverStore();
   });
 
   group('checkStale', () {
@@ -267,7 +252,7 @@ void main() {
           ),
         ],
       });
-      covers = _Covers({_bnf109: true});
+      covers = RecordingCoverStore(answers: {_bnf109: true});
       final container = makeContainer();
 
       await checkOf(container).checkStale();
@@ -291,7 +276,7 @@ void main() {
           ),
         ],
       });
-      covers = _Covers({_decitre109: true});
+      covers = RecordingCoverStore(answers: {_decitre109: true});
       final container = makeContainer();
 
       await checkOf(container).checkStale();
@@ -326,7 +311,7 @@ void main() {
         ],
       });
       // Le réseau tombe : rien n'est écrit, la série reste due.
-      covers = _Covers({_bnf109: null});
+      covers = RecordingCoverStore(answers: {_bnf109: null});
       final offline = makeContainer(now: day);
 
       await checkOf(offline).checkStale();
@@ -336,7 +321,7 @@ void main() {
       expect(shelf.series.single.next!.checkedAt, DateTime(2026, 12));
 
       // Il revient : la couverture est gardée, et plus rien n'est dû.
-      covers = _Covers({_bnf109: true});
+      covers = RecordingCoverStore(answers: {_bnf109: true});
       final online = makeContainer(now: day);
       await checkOf(online).checkStale();
       await flush();
@@ -389,7 +374,7 @@ void main() {
       bnf = RecordingBnfCatalog({
         ('One Piece', 109): [_record('One Piece', 109, cover: _bnf109)],
       });
-      covers = _Covers({_bnf109: null});
+      covers = RecordingCoverStore(answers: {_bnf109: null});
       final container = makeContainer();
 
       await checkOf(container).checkStale();
@@ -657,7 +642,7 @@ void main() {
       bnf = RecordingBnfCatalog({
         ('One Piece', 109): [_record('One Piece', 109, cover: _bnf109)],
       });
-      covers = _Covers({_bnf109: null});
+      covers = RecordingCoverStore(answers: {_bnf109: null});
       final container = makeContainer(
         now: nextCoversSince.add(const Duration(hours: 9)),
       );
@@ -686,7 +671,7 @@ void main() {
       bnf = RecordingBnfCatalog({
         ('One Piece', 109): [_record('One Piece', 109, cover: _bnf109)],
       });
-      covers = _Covers({_bnf109: true});
+      covers = RecordingCoverStore(answers: {_bnf109: true});
       final container = makeContainer();
       await container.read(releaseCheckProvider.future);
 

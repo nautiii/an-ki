@@ -4,6 +4,7 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/anilist_catalog.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/books/data/cover_store.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
@@ -48,6 +49,8 @@ void main() {
 
   late RecordingAniListCatalog aniList;
 
+  late RecordingCoverStore covers;
+
   Future<void> mount(
     WidgetTester tester,
     RecordingVolumeLookup lookup, {
@@ -70,6 +73,7 @@ void main() {
     );
     bnf = RecordingBnfCatalog();
     aniList = RecordingAniListCatalog();
+    covers = RecordingCoverStore(answer: true);
     final completer = PendingCompleter(
       checkReleases: checkReleases,
       child: const Text('Contenu'),
@@ -90,6 +94,7 @@ void main() {
         volumeLookupProvider.overrideWithValue(lookup),
         bnfCatalogProvider.overrideWithValue(bnf),
         aniListCatalogProvider.overrideWithValue(aniList),
+        coverStoreProvider.overrideWithValue(covers),
         googleBooksCatalogProvider.overrideWithValue(
           google ?? RecordingGoogleBooksCatalog(),
         ),
@@ -209,18 +214,44 @@ void main() {
       ],
     );
     expect(lookup.lookedUp, contains('9782723492607'));
-    // Le rattrapage vérifie la couverture sans la télécharger.
-    expect(lookup.downloads.last, isFalse);
     final refreshed = repository.completedVolumes.single;
     expect(refreshed.imageUrl, contains('couverture'));
     expect(refreshed.publishedDate, '2013-05-02');
     expect(refreshed.seriesId, 's1');
     expect(refreshed.coverCheckedAt, isNotNull);
 
+    // Puis les couvertures de l'étagère se préparent : celle que le
+    // rattrapage vient d'écrire.
+    expect(covers.fetched, [refreshed.imageUrl]);
+
     lookup.lookedUp.clear();
     await resume(tester);
 
     expect(lookup.lookedUp, isNot(contains('9782723492607')));
+  });
+
+  testWidgets('only the shelf prepares the covers', (tester) async {
+    final lookup = RecordingVolumeLookup(found: _found);
+
+    await mount(
+      tester,
+      lookup,
+      volumes: [
+        Volume(
+          id: 'v1',
+          isbn: '9782723492607',
+          seriesId: 's1',
+          number: 15,
+          title: 'Droit devant !!',
+          authors: const [],
+          imageUrl: 'https://c/15.jpg',
+          lookup: LookupState.found,
+          addedAt: DateTime(2026, 11, 8),
+        ),
+      ],
+    );
+
+    expect(covers.fetched, isEmpty);
   });
 
   testWidgets('another page does not ask the incomplete volumes again', (
@@ -293,7 +324,7 @@ class _HeldLookup extends RecordingVolumeLookup {
   final answer = Completer<void>();
 
   @override
-  Future<IdentifiedVolume?> lookUp(String isbn, {bool download = true}) async {
+  Future<IdentifiedVolume?> lookUp(String isbn, {bool urgent = false}) async {
     lookedUp.add(isbn);
     await answer.future;
     return found?.call(isbn);

@@ -388,7 +388,8 @@ volume of the collection: the highest owned number that has a cover, the latest 
 first; AniList's image only when no owned volume has a cover, then the initials. The image
 follows the purchases: the maintainer wants to see where the collection stands, and AniList's
 image is often the Japanese volume 1 (Tokyo Ghoul). A volume's sheet still falls back to
-AniList's image when the volume has no cover (maintainer's choice). The AniList lookup is kept.
+AniList's image when the volume has no cover (maintainer's choice; reversed 2026-12-08, below).
+The AniList lookup is kept.
 
 **Amended 2026-12-07 (next volume).** A volume not owned yet shows its own cover where one is
 known: « Paru · pas encore chez vous », « Prochaines sorties » and the next-volume card of the
@@ -402,6 +403,14 @@ even if nothing changed; when nothing is new and its cover couldn't be checked (
 nothing is written, so the next opening tries again. Once found, a cover stays (a Google
 thumbnail is not replaced by a later BnF or Decitre one), and Google isn't asked for a volume
 already out: one more search for a rare case.
+
+**Amended 2026-12-08 (a volume shows its own cover).** Wherever one volume is shown (« Paru · pas
+encore chez vous », « Prochaines sorties », the burst scan's rows, a volume's sheet) the image is
+that volume's own cover or the lotus jacket, never another volume's cover nor AniList's image:
+the maintainer read a wrong image as a wrong volume (reverses the sheet's fallback chosen the
+day before). The series image (rows, header, cards naming the series) is unchanged. AniList's
+image is downloaded before it is written on the series: one the CDN doesn't serve counts as not
+found; a network error writes nothing and stops the pass.
 
 **Why.** Google Books thumbnails, the only volume covers, are missing for most French manga
 (measured 2026-11-14: its by-ISBN image is the « image not available » placeholder for 6 ISBNs
@@ -509,7 +518,7 @@ at sign-out.
 `catalogue.bnf.fr/couverture?appName=NE&idArk=<ark>&couverture=1` (the ARK is the `id` of the
 SRU record already fetched: no extra API call), else Google Books' thumbnail. At the scan the
 cover is downloaded once into the phone's cache (which also proves it exists: no cover answers
-HTTP 500); a later catch-up pass only checks it with `HEAD`. Every cover (BnF, Decitre, Google, AniList)
+HTTP 500); a later catch-up pass only checks it with `HEAD` (downloads it since 2026-12-08). Every cover (BnF, Decitre, Google, AniList)
 loads through `CoverStore` instead of `Image.network`: files in the app cache folder, images over
 100 KB reduced to 480 px JPEG, least recently seen dropped past 100 MB, covers from
 `catalogue.bnf.fr` fetched one at a time. `path_provider` 2.1.6 (already compiled in through
@@ -538,12 +547,25 @@ from Decitre's image server, `products-images.di-static.com/image/x/<isbn>-475x5
 (undocumented: the server ignores the `x` that stands for the book's name on decitre.fr; a JPEG of
 about 360×500 px, 60 to 85 KB, kept as is; HTTP 403 when it has none), before Google's thumbnail
 (about 128 px wide, blurred on the series page). Same handling as the BnF's: downloaded at the
-scan, checked with `HEAD` by the catch-up; a coverless volume checked before 2026-12-08 is asked once
+scan, checked by the catch-up (downloaded since 2026-12-08); a coverless volume checked before 2026-12-08 is asked once
 more from that day on (`coverSourcesSince`). Measured 2026-12-07: the BnF had no cover for
 Tokyo Ghoul 6, 7 and 8 (2014 records) and no record at all for Gachiakuta 15, Google had no cover for any of them;
 Decitre served the real French cover of 19 volumes out of 19 (those four, Gachiakuta 1–18,
 Tokyo Ghoul 1, Tokyo Ghoul:re 1). Open Library: 1 out of 16. Amazon's image by ISBN-10: none for
 the 979 ISBNs. Approved by the maintainer the same day, for a personal app.
+
+**Amended 2026-12-08: covers on screen at once.** A cover address is written only once the image
+is on the phone: the catch-up of incomplete volumes downloads instead of checking with `HEAD`,
+and so do the search by number (backfill) and Google's thumbnail at the scan (an unserved
+thumbnail means no cover). The one-at-a-time BnF queue serves an image asked by the screen (a
+scan's cover included) before the background downloads, and promotes a background download the
+screen then asks for.
+Each shelf opening, after its other searches, downloads up to 20 covers missing from the phone
+(series images first, A to Z, then next volumes, then each volume from the highest number), one
+at a time, the first network error ending the pass. A cover that changes keeps the previous
+image on screen until the new one is decoded (`gaplessPlayback`), never the jacket in between.
+Approved by the maintainer the same day: the user took a late or flickering image for a wrong
+one.
 
 **Revisit when** the BnF refuses or changes its cover service, Decitre changes or closes its
 image server, covers turn out wrong in use, the cache grows a problem on the phone, or the app is

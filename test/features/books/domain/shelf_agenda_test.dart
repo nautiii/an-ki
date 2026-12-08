@@ -19,12 +19,14 @@ NextVolumeInfo info(
   checkedAt: DateTime(2026, 11),
 );
 
-/// Une série nommée [name] qui possède les tomes 1 à [ownedUpTo].
+/// Une série nommée [name] qui possède les tomes 1 à [ownedUpTo] ; le
+/// dernier porte la couverture [coverUrl].
 ShelfEntry entry(
   String name, {
   NextVolumeInfo? next,
   bool complete = false,
   int ownedUpTo = 3,
+  String? coverUrl,
 }) {
   final series = Series(
     id: name,
@@ -43,6 +45,7 @@ ShelfEntry entry(
           number: n,
           title: '',
           authors: const [],
+          imageUrl: n == ownedUpTo ? coverUrl : null,
           lookup: LookupState.found,
           addedAt: DateTime(2026),
         ),
@@ -93,7 +96,7 @@ void main() {
   });
 
   group('coverUrl', () {
-    test('the cover of the volume, else the image of the series', () {
+    test('the cover of the volume, never the image of the series', () {
       final next = NextVolumeInfo(
         number: 4,
         status: ReleaseStatus.released,
@@ -102,7 +105,6 @@ void main() {
         coverUrl: 'https://c/4.jpg',
       );
       final covered = entry('Blacksad', next: next);
-      final bare = entry('Naruto', next: info(4, date: day(12, 3)));
 
       expect(
         ShelfPurchase(entry: covered, number: 4).coverUrl,
@@ -112,8 +114,19 @@ void main() {
         UpcomingRelease(entry: covered, number: 4, date: day(12, 3)).coverUrl,
         'https://c/4.jpg',
       );
-      // Sans couverture du tome : l'image de la série (ici aucune).
-      expect(ShelfPurchase(entry: bare, number: 4).coverUrl, bare.coverUrl);
+      // Sans couverture du tome : la jaquette, jamais la couverture d'un
+      // autre tome de la série.
+      final shelved = entry(
+        'Naruto',
+        next: info(4, date: day(12, 3)),
+        coverUrl: 'https://c/3.jpg',
+      );
+      expect(shelved.coverUrl, 'https://c/3.jpg');
+      expect(ShelfPurchase(entry: shelved, number: 4).coverUrl, isNull);
+      expect(
+        UpcomingRelease(entry: shelved, number: 4, date: day(12, 3)).coverUrl,
+        isNull,
+      );
     });
   });
 

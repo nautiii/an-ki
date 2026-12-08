@@ -18,6 +18,7 @@ import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:an_ki/features/books/data/anilist_catalog.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/books/data/cover_store.dart';
 import 'package:an_ki/features/books/data/google_books_catalog.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
@@ -875,14 +876,13 @@ class RecordingVolumeLookup extends Fake implements VolumeLookup {
   /// Éditeur préféré de chaque recherche par numéro, dans l'ordre.
   final publishers = <String?>[];
 
-  /// Pour chaque recherche par ISBN : la couverture devait-elle être
-  /// téléchargée (un scan) ou seulement vérifiée (le rattrapage) ?
-  final downloads = <bool>[];
+  /// Les recherches qu'un scan attend (urgent dans [lookUp]).
+  final urgentLookups = <String>[];
 
   @override
-  Future<IdentifiedVolume?> lookUp(String isbn, {bool download = true}) async {
+  Future<IdentifiedVolume?> lookUp(String isbn, {bool urgent = false}) async {
     lookedUp.add(isbn);
-    downloads.add(download);
+    if (urgent) urgentLookups.add(isbn);
     if (failure case final error?) throw error;
     return found?.call(isbn);
   }
@@ -1377,6 +1377,55 @@ class RecordingAniListCatalog extends Fake implements AniListCatalog {
     if (gate case final gate?) await gate;
     if (failure case final failure?) throw failure;
     return answers[name] ?? const [];
+  }
+}
+
+/// Cache des couvertures sans disque ni réseau : chaque téléchargement
+/// ([fetch]) répond ce que [answers] dit de l'adresse, sinon [answer] (vrai :
+/// une image, faux : pas une image, null : réseau en échec) ; une image
+/// téléchargée est désormais sur le téléphone ([has]), comme celles de
+/// [kept].
+class RecordingCoverStore extends Fake implements CoverStore {
+  RecordingCoverStore({
+    this.answer = false,
+    this.answers = const {},
+    Set<String> kept = const {},
+  }) : kept = {...kept};
+
+  final bool? answer;
+  final Map<String, bool?> answers;
+
+  /// Les images sur le téléphone.
+  final Set<String> kept;
+
+  /// Les téléchargements demandés, dans l'ordre (déjà sur le téléphone
+  /// compris).
+  final fetched = <String>[];
+
+  /// Ceux que l'écran attend (urgent dans [fetch]).
+  final urgent = <String>[];
+
+  /// Les adresses connues pour ne pas être des images.
+  Set<String> missing = {};
+
+  /// Tant qu'il n'est pas complété, chaque téléchargement l'attend.
+  Completer<void>? gate;
+
+  @override
+  bool knownMissing(String url) => missing.contains(url);
+
+  @override
+  Future<bool> has(String url) async => kept.contains(url);
+
+  @override
+  Future<bool?> fetch(String url, {bool urgent = false}) async {
+    fetched.add(url);
+    if (urgent) this.urgent.add(url);
+    if (gate case final held?) await held.future;
+    if (kept.contains(url)) return true;
+    final served = answers.containsKey(url) ? answers[url] : answer;
+    if (served == true) kept.add(url);
+    return served;
   }
 }
 

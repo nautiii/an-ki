@@ -4,6 +4,7 @@ import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/anilist_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/books/data/cover_store.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/series_artwork.dart';
@@ -62,7 +63,16 @@ class SeriesArtworkLookup extends Notifier<void> {
           return;
         }
         if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
-        _looked.add((one.id, one.name));
+        // L'image trouvée est téléchargée avant d'être écrite : elle
+        // s'affiche aussitôt. Réseau en échec : rien n'est écrit, la passe
+        // s'arrête et la série sera recherchée à la prochaine.
+        var url = matchArtwork(one, candidates);
+        if (url != null) {
+          final kept = await ref.read(coverStoreProvider).fetch(url);
+          if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
+          if (kept == null) return;
+          if (!kept) url = null;
+        }
         // La série a pu être renommée, fusionnée ou supprimée pendant la
         // recherche : rien n'est écrit sur ce qui a changé.
         final fresh = ref
@@ -70,9 +80,19 @@ class SeriesArtworkLookup extends Notifier<void> {
             .value
             ?.where((s) => s.id == one.id)
             .firstOrNull;
-        if (fresh == null || fresh.name != one.name) continue;
+        if (fresh == null || fresh.name != one.name) {
+          _looked.add((one.id, one.name));
+          continue;
+        }
+        // Une fusion lui a apporté des clés qui désignent une autre œuvre :
+        // rien n'est écrit, elle est recherchée de nouveau à la passe
+        // suivante.
+        if (matchArtwork(fresh, candidates) != matchArtwork(one, candidates)) {
+          continue;
+        }
+        _looked.add((one.id, one.name));
         final artwork = SeriesArtwork(
-          url: matchArtwork(fresh, candidates),
+          url: url,
           forName: fresh.name,
           checkedAt: now,
         );

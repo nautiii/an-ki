@@ -38,32 +38,6 @@ class _Google extends Fake implements GoogleBooksCatalog {
   }
 }
 
-/// Cache des couvertures qui répond, à chaque vérification, ce que [answers]
-/// dit de l'adresse, sinon [answer].
-class _Covers extends Fake implements CoverStore {
-  _Covers([this.answer = false, this.answers = const {}]);
-
-  final bool? answer;
-  final Map<String, bool?> answers;
-  final fetched = <String>[];
-  final checked = <String>[];
-
-  bool? _answerFor(String url) =>
-      answers.containsKey(url) ? answers[url] : answer;
-
-  @override
-  Future<bool?> fetch(String url) async {
-    fetched.add(url);
-    return _answerFor(url);
-  }
-
-  @override
-  Future<bool?> exists(String url) async {
-    checked.add(url);
-    return _answerFor(url);
-  }
-}
-
 const _bnfCover = 'https://catalogue.bnf.fr/couverture?idArk=ark:/12148/cb1';
 const _decitreCover =
     'https://products-images.di-static.com/image/x/$_isbn-475x500-1.jpg';
@@ -90,7 +64,7 @@ void main() {
       overrides: [
         bnfCatalogProvider.overrideWithValue(bnf),
         googleBooksCatalogProvider.overrideWithValue(google),
-        coverStoreProvider.overrideWithValue(covers ?? _Covers()),
+        coverStoreProvider.overrideWithValue(covers ?? RecordingCoverStore()),
       ],
     );
     return container.read(volumeLookupProvider);
@@ -100,6 +74,7 @@ void main() {
     final found = await lookupWith(
       bnf: _Bnf(metadata: _bnfRecord),
       google: _Google(metadata: _googleRecord),
+      covers: RecordingCoverStore(answers: {_googleRecord.imageUrl!: true}),
     ).lookUp(_isbn);
 
     expect(found?.isbn, _isbn);
@@ -131,7 +106,7 @@ void main() {
     );
 
     test('the BnF cover, downloaded at once, wins over Google', () async {
-      final covers = _Covers(true);
+      final covers = RecordingCoverStore(answer: true);
 
       final found = await lookupWith(
         bnf: _Bnf(metadata: withCover),
@@ -142,13 +117,26 @@ void main() {
       expect(found?.metadata.imageUrl, _bnfCover);
       expect(found?.settled, isTrue);
       expect(covers.fetched, [_bnfCover]);
-      expect(covers.checked, isEmpty);
+      // Une recherche de fond : derrière les images que l'écran attend.
+      expect(covers.urgent, isEmpty);
+    });
+
+    test('a scan the screen waits for: its covers pass first', () async {
+      final covers = RecordingCoverStore(answers: {_decitreCover: true});
+
+      await lookupWith(
+        bnf: _Bnf(metadata: withCover),
+        google: _Google(metadata: _googleRecord),
+        covers: covers,
+      ).lookUp(_isbn, urgent: true);
+
+      expect(covers.urgent, [_bnfCover, _decitreCover]);
     });
 
     test("without a BnF cover, Decitre's wins over Google's", () async {
       // Tokyo Ghoul 6 : une notice BnF sans couverture, une vignette Google
       // absente ou floue ; Decitre a la couverture française.
-      final covers = _Covers(false, {_decitreCover: true});
+      final covers = RecordingCoverStore(answers: {_decitreCover: true});
 
       final found = await lookupWith(
         bnf: _Bnf(metadata: withCover),
@@ -163,7 +151,7 @@ void main() {
 
     test('without a BnF record, Decitre still gives the cover', () async {
       // Gachiakuta 15 : aucune notice à la BnF, Google sans couverture.
-      final covers = _Covers(false, {_decitreCover: true});
+      final covers = RecordingCoverStore(answers: {_decitreCover: true});
 
       final found = await lookupWith(
         bnf: _Bnf(),
@@ -181,45 +169,47 @@ void main() {
       expect(covers.fetched, [_decitreCover]);
     });
 
-    test('without a BnF nor a Decitre cover, Google keeps its own', () async {
+    test('without a BnF nor a Decitre cover, Google keeps its own, '
+        'downloaded', () async {
+      final covers = RecordingCoverStore(
+        answers: {_googleRecord.imageUrl!: true},
+      );
+
       final found = await lookupWith(
         bnf: _Bnf(metadata: withCover),
         google: _Google(metadata: _googleRecord),
-        covers: _Covers(),
+        covers: covers,
       ).lookUp(_isbn);
 
-      expect(found?.metadata.imageUrl, 'https://img/108.jpg');
+      expect(found?.metadata.imageUrl, _googleRecord.imageUrl);
       expect(found?.settled, isTrue);
+      expect(covers.fetched, [
+        _bnfCover,
+        _decitreCover,
+        _googleRecord.imageUrl,
+      ]);
     });
 
-    test('a catch-up only checks the covers, in order', () async {
-      final bnfFound = _Covers(true);
-      final decitreFound = _Covers(false, {_decitreCover: true});
-
-      final fromBnf = await lookupWith(
+    test('no cover served at all: none, never an address to download '
+        'later', () async {
+      final found = await lookupWith(
         bnf: _Bnf(metadata: withCover),
-        google: _Google(),
-        covers: bnfFound,
-      ).lookUp(_isbn, download: false);
-      final fromDecitre = await lookupWith(
-        bnf: _Bnf(metadata: withCover),
-        google: _Google(),
-        covers: decitreFound,
-      ).lookUp(_isbn, download: false);
+        google: _Google(metadata: _googleRecord),
+        covers: RecordingCoverStore(),
+      ).lookUp(_isbn);
 
-      expect(fromBnf?.metadata.imageUrl, _bnfCover);
-      expect(bnfFound.checked, [_bnfCover]);
-      expect(bnfFound.fetched, isEmpty);
-      expect(fromDecitre?.metadata.imageUrl, _decitreCover);
-      expect(decitreFound.checked, [_bnfCover, _decitreCover]);
-      expect(decitreFound.fetched, isEmpty);
+      expect(found?.metadata.imageUrl, isNull);
+      expect(found?.settled, isTrue);
     });
 
     test('a BnF cover not checked does not hold back Decitre', () async {
       final found = await lookupWith(
         bnf: _Bnf(metadata: withCover),
         google: _Google(metadata: _googleRecord),
-        covers: _Covers(null, {_decitreCover: true}),
+        covers: RecordingCoverStore(
+          answer: null,
+          answers: {_decitreCover: true},
+        ),
       ).lookUp(_isbn);
 
       expect(found?.metadata.imageUrl, _decitreCover);
@@ -230,7 +220,7 @@ void main() {
       final unchecked = await lookupWith(
         bnf: _Bnf(metadata: withCover),
         google: _Google(metadata: _googleRecord),
-        covers: _Covers(null),
+        covers: RecordingCoverStore(answer: null),
       ).lookUp(_isbn);
       final googleDown = await lookupWith(
         bnf: _Bnf(metadata: _bnfRecord),
@@ -243,15 +233,17 @@ void main() {
         google: _Google(metadata: _googleRecord),
       ).lookUp(_isbn);
 
-      expect(unchecked?.metadata.imageUrl, 'https://img/108.jpg');
+      expect(unchecked?.metadata.imageUrl, isNull);
       expect(unchecked?.settled, isFalse);
       expect(googleDown?.settled, isFalse);
       expect(bnfDown?.metadata.title, 'One Piece - Tome 108');
       expect(bnfDown?.settled, isFalse);
     });
 
-    test('no BnF candidate: only Decitre is asked', () async {
-      final covers = _Covers();
+    test('no BnF candidate: Decitre, then Google', () async {
+      final covers = RecordingCoverStore(
+        answers: {_googleRecord.imageUrl!: true},
+      );
 
       final found = await lookupWith(
         bnf: _Bnf(metadata: _bnfRecord),
@@ -259,10 +251,9 @@ void main() {
         covers: covers,
       ).lookUp(_isbn);
 
-      expect(found?.metadata.imageUrl, 'https://img/108.jpg');
+      expect(found?.metadata.imageUrl, _googleRecord.imageUrl);
       expect(found?.settled, isTrue);
-      expect(covers.fetched, [_decitreCover]);
-      expect(covers.checked, isEmpty);
+      expect(covers.fetched, [_decitreCover, _googleRecord.imageUrl]);
     });
   });
 
@@ -349,6 +340,30 @@ void main() {
       ).findByNumber('One Piece', keys, 3);
 
       expect(found, (record: kana, settled: true));
+    });
+
+    test('a thumbnail is kept only once on the phone', () async {
+      const thumbnail = 'https://img/3.jpg';
+      const withThumbnail = BookMetadata(
+        title: 'One Piece - Tome 3',
+        authors: [],
+        imageUrl: thumbnail,
+      );
+      Future<BookMetadata?> foundWith(bool? served) async => (await lookupWith(
+        bnf: RecordingBnfCatalog(),
+        google: RecordingGoogleBooksCatalog({
+          ('One Piece', 3): [withThumbnail],
+        }),
+        covers: RecordingCoverStore(answers: {thumbnail: served}),
+      ).findByNumber('One Piece', keys, 3)).record;
+
+      expect((await foundWith(true))?.imageUrl, thumbnail);
+      expect((await foundWith(false))?.imageUrl, isNull);
+      // Réseau en échec : la notice reste, sans image (le rattrapage, par
+      // ISBN, la cherchera).
+      final offline = await foundWith(null);
+      expect(offline?.title, 'One Piece - Tome 3');
+      expect(offline?.imageUrl, isNull);
     });
 
     test('known nowhere: settled without a record', () async {

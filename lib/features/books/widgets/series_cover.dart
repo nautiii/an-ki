@@ -10,6 +10,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// L'image passe par le cache du téléphone ([CoverImage]) : téléchargée une
 /// fois, puis lue du disque, décodée à la taille affichée.
 ///
+/// Quand l'adresse change, l'image d'avant reste affichée jusqu'à ce que la
+/// nouvelle soit prête ; pour une autre série ([name]), la jaquette.
+///
 /// Sans image, ou tant qu'elle n'est pas chargée (hors ligne sans copie :
 /// jamais), une « jaquette » lotus : à partir de 72 dp le nom composé en haut, en dessous
 /// les initiales, avec la pliure côté dos et le bandeau du bas dès 48 dp. Un
@@ -66,17 +69,29 @@ class SeriesCover extends ConsumerWidget {
           height: width * 1.5,
           child: url == null || url.isEmpty
               ? fallback
-              : Image(
-                  image: ResizeImage(
-                    CoverImage(url, ref.watch(coverLoaderProvider)),
-                    width: (width * MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                  ),
-                  fit: BoxFit.cover,
-                  // Le repli reste dessous tant que l'image n'est pas là.
-                  frameBuilder: (context, child, frame, synchronous) =>
-                      frame == null && !synchronous ? fallback : child,
-                  errorBuilder: (_, _, _) => fallback,
+              // Le repli dessous, l'image par-dessus : visible tant qu'elle
+              // n'est pas là, ou en échec. Quand l'adresse change, l'image
+              // d'avant reste jusqu'à ce que la nouvelle soit prête : jamais
+              // de repli entre deux couvertures.
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    fallback,
+                    Image(
+                      // Une autre série (ligne d'une liste filtrée) : un autre
+                      // élément, la jaquette tant que sa couverture manque,
+                      // jamais celle de la série d'avant.
+                      key: ValueKey(name),
+                      image: ResizeImage(
+                        CoverImage(url, ref.watch(coverLoaderProvider)),
+                        width: (width * MediaQuery.devicePixelRatioOf(context))
+                            .round(),
+                      ),
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
         ),
       ),
