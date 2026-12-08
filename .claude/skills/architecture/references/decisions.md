@@ -439,7 +439,7 @@ already out: one more search for a rare case.
 
 **Amended 2026-12-08 (a volume shows its own cover).** Wherever one volume is shown (« Paru · pas
 encore chez vous », « Prochaines sorties », the burst scan's rows, a volume's sheet) the image is
-that volume's own cover or the lotus jacket, never another volume's cover nor AniList's image:
+that volume's own cover or the tonal jacket, never another volume's cover nor AniList's image:
 the maintainer read a wrong image as a wrong volume (reverses the sheet's fallback chosen the
 day before). The series image (rows, header, cards naming the series) is unchanged. AniList's
 image is downloaded before it is written on the series: one the CDN doesn't serve counts as not

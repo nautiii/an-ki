@@ -70,8 +70,9 @@ haptics · 6. Focus & forms · 7. Testing
 
 - Compute, don't eyeball: `scripts/palette_audit_test.dart` blends alpha onto the background and
   prints the real ratio for light and dark.
-- **Alpha text is a trap**: `onHero` at 70 % on the hero = 4.1 (L) / 4.5 (D, 4.48) — both fail.
-  Use ≥ 85 % or a dedicated role.
+- **Alpha text is a trap**: translucent text loses its ratio on the lighter end of a gradient
+  (the lotus hero's `onHero` at 70 % fell to 4.1:1). AnKi's text on gradients is opaque
+  (identity §3.4); use a dedicated role, never alpha, for a quieter line.
 - **Gradients**: check both ends (the audit has hero start/end pairs).
 - `outlineVariant` (1.6–2:1) is for decoration; borders that define a control use `outline`.
 - Pair color with a second cue: checkmark/filled tone for selected chips, icon + label for

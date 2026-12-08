@@ -1,6 +1,6 @@
 ---
 name: ux-ui
-description: "Senior UX/UI for AnKi: any visual or interaction work — screen, widget, flow, friction and step count, form, states, motion, theme, dark mode, typography, icons, microcopy, accessibility (« c'est moche », « c'est terne », « trop d'étapes », « fluidifie », « améliore l'écran X »). Applies the « Lotus au clair de lune » identity (lotus pink, plum red and cloud blue from the icon), the friction budgets of the three core jobs and WCAG 2.2 AA, verified with PNG snapshots rendered on the host by `flutter test`. Not for data, Firebase or scheduling logic without UI impact, nor checking the running app on a device (device)."
+description: "Senior UX/UI for AnKi: any visual or interaction work — screen, widget, flow, friction and step count, form, states, motion, theme, dark mode, typography, icons, microcopy, accessibility (« c'est moche », « c'est terne », « trop d'étapes », « fluidifie », « améliore l'écran X »). Applies the « Nuit & or » identity (near-black night, night blue and a rare gold), the friction budgets of the three core jobs and WCAG 2.2 AA, verified with PNG snapshots rendered on the host by `flutter test`. Not for data, Firebase or scheduling logic without UI impact, nor checking the running app on a device (device)."
 effort: high
 ---
 
@@ -28,9 +28,10 @@ Everything else (groups, search, settings, scanner) serves these. Judge every de
 
 ## Principles — and why
 
-1. **Warm, blooming, precise** (« chaleureux · épanoui · précis »). The identity in three words. A
+1. **Warm, elegant, precise** (« chaleureux · élégant · précis »). The identity in three words. A
    grey, cold or vague screen is off-brand; so is a loud one. **Logo test**: hide the name and the
-   icon — the screen must still read as AnKi through its lotus palette and signatures (identity §1).
+   icon — the screen must still read as AnKi through its night and gold and its signatures
+   (identity §1).
 2. **Conventional behaviour, identity in every surface.** Users bring habits from the apps they use
    daily (Jakob's law): a button, list or back gesture behaves as they expect, and familiar
    navigation never moves for novelty (Netflix's 2025 TV redesign and the « Créer » button Spotify
@@ -42,8 +43,9 @@ Everything else (groups, search, settings, scanner) serves these. Judge every de
    nobody has to open: a notification action, an app shortcut or a widget can remove it.
 4. **Every state is designed.** First run, loading, empty, error, offline, success, 200 % text,
    dark. A blank area or a bare spinner is a bug.
-5. **Both themes are first-class.** Each color decision is made twice; dark is the lotus pond at
-   night (plum and night blue), not an inverted day.
+5. **Both themes are first-class.** Each color decision is made twice; dark is « Encre de nuit »
+   (near-black, night blue, gold for the action), not an inverted day; light keeps the gold as a
+   fill only, never as text.
 6. **Accessible by default.** AA contrast, 48 dp targets, labels, 200 % text, reduce motion.
    Accessibility failures are bugs, not polish.
 7. **Motion explains, haptics confirm.** M3 tokens, ≤ 400 ms feedback, never blocks input.
@@ -151,7 +153,7 @@ haptics → semantics → l10n FR + EN (`flutter gen-l10n`) → tests.
 | Friction | Fewer taps, fields, decisions, waits? | ×3 |
 | Familiarity | Matches what users know (Android/M3 first, iOS still correct)? | ×2 |
 | Accessibility | Works with TalkBack, 200 % text, one hand, reduce motion? | ×2 |
-| Identity | Warm, blooming, precise: passes the logo test, brand color in the surfaces and containers, signatures only where they belong? | ×2 |
+| Identity | Warm, elegant, precise: passes the logo test, night in the surfaces and containers, one gold, signatures only where they belong? | ×2 |
 | Cost & risk | Built-in widget > custom > new package; testable; migration? | ×1 |
 | Consistency | Same problem solved the same way elsewhere in AnKi? | ×1 |
 
@@ -199,8 +201,8 @@ flutter test build/ui_snapshots/_src/palette_audit_test.dart
 
 - [ ] Light and dark checked on snapshots; colors only from `colorScheme`, `context.ankiColors`
       or `LabelTones` (user labels).
-- [ ] Logo test passed: the lotus palette shows beyond the canvas (containers, accents, the one
-      action) without two vivid elements competing; no screen left grey.
+- [ ] Logo test passed: night and gold show beyond the canvas (containers, accents, the one
+      gold action) without two golds competing; no screen left grey.
 - [ ] The job's steps counted before/after and within its friction budget (patterns §O).
 - [ ] Text ≥ 12 sp; contrast ≥ 4.5:1 (3:1 for large text and meaningful borders/icons), measured.
 - [ ] Targets ≥ 48 dp; icon-only controls have a tooltip; custom tappables expose `button` and a
@@ -221,9 +223,11 @@ flutter test build/ui_snapshots/_src/palette_audit_test.dart
   real weight; anything lighter or heavier falls back to the nearest one until its TTF is added.
 - `TestHarness` doesn't apply `AppTheme`: widget tests check behaviour, while look and contrast are
   checked with the snapshot tool and the palette audit. `context.ankiColors` falls back safely.
-- The scheme overrides `secondary*` (lotus, tonalSpot) and `tertiary*` (cloud) on top of the
-  vibrant lotus seed (identity §3.1): read the role you need; never rebuild a
-  `ColorScheme.fromSeed` in a widget to get a tone.
+- `AnKiScheme` sets most roles by hand on top of the night seed (identity §3.1): `primary` is gold
+  by night and navy by day, `secondary*` night blue, `tertiary*` cloud. Read the role you need;
+  never rebuild a `ColorScheme.fromSeed` in a widget to get a tone (`TonalColors.of` does it,
+  cached). The theme fills `FilledButton` in gold, tonal ones included: a `FilledButton.tonal`
+  passes `AppTheme.tonalStyle(colorScheme)`, which `themes_test` checks.
 - `core/` never imports a feature; `core/common` widgets stay dumb (params + callbacks).
 - Flutter 3.44+ (the repo is on 3.47): a `SnackBar` with an action persists unless `persist: false`; theme data classes
   are `AppBarThemeData`, `InputDecorationThemeData`, `CardThemeData`, `DialogThemeData`;

@@ -1,10 +1,13 @@
-# AnKi identity — « Lotus au clair de lune »
+# AnKi identity — « Nuit & or »
 
-The source of truth for what makes a screen *look and feel like AnKi*. The palette is option A
-« Lotus & nuage », chosen by the maintainer on 2026-11-15 among three directions prototyped on the
-real screens. Every value below comes from the palette audit (`scripts/palette_audit_test.dart`)
-run on that prototype with Flutter 3.47.9; if a seed or an override changes, re-run the audit and
-update the tables.
+The source of truth for what makes a screen *look and feel like AnKi*. The palette « Nuit & or »
+was chosen by the maintainer on 2026-12-08 among prototypes on the real screens: the dark theme
+« Encre de nuit » with « Or plein », the light theme L1 (gold fills, navy lettering). It replaces
+« Lotus au clair de lune » (2026-11-15). Every value below is the shipped theme (`AnKiScheme`,
+`AnKiColors`, Flutter 3.47.9), measured on Coolors' contrast scale (the WCAG ratio) and held by
+`themes_test`, `anki_colors_test` and the palette audit (`scripts/palette_audit_test.dart`); if
+a role changes, re-run them and update the tables. The launcher icon and the moon mascot still
+carry the lotus: their update comes later.
 
 ## Contents
 1. Concept · 2. Signature elements · 3. Color · 4. Typography · 5. Shape · 6. Spacing & layout ·
@@ -15,28 +18,27 @@ update the tables.
 ## 1. Concept
 
 **AnKi** (暗記, *learn by heart*) + **Kairos** (the right moment): never miss the moment that
-matters to someone you love. The brand already lives in the assets: a lotus in bloom before a
-soft blue cloud, with plum blossoms (`icon.png`); a smiling lavender moon above lotus buds and
-mint leaves (`lune.png`).
+matters to someone you love. The assets: a lotus before a soft blue cloud (`icon.png`, to be
+redrawn), a smiling lavender moon (`lune.png`).
 
-The identity is **« Lotus au clair de lune »**: every birthday is a lotus opening. By day, a dawn
-on the pond — blush canvas, lotus pink, cloud blue. On the day itself the flower turns vivid,
-raspberry to plum red. By night, the pond under the moon — plum night and night blue, the
-lavender moon watching. Three adjectives to test every screen against:
-**warm · blooming · precise** (« chaleureux · épanoui · précis »).
-- *Warm*: lotus-tinted surfaces, human copy, the person's name and face first.
-- *Blooming*: color and life on every screen — the brand is in the canvas, the containers and
-  the moments, not only on the hero.
+The identity is **« Nuit & or »**: a night sky where every birthday is a small light of gold.
+By night (« Encre de nuit »), a near-black canvas, night-blue containers, and gold for what
+matters: the action, the selection, the age on the day. By day, a pale canvas tinted with night,
+navy lettering and the same gold fills. On the day itself the card turns sapphire and the age
+pale gold. Three adjectives to test every screen against:
+**warm · elegant · precise** (« chaleureux · élégant · précis »).
+- *Warm*: the gold light, human copy, the person's name and face first.
+- *Elegant*: sober — night and gold dominate, gold stays rare (a fill or an accent, never a
+  wash), no pink.
 - *Precise*: dates, ages and countdowns exact and legible at a glance; one clear action per
   screen.
 
-A grey, cold or vague screen is off-brand — that was the « terne » UI this identity replaced. A
-loud screen is off-brand too: vivid color everywhere, accents competing with the one action.
-**Logo test**: hide the name and the icon; the screen must still read as AnKi.
+A grey or cold screen (blue with no gold anywhere) is off-brand; so is a loud one: gold
+everywhere, two golds competing with the one action. **Logo test**: hide the name and the icon;
+the screen must still read as AnKi.
 
-Benchmarks for the *feel*: Airbnb (one warm brand color carried through every surface),
-Headspace (soft and reassuring), Spotify (an accent that means *act here*), Google Calendar
-(clarity of time), Things 3 (crafted calm).
+Benchmarks for the *feel*: Apple Wallet's dark cards (depth on near-black), Spotify (an accent
+that means *act here*), Google Calendar (clarity of time), Things 3 (crafted calm).
 
 ## 2. Signature elements
 
@@ -45,115 +47,119 @@ signature where listed, nowhere else: a signature seen everywhere stops being on
 
 | # | Element | Where | Rules |
 |---|---------|-------|-------|
-| S1 | **Lotus hero gradient** | Next-birthday hero, celebration (J-0), onboarding hero, the person page header (`HeroSurface` in `features/birthday/widgets/birthday_hero.dart`, shared by both) | Max one per screen. The day after an unwished birthday the person header stays pastel (« Hier · a eu 34 ans ») and the late wish sits under it, on the calm surface: raspberry « Déjà souhaité » on the pastel gradient is only 3.8:1. Before the day: light = dawn on the pond (lotus → cloud, dark text), dark = the pond at night (berry → night blue). On J-0: raspberry → plum red, the day the flower turns vivid. Values in §3.4. |
-| S2 | **Moon mascot** (`AppAssets.moon`) | Empty states, onboarding, success/zero-inbox moments | Never in dense screens or lists. Max one per screen. Shines on the plum night — no white plate behind it. |
-| S3 | **Orbit countdown** *(`lib/core/common/orbit_countdown.dart`)* | Around the number of the hero and of the person page header before the day (the coming age, else the days), and of every agenda row (the days left) | A small lavender moon travels a thin orbit: the arc covers the last 29 days and closes on the day in blossom (mint once wished), around a cake in agenda rows (a check once wished). The drawing is mute: the number and its row text carry the meaning, TalkBack reads « Dans 12 jours » / « Aura 34 ans ». On gradients pass `trackColor: onHero` at 25 % and `arcColor: onHero`. Not on the J-0 hero nor the person header on J-0 and the day after (big age instead, S6). Without a birth year, the person header writes no « Dans N jours »: the orbit carries the days and their TalkBack label. The text next to it never repeats the orbit's number (no « Dans 12 jours » under « 12 jours »). The only S3 form in the app. |
-| S4 | **Petal rain** *(`features/birthday/widgets/blossom_rain.dart`)* | Hero and person page header on the birthday itself (J-0) | Soft falling lotus petals and plum blossoms ≤ 2.5 s (2.4 s), once per person per day across both (`celebratedTodayProvider`: the J-0 notification opens the person page), `mediumImpact`. Skipped when reduce-motion is on. Never generic confetti. Tones `AnKiColors.petals`: lotus pinks and the gold of the stamens. |
-| S5 | **Floating glass pill navigation** | Main tabs (`core/common/bottom_bar.dart`) | « Éclosion »: a floating-glass pill (§7), radius 32, hugging its tabs at the start edge (centred without an action), content scrolling beneath; the active tab blooms into a `secondaryContainer` pill with its name (shown only when it fits whole, else its icon alone — never cut), the others stay icons. The tab's action is a round 64 dp lotus pebble at the end edge, the height of the pill. Every tab keeps a tooltip and its label for TalkBack. |
+| S1 | **Night hero gradient** | Next-birthday hero, celebration (J-0), onboarding hero, the person page header (`HeroSurface` in `features/birthday/widgets/birthday_hero.dart`, shared by both) | Max one per screen. Before the day: night, navy → deep night, light text, the gold orbit arc — the same in both themes. On J-0: sapphire, the age and its « ans » in pale gold. The day after an unwished birthday the person header stays night (« Hier · a eu 34 ans ») and the late wish sits under it, on the calm surface. Values in §3.4. |
+| S2 | **Moon mascot** (`AppAssets.moon`) | Empty states, onboarding, success/zero-inbox moments | Never in dense screens or lists. Max one per screen. Shines on the night canvas — no white plate behind it. |
+| S3 | **Orbit countdown** *(`lib/core/common/orbit_countdown.dart`)* | Around the number of the hero and of the person page header before the day (the coming age, else the days), and of every agenda row (the days left) | A small lavender moon travels a thin orbit: the arc covers the last 29 days and closes on the day in gold (`blossom`; mint once wished), around a cake in agenda rows (a check once wished). The drawing is mute: the number and its row text carry the meaning, TalkBack reads « Dans 12 jours » / « Aura 34 ans ». On the hero pass `trackColor: onHero` at 25 % and `arcColor: heroAccent` (gold). Not on the J-0 hero nor the person header on J-0 and the day after (big age instead, S6). Without a birth year, the person header writes no « Dans N jours »: the orbit carries the days and their TalkBack label. The text next to it never repeats the orbit's number (no « Dans 12 jours » under « 12 jours »). The only S3 form in the app. |
+| S4 | **Petal rain** *(`features/birthday/widgets/blossom_rain.dart`)* | Hero and person page header on the birthday itself (J-0) | Soft falling petals (lotus and plum-blossom shapes) ≤ 2.5 s (2.4 s), once per person per day across both (`celebratedTodayProvider`: the J-0 notification opens the person page), `mediumImpact`. Skipped when reduce-motion is on. Never generic confetti. Tones `AnKiColors.petals`: pale gold, gold and cream, softer by night (75 %, 90 % by day). |
+| S5 | **Floating glass pill navigation** | Main tabs (`core/common/bottom_bar.dart`) | « Éclosion »: a floating-glass pill (§7), radius 32, hugging its tabs at the start edge (centred without an action), content scrolling beneath; the active tab blooms into a night `secondaryContainer` pill with its name (shown only when it fits whole, else its icon alone — never cut), the others stay icons. The tab's action is a round 64 dp gold pebble (`AnKiColors.action`, icon `onAction`) at the end edge, the height of the pill. Every tab keeps a tooltip and its label for TalkBack. |
 | S6 | **Big tabular numerals** | Countdown, age, counts, a series' last volume | Outfit w800, `FontFeature.tabularFigures()`, letter-spacing −1. One per card: the orbit's number, the age of the J-0 hero and of the person header on J-0 and the day after (`displaySmall`), or the last owned volume of a shelf row (`headlineMedium`) and of the series page header (`displaySmall`), `LastVolumeNumber` in `features/books/widgets/series_tile.dart`. |
 
 ## 3. Color
 
-### 3.1 Base scheme — seed « Lotus » `#FFB6BF`, `DynamicSchemeVariant.vibrant`
+### 3.1 Base scheme — seed night `#1E3A8A`, roles set by hand
 
-`AppTheme` builds `ColorScheme.fromSeed(seedColor: #FFB6BF, dynamicSchemeVariant: vibrant)`
-(the light petal of `icon.png`), then overrides two role families with `copyWith`:
-- `secondary*` ← the `primary*` roles of the same seed in **tonalSpot**. Vibrant's own secondary
-  is a terracotta (`#82524A`, container `#673B34` in dark) that turned tonal buttons and the nav
-  indicator brown;
-- `tertiary*` ← the `primary*` roles of the cloud `#C5DEFF` in tonalSpot: the icon's sky blue,
-  the calm counterpoint to the pink.
+`AnKiScheme.of(brightness)` (`lib/core/theme/anki_scheme.dart`) starts from
+`ColorScheme.fromSeed(seedColor: AnKiColors.nightSeed)` (tonalSpot), then sets with `copyWith` the
+roles the palette measured:
+- `primary*` — **gold by night** (links, focus, selection and the action), **navy by day**: gold
+  can't be text on a light canvas (1.6:1), so by day it is only the action's fill. The fixed
+  roles are gold in both themes (`#FFDEA3`, `#E6C27C`, on `#402D00`, `#5B4308`).
+- `secondary*` ← the night seed's primary roles; containers from `TonalColors.fromSeed`, whose
+  dark container sits at HCT tone 26 and light container text at tone 18 (≥ 8:1; decision D19).
+- `tertiary*` ← the cloud `#C5DEFF`, same treatment: the calm counterpoint.
+- Surfaces, text, outlines, inverse roles and error: the tables below, by hand.
 
-Why vibrant: tonalSpot gives a dusty rose primary (`#8E4955`) — the old dullness, in pink;
-fidelity keeps the bright seed as the container in dark, a glaring slab on the night. Vibrant
-gives a confident raspberry (`#BD0046`) on blush surfaces and a plum night in dark. AnKi
-deliberately does **not** use wallpaper dynamic color: the lotus palette is the brand. The old
-night-indigo seed (`#073165`, tonalSpot: slate blue `#425E91` on grey-blue surfaces) is gone; the
-native splash keeps the night, in plum (`#1D1011`).
+AnKi deliberately does **not** use wallpaper dynamic color: the palette is the brand. The
+native splash and the startup screen are the dark canvas `#070B14`.
 
-| Role | Light | Dark |
+| Role | Light (L1) | Dark (« Encre de nuit ») |
 |------|-------|------|
-| primary / onPrimary | `#BD0046` / `#FFFFFF` | `#FFB2BC` / `#670022` |
-| primaryContainer / on | `#FFD9DD` / `#910034` | `#910034` / `#FFD9DD` |
-| secondary / onSecondary | `#8E4955` / `#FFFFFF` | `#FFB2BC` / `#561D28` |
-| secondaryContainer / on | `#FFD9DD` / `#72333E` | `#72333E` / `#FFD9DD` |
-| tertiary / onTertiary | `#35618E` / `#FFFFFF` | `#9FCAFD` / `#003257` |
-| tertiaryContainer / on | `#D1E4FF` / `#184974` | `#184974` / `#D1E4FF` |
-| surface | `#FFF8F7` (blush) | `#1D1011` (plum night) |
-| surfaceContainerLow / · / High | `#FFF0F1` `#FFE9EA` `#FDE2E4` | `#261819` `#2B1C1D` `#362628` |
-| onSurface / onSurfaceVariant | `#261819` / `#574144` | `#F7DCDE` / `#DEBFC2` |
-| error / onError | `#B02E00` / `#FFFFFF` (vermilion) | `#FFB5A0` / `#5F1500` |
-| errorContainer / on | `#FFDBD1` / `#872100` | `#872100` / `#FFDBD1` |
+| primary / onPrimary | `#1F345E` navy / `#FFFFFF` | `#EEC05B` gold / `#0D244E` |
+| primaryContainer / on | `#D9E2FF` / `#001D4B` | `#1A2F59` / `#FDD275` |
+| secondary | `#4C5C92` | `#B6C4FF` |
+| secondaryContainer / on | `#DCE1FF` / `#18285C` | `#2A3B6F` / `#DCE1FF` |
+| tertiaryContainer / on | `#D1E4FF` / `#002E51` | `#08406A` / `#D1E4FF` |
+| surface | `#FAF8FF` (pale night) | `#070B14` (night ink) |
+| surfaceContainerLowest · Low · — · High · Highest | `#FFFFFF` `#F1F3FF` `#E9EDFF` `#E1E8FF` `#D9E2FF` | `#02040A` `#12151E` `#161923` `#242831` `#2D303A` |
+| onSurface / onSurfaceVariant | `#111B31` / `#3D465E` | `#E4E8F8` / `#C2CCE9` |
+| outline / outlineVariant | `#6D7791` / `#BCC6E3` | `#8790AC` / `#3D465E` |
+| inverseSurface / on · inversePrimary | `#1B2438` / `#E4E8F8` · gold | `#E4E8F8` / `#111B31` · navy |
+| error / onError | `#872100` / `#FFFFFF` | `#FF7D58` / `#300800` |
+| errorContainer / on | `#FFDBD1` / `#601500` | `#872100` / `#FFDBD1` |
 
-Contrast facts (palette audit): onSurfaceVariant on surface 8.9 (L) / 10.9 (D), on a card
-(`surfaceContainerHigh`) 7.7 / 8.4 → secondary text is safe; primary on surface 6.2 / 10.9;
-filled button 6.5 / 7.7; every tonal container pair ≥ 7.2. `outline` on surface 4.3 / 5.8 → use
-it for **meaningful** borders (inputs, selected outlines, 3:1 rule). `outlineVariant` is
-1.6 / 2.0 → **decorative dividers only**, and the unselected chip's border: there the label and
-icon identify the chip and the selection shows as a fill with a check, so the border is not
-the cue. Error is **vermilion**, not M3's red: `AnKiColors.errorSeed` `#F4511E` (vibrant) puts it
-24–25° of HCT hue away from the raspberry primary (HCT ≈ 10°), where M3's `#BA1A1A` sat at 15°
-and read like it (a focused field and a field in error, « Annuler » beside « Effacer »). By day
-the gap is clear (ΔE OKLab 5.6 → 8.4); **by night it stays small** (`#FFB5A0` vs `#FFB2BC`,
-ΔE 2.5 → 4.1): at tone 80 the gamut caps vermilion's chroma, so a focused field and a field in
-error still have near-identical outlines there. Error on surface 6.2 (L) / 10.9 (D), on a card
-5.3 (L), onError 6.5 / 7.8, containers 7.3. The raspberry primary and plum red never stand for
-an error, and an error is never shown by color alone: icon, label and placement carry it —
-by night, they are the only cue.
+Contrast facts (light / dark): onSurface on surface 16.3 / 16.1; onSurfaceVariant on surface
+8.9 / 12.3, on a card or field (`surfaceContainerHigh`) 7.7 / 9.2, on `surfaceContainerHighest`
+7.3 / 8.2 → secondary text is safe everywhere. Primary on surface 11.7 / 11.6. The gold action
+(`onAction` on `action`) 8.9. Container pairs: primary 12.7 / 9.2, secondary 10.9 / 8.3,
+tertiary 10.8 / 8.3. Snackbar text 12.7 / 14.0, its action 9.1 / 10.1 (gold on ink by day,
+navy on light by night). `outline` on surface 4.2 / 6.2 → **meaningful** borders (inputs,
+selected outlines, 3:1 rule). `outlineVariant` 1.6 / 2.1 → **decorative dividers only**, and
+the unselected chip's border: there the label and icon identify the chip and the selection
+shows as a fill with a check.
+
+Error: a deep vermilion by day (`#872100`: 8.9 on the canvas, 7.7 on a card), a coral by night
+(`#FF7D58`: 7.8 on the canvas); onError 9.3 / 7.2, containers 10.2 / 7.3. `themes_test` holds
+its HCT hue more than 20° from the primary, so a field in error never reads as a focused one.
+**By night, the error text on a field (`surfaceContainerHigh`) is 5.85:1** — the floating label
+of a field in error, a documented exception (still AA): a lighter coral (`#FF9A7C`) would fix
+it but bring the error close to the gold for deuteranopes (ΔE 9.4 → 6.2). An error is never
+shown by color alone: icon, label and placement carry it.
 
 ### 3.2 Brand accents — what each color means
 
 | Accent | Source | Means | Where |
 |--------|--------|-------|-------|
-| **Raspberry** = `primary` | lotus seed `#FFB6BF` | *Act here*, *this is selected* | The one filled action of a screen, links, focus, selected states, the S6 numerals |
-| **Lotus** = `primaryContainer`, `secondaryContainer` | same seed | Warmth, the person, gentle emphasis | Tonal buttons, selected chips, the nav indicator, avatars' default tone |
-| **Plum red** | `icon.png` blossoms `#FF1E32` | *The day itself* | J-0 only: the celebration gradient's end (hero, later the widget). Never a button outside J-0, never an error |
-| **Cloud** = `tertiary*` | `icon.png` cloud `#C5DEFF` | Calm, information, time ahead | The hero gradient's end, dates to come (release date tiles, the announced next volume); never an action, never a to-do (Livres « À classer » is a neutral row, only its icon is cloud) |
+| **Gold** = `AnKiColors.action`, dark `primary` | `#EEC05B` (Coolors « Tuscan Sun », HCT H86 C42 T80) | *Act here*; by night also *this is selected* | The one filled action of a screen in both themes (floating add, filled buttons; `onAction` night ink on it); by night links, focus, selected states; the hero's orbit arc (`heroAccent`). Never text on the light canvas |
+| **Pale gold** = `dayAccent` | `#FDD275` | *The day itself* | J-0 only: the age and its « ans », the « Souhaiter » fill. Never a button outside J-0, never an error |
+| **Night** = light `primary`, `AnKiColors.navy` | `#1F345E` | Structure; by day *this is selected* | By day links, focus, selected states, the S6 numerals; the hero gradient's start in both themes |
+| **Night blue** = `secondary*` | seed `#1E3A8A` | The person, gentle emphasis | Tonal buttons, selected chips, the nav indicator, spines by night |
+| **Cloud** = `tertiary*` | `icon.png` cloud `#C5DEFF` | Calm, information, time ahead | Dates to come (release date tiles, the announced next volume), the wish message; never an action, never a to-do (Livres « À classer » is a neutral row, only its icon is cloud) |
+| **Sapphire** | `#003A8A → #002358` | *The day itself* | J-0 celebration gradient only |
 | **Moonlight** (lavender) | `lune.png` `#D0D0F8` → `AnKiColors.moonlight` | The moon | Orbit moon and arc, mascot, search highlight |
-| **Blossom** | lotus `#F88898` → `AnKiColors.blossom` | The day's small marks | J-0 cake and orbit in agenda rows |
+| **Blossom** | gold → `AnKiColors.blossom` | The day's small marks | J-0 cake and orbit in agenda rows |
 | **Mint** | leaf `#70D8B8` → `AnKiColors.success` | Done, « souhaité ✓ » | Success states, the wished check |
-| **Gold** | stamens `#FFD849` | Festivity | Petal rain only |
 
-Never paste these hex values into widgets: accents are derived as tonal pairs
-(`ColorScheme.fromSeed(seedColor: accent, brightness: b)`) and exposed through `colorScheme` or the
-`AnKiColors` ThemeExtension (flutter-recipes.md §2). Derived pairs guarantee ≥ 7:1 in both themes.
+Avatars without a photo take one of `AnKiColors.avatarSeeds` (night, periwinkle `#8C9CC8`, leaf,
+moon, cloud) by their name. Never paste these hex values into widgets: accents are derived as
+tonal pairs (`TonalColors.of(seed, brightness)`) and exposed through `colorScheme` or the
+`AnKiColors` ThemeExtension (flutter-recipes.md §2). Derived pairs keep ≥ 8:1 in both themes.
 
-### 3.3 Color in use — the lotus distribution
+### 3.3 Color in use — night and gold
 
-This replaces the old 60-30-10 rule with ≤ 10 % of accent, which kept every screen but the hero
-grey.
-- **Canvas (~50 %)**: tinted surfaces — blush by day, plum night by night. Never a grey-blue
-  neutral, never pure white or black.
-- **Containers (~35 %)**: the brand's tonal containers carry the structure — cards on
-  `surfaceContainer*`, selected chips and tonal buttons in lotus, information in cloud, each
-  person's groups in their own tones (§3.5).
-- **Vivid (~15 %)**: raspberry for *the* action and the selection, the hero gradient, the day's
-  celebration. One filled primary button per screen.
-- Run the logo test on every snapshot: when nothing but the canvas carries the brand, the screen
-  is unfinished; when two vivid elements compete, it is loud.
+- **Canvas (~55 %)**: night-tinted — near-black `#070B14` by night, pale night `#FAF8FF` by day.
+  Never a neutral grey, never pure white or black as the canvas.
+- **Containers (~40 %)**: cards on `surfaceContainer*`, selected chips and tonal buttons in
+  night blue, information in cloud, each person's groups in their own tones (§3.5).
+- **Gold (≤ ~4 %)**: the one action, the selection by night, the orbit arc, the age on the day.
+  One filled gold button per screen.
+- Run the logo test on every snapshot: when nothing but night carries the screen, look for its
+  one gold; when two golds compete, it is loud.
 
 ### 3.4 Hero & celebration gradients (S1)
 
-| Use | Light | Dark | Text on it |
-|-----|-------|------|-----------|
-| Hero (next birthday) | lotus → cloud `primaryFixedDim → tertiaryFixedDim` `#FFB2BC → #9FCAFD` (dawn on the pond) | berry → night blue `#7A1035 → #1E3F6E` (the pond at night; derived roles gave only 7.2:1) | L `onPrimaryFixed #400012` ≥ 10:1 · D `#FFE0E5` 8.7 / 8.6:1 |
-| Celebration (J-0) | raspberry → plum red `#A8003D → #C0001D` (the plum seed `#FF1E32`'s vibrant primary) | `#7A0030 → #9B1B30` | L white 7.7 / 6.4:1 (4.9 at 85 %) · D `#FFE0E5` 9.1 / 6.6:1 (5.1 at 85 %) |
+The same in both themes: the night of the hero is the brand, by day as by night.
 
-- Before the day the hero is pastel with dark text; only J-0 is vivid. The contrast between the
-  waiting (pastel) and the day (vivid) is the story: never make the everyday hero vivid.
-- A filled button on the celebration (« Souhaiter »): fill `onCelebration`, text and icon
-  `onCelebrationAction` — the start of the gradient, ≥ 7.7:1 in both themes.
-- Primary text on a gradient at 100 %. Secondary text **≥ 85 % opacity**, measured on both ends
-  of each gradient in the palette audit (hero: 6.0–7.0:1 light, 6.7:1 dark). Never 70 %. A
-  brighter plum end (`#D8243F`, prototype) failed at 85 % (3.9:1): the end stays a deep plum.
-- Direction `topLeft → bottomRight`. Light: soft shadow tinted by `primary` (§7). Dark: no shadow.
+| Use | Gradient | Text on it (start / end) |
+|-----|----------|-----------|
+| Hero (next birthday) | night `#1F345E → #111F3B` | `onHero #E1E8FF` 10.0 / 13.4:1 · gold arc (`heroAccent`) 7.2 / 9.6:1 |
+| Celebration (J-0) | sapphire `#003A8A → #002358` | `onCelebration #E9EEFF` 9.2 / 13.1:1 · pale gold age (`dayAccent`) 7.4 / 10.6:1 · on the wish bubble (`onCelebration` at 10 %) 7.2 / 10.2:1 |
+
+- Before the day: night, calm, one gold arc; on the day: sapphire and pale gold. The step from
+  the waiting to the day is the story: never make the everyday hero bright.
+- A filled button on the celebration (« Souhaiter »): fill `dayAccent`, text and icon
+  `onCelebrationAction` `#002358`, 10.6:1.
+- Every text on a gradient is **opaque** and ≥ 7:1 on both ends: no translucent secondary text
+  (the old 85 % rule is gone). Veils on a gradient (the wish bubble, the call button) stay at
+  10 %.
+- Direction `topLeft → bottomRight`. Light: the soft night shadow of floating elements (§7).
+  Dark: no shadow.
 
 ### 3.5 Category colors
 
 Each category tone comes from a seed in `LabelTones` (`lib/core/theme/label_tones.dart`, read
 through `category.tones(context)` in `category_display.dart`), with values for both themes: the
 main tone for dots, rings and chip icons (≥ 3:1 on the surface), the container pair for chips and
-badges. Color is never the only cue: keep the icon + label.
+badges (≥ 8:1). Color is never the only cue: keep the icon + label.
 
 A group's tone is the one picked at its creation among `LabelTones.pickable` (eight distinct
 tones: no red, read as an error, nor yellow, brown or grey; the first free one is preselected),
@@ -162,23 +168,34 @@ groups no longer share one ring.
 
 ### 3.6 Theme rules
 
-**Both themes**: colors only from `colorScheme`, `AnKiColors` or `LabelTones` — no `Colors.*`, no hex, no
-`isDark ? x : y` ternaries in widgets (put both values in the theme extension). Scrims =
-`colorScheme.scrim` with alpha; shadows = `colorScheme.shadow` or `primary` with alpha.
+**Both themes**: colors only from `colorScheme`, `AnKiColors` or `LabelTones` — no `Colors.*`, no
+hex, no `isDark ? x : y` ternaries in widgets (put both values in the theme extension). Scrims =
+`colorScheme.scrim` with alpha; shadows = `colorScheme.shadow` or `primary` with alpha. The
+theme fills `FilledButton` in gold; `FilledButton.tonal` inherits that theme too, so every tonal
+button passes `AppTheme.tonalStyle(colorScheme)` (or sets its own colors) — `themes_test` scans
+`lib/` for it.
 
-**Dark** — the pond at night, not an inverted day:
-- Plum night canvas; depth through tonal surfaces (`surfaceContainerLow → High`), not shadows
-  (invisible on dark).
-- Separate floating layers with a hairline `outlineVariant` at 40–60 % alpha.
-- No pure black, no pure white text on large areas (`onSurface #F7DCDE`).
-- Saturated accents only in small doses; large colored areas use container tones (berry
-  `#910034`, night blue `#184974`).
+**Dark** — « Encre de nuit », not an inverted day:
+- Near-black night canvas; depth through tonal surfaces (`surfaceContainerLow → High`), not
+  shadows (invisible on dark). Dialogs sit on `surfaceContainerLow`.
+- Floating layers (sheets, dialogs) carry a hairline `outlineVariant` at 60 %, from the theme.
+- No pure white text on large areas (`onSurface #E4E8F8`).
+- Gold in small doses; large colored areas use container tones (night blue `#2A3B6F`, cloud
+  `#08406A`).
 
-**Light** — dawn on the pond:
-- Blush canvas; layer with `surfaceContainerLow/High`, avoid white-on-white cards without a tone
+**Light** — L1:
+- Pale night canvas; navy lettering and selection; gold only as the action's fill, with night
+  ink on it. Layer with `surfaceContainerLow/High`, avoid white-on-white cards without a tone
   step.
-- Shadows only for floating elements (nav pill, hero, floating button): tinted by `primary`,
+- Shadows only for floating elements (nav pill, hero, floating button): tinted navy (`primary`),
   soft, low alpha.
+
+**Measured exceptions** (accepted 2026-12-08): the error label of a dark field, 5.85:1 (§3.1);
+the gold action's edge on the light canvas, 1.5–1.6:1 (non-text: its icon is 8.9:1 and the
+round pebble carries the shape); three secondary icons by day at 5.3–5.8:1 (icons need 3:1);
+filled tonal pairs `color` / `onColor` by day at 6.4:1, and the series status line's text
+tinted cloud (« annoncé ») or mint (« terminée ») by day at 6.1:1 (`SeriesStatusLine`; the audit
+flags both), pending their own change.
 
 ## 4. Typography
 
@@ -203,7 +220,7 @@ Rules:
 - **Minimum 12 sp** for any text, no exception left (the 11 sp published date went with
   `BookCard`, 2026-11-10).
 - Sentence case. No ALL-CAPS overlines (hard to read, shouty); if an overline is needed:
-  labelMedium, sentence case, `onSurfaceVariant` or 85 % on gradients.
+  labelMedium, sentence case, `onSurfaceVariant`, or the gradient's own text color (opaque).
 - Tabular figures for anything that counts or aligns: `FontFeature.tabularFigures()`.
 - Max two weights per component; hierarchy comes from size and color before weight.
 - Body line height ≥ 1.4; line length ≤ ~60 characters on large screens.
@@ -248,9 +265,10 @@ lg 24 · xl 32 · xxl 48`.
 ## 7. Depth & glass
 
 - **Elevation** = tone first (surface containers), shadow second.
-- Light shadow for floating elements: `colorScheme.primary` or `shadow` at 8–14 %, blur 24,
-  offset (0, 8) — a blush glow rather than a grey smudge.
-- Dark: no shadow; lift with a higher container tone + hairline border.
+- Light shadow for floating elements: `colorScheme.primary` (navy) or `shadow` at 8–14 %, blur
+  24, offset (0, 8) — a night glow rather than a grey smudge.
+- Dark: no shadow; lift with a higher container tone + hairline border (sheets and dialogs get it
+  from the theme).
 - **Glass** (floating toolbars, icon buttons over an image: `GlassCircle` on the series header
   and the scanner camera): `BackdropFilter` blur σ 16–20 + fill `glass` (`surfaceContainer` at
   78 % light / 65 % dark) + hairline `glassBorder`. Never glass on text-heavy surfaces
@@ -259,24 +277,25 @@ lg 24 · xl 32 · xxl 48`.
   depending on either.
 - **Floating glass** (the nav pill and its action, S5): shinier, and clearer by day, so the
   colours scrolling beneath show through — blur σ 24, fill `floatingGlass` (`surfaceContainer`
-  at 66 % light / 72 % dark), then `glassSheen` (lotus white at 60 % by day, `onSurface` at 8 % by
+  at 66 % light / 72 % dark), then `glassSheen` (white at 60 % by day, `onSurface` at 8 % by
   night, fading out at mid-height) and the `glassBorder` hairline. The night glass is denser than
   `glass` on purpose: at 65 % a white book cover beneath left the icons at 2.5:1. The sheen sits
   under the tabs, never over a label or the selected pill. The action is an opaque
-  `primaryContainer` pebble under the same sheen and hairline: chrome is see-through, an action
+  gold pebble (`AnKiColors.action`) under the same sheen and hairline: chrome is see-through, an action
   never is. `anki_colors_test` holds `onSurfaceVariant` at ≥ 3:1 on that glass, sheen included,
   over the surfaces, containers, `onSurface`, pure white and pure black.
 - **Cover header** (Livres series page): the series cover blurred (σ 32, `cacheWidth` 64) under a
-  surface veil from 55 % to 100 %, the sharp cover centred on it; without an image, a lotus band
-  (`secondaryContainer` → surface) and a lotus « jacket » cover that carries the name.
+  surface veil from 55 % to 100 %, the sharp cover centred on it; without an image, a tonal band
+  (`secondaryContainer` → surface) and a tonal « jacket » cover that carries the name.
 - **Always-dark camera**: the scanner wraps itself in `AppTheme.dark` whatever the app theme, like
   a camera app; sheets it opens take its dark context, status-bar icons stay light.
 - **Spines** (Livres « Vos tomes »): owned volumes use `AnKiColors.spine` / `onSpine`, every other
-  one `spineAlt`, bordered by `spineEdge` (light: `secondary`, 6:1 on the surface — the pale lotus
-  container measured 1.2:1; dark: `secondaryContainer` with an `outline` edge); a missing volume
+  one `spineAlt`, bordered by `spineEdge` (light: navy `primary` spines and edge, white numbers at 12.3 and
+  9.7:1; dark: `secondaryContainer` with an `outline` edge, every other spine a quarter toward
+  the canvas); a missing volume
   is an `outline` slot with « + », the announced next one is cloud. « Ajouter une série »
   previews its volumes with the same tokens in small (`VolumeRangePreview`, decorative).
-- **Livres sheets**: one header (`BookSheetHeader`: a cover, the cloud date tile or a lotus
+- **Livres sheets**: one header (`BookSheetHeader`: a cover, the cloud date tile or a tonal
   icon pad, the title as a heading, one explanation line), one full-width filled action at the
   bottom; the volume sheet floats its cover like the series header and lists its actions.
 

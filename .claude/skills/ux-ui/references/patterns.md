@@ -82,8 +82,8 @@ agenda** (Netflix billboard + Todoist Upcoming / Google Calendar schedule).
 - Beyond the screen (friction review 2026-11-14): the answer to « who's next » that costs zero
   taps is a **home-screen widget** (P1: « Hugo · dans 3 jours · 34 ans », on J-0 « Léa · 29 ans ·
   Souhaiter »); it needs `home_widget` and native Glance code, so it comes with its own brief.
-  The one-tap answer starts without a break: native splash and startup screen in the same plum
-  night, then the cached agenda (P2, ux D28), cold start measured on the emulator.
+  The one-tap answer starts without a break: native splash and startup screen in the same night
+  ink, then the cached agenda (P2, ux D28), cold start measured on the emulator.
 
 ## C. Capture a birthday (core flow — make it < 10 s)
 
@@ -182,7 +182,7 @@ A spinner is acceptable only inside the control that triggered a short action.
 ## H. Onboarding, auth, permissions
 
 - **Value first, account later** (Duolingo lazy sign-up), shipped in step 5.1: signed out lands
-  on the welcome (`welcome_screen.dart`) — one promise on the lotus hero (S1), « Commencer » opens an
+  on the welcome (`welcome_screen.dart`) — one promise on the night hero (S1), « Commencer » opens an
   anonymous session at once, « J'ai déjà un compte » pushes the sign-in above it. Saving the
   account comes at a moment of value, never as a wall — shipped in step 5.4: from 3 birthdays a
   guest finds `GuestBackupCard` (`features/settings/widgets`, through the home's `guestBackup`
@@ -337,7 +337,7 @@ full moon + « Aujourd'hui 🎉 », the age (S6), and S4 petals once per person 
 | Skeletons, optimistic UI, micro-interactions + haptics | Adopt (G, identity §8–9). |
 | Natural-language / AI-assisted input | Adapt later: « Léa 12 mars » quick add (C). No chatbot. |
 | Bento-grid dashboards | Skip for the home (agenda beats tiles for time); possible for a yearly recap. |
-| Dynamic color (wallpaper) | Skip: the lotus palette is the brand. |
+| Dynamic color (wallpaper) | Skip: the night and gold palette is the brand. |
 | Home-screen widgets (Google's widget quality tiers, 2025) | Adopt with its own brief (P1): zero taps to « who's next ». |
 | Privacy pickers (photo picker; Android 17 contact picker) | Adopt where they remove a permission without adding steps; keep `READ_CONTACTS` for the pre-checked bulk import, with its Play declaration (§C). |
 | Smart suggestions (Gmail Smart Reply) | Adapt as local templates for wishes (P4): no AI service, no network. |
@@ -365,7 +365,7 @@ common path; every brief that touches a job counts its steps before and after ag
 
 | Job | Budget (common path) | Measured 2026-11-14 | Levers |
 |-----|----------------------|---------------------|--------|
-| See who's next | 0 taps (widget), else 1 tap and < 1.5 s to the agenda | 1 tap; cold start never measured; a light flash in dark (D28) | widget (P1), one plum night from splash to agenda (P2), cached agenda |
+| See who's next | 0 taps (widget), else 1 tap and < 1.5 s to the agenda | 1 tap; cold start never measured; a light flash in dark (D28) | widget (P1), one night ink from splash to agenda (P2), cached agenda |
 | Wish | 1 tap from the hero or the J-0 notification to a messaging app with a fitting message ready | 3–5 taps: share sheet → app → find the person → send; one message for everyone. 2026-11-20 (P4): 1 tap with a fitting message shown before sending; another message 2 taps without typing (was 4 and typing); the steps outside AnKi unchanged | contact link (P5, built 2026-11-23: 2 taps from the hero or the J-0 « Souhaiter » to a sent SMS) |
 | Capture one | 1 tap + 1 line + Enter, ≤ 5 s, one-handed | 3 taps + 2 fields, « + » in the top-right corner | thumb-zone button (P7), one-line add (P8), app shortcut (P3) |
 | Capture many | ≤ 4 taps from the empty home to a full agenda | 4 taps: import, allow, import, reminders | contact suggestions (P9) |

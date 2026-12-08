@@ -3,7 +3,8 @@
 // PALETTE AUDIT — outil du skill `ux-ui` (source : .claude/skills/ux-ui/scripts/).
 // Imprime les rôles réels du ColorScheme (clair + sombre) et vérifie le contraste
 // des couples premier plan / fond utilisés par l'UI (WCAG 2.2 AA) :
-// texte 4.5:1 · gros texte (≥ 24px, ou ≥ 18.66px gras) 3:1 · bordures/icônes utiles 3:1.
+// texte 4.5:1 · gros texte (≥ 24px, ou ≥ 18.66px gras) 3:1 · bordures/icônes utiles 3:1 ;
+// la règle maison (identité §3) demande 7:1 à tout texte, 8:1 sur un aplat de marque.
 //
 // 1. mkdir -p build/ui_snapshots/_src && cp .claude/skills/ux-ui/scripts/*.dart build/ui_snapshots/_src/
 // 2. Ajouter dans `pairs` les couples du composant travaillé (alpha et ThemeExtension compris).
@@ -19,52 +20,92 @@ import 'package:flutter_test/flutter_test.dart';
 // ═══ COUPLES À VÉRIFIER — compléter selon le composant ════════════════════════
 
 final List<Pair> pairs = [
+  // Règle maison : tout texte ≥ 7:1 (identité §3), au-delà de l'AA (4.5).
   Pair(
     'texte principal',
     (t) => t.colorScheme.onSurface,
     (t) => t.colorScheme.surface,
+    min: 7,
   ),
   Pair(
     'texte secondaire',
     (t) => t.colorScheme.onSurfaceVariant,
     (t) => t.colorScheme.surface,
+    min: 7,
   ),
   Pair(
-    'texte secondaire sur carte',
+    'texte secondaire sur carte ou champ',
     (t) => t.colorScheme.onSurfaceVariant,
     (t) => t.colorScheme.surfaceContainerHigh,
+    min: 7,
   ),
   Pair(
-    'accent / lien',
+    'accent / lien (or la nuit, nuit le jour)',
     (t) => t.colorScheme.primary,
     (t) => t.colorScheme.surface,
+    min: 7,
   ),
   Pair(
-    'bouton plein',
-    (t) => t.colorScheme.onPrimary,
-    (t) => t.colorScheme.primary,
+    "l'action en or (bouton flottant, boutons pleins)",
+    (t) => _brand(t).onAction,
+    (t) => _brand(t).action,
+    min: 8,
   ),
   Pair(
     'tonal primaire (chips, badges)',
     (t) => t.colorScheme.onPrimaryContainer,
     (t) => t.colorScheme.primaryContainer,
+    min: 8,
   ),
   Pair(
     'tonal secondaire (bouton tonal, indicateur de barre)',
     (t) => t.colorScheme.onSecondaryContainer,
     (t) => t.colorScheme.secondaryContainer,
+    min: 8,
   ),
   Pair(
     'tonal tertiaire',
     (t) => t.colorScheme.onTertiaryContainer,
     (t) => t.colorScheme.tertiaryContainer,
+    min: 8,
   ),
+  // Statut du prochain tome (SeriesStatusLine) : le texte prend la teinte.
   Pair(
-    'tertiaire (nuage) en texte',
+    'statut « annoncé » : nuage (tertiary) en texte',
     (t) => t.colorScheme.tertiary,
     (t) => t.colorScheme.surface,
+    min: 7,
   ),
-  Pair('erreur', (t) => t.colorScheme.error, (t) => t.colorScheme.surface),
+  Pair(
+    'statut « terminée » : menthe (success) en texte',
+    (t) => _brand(t).success.color,
+    (t) => t.colorScheme.surface,
+    min: 7,
+  ),
+  Pair(
+    'erreur',
+    (t) => t.colorScheme.error,
+    (t) => t.colorScheme.surface,
+    min: 7,
+  ),
+  // Exception documentée (identité §3.1) : 5,85:1 la nuit.
+  Pair(
+    'erreur sur un champ',
+    (t) => t.colorScheme.error,
+    (t) => t.colorScheme.surfaceContainerHigh,
+  ),
+  Pair(
+    'snackbar : texte',
+    (t) => t.colorScheme.onInverseSurface,
+    (t) => t.colorScheme.inverseSurface,
+    min: 7,
+  ),
+  Pair(
+    'snackbar : action',
+    (t) => t.colorScheme.inversePrimary,
+    (t) => t.colorScheme.inverseSurface,
+    min: 7,
+  ),
   Pair(
     'bordure de champ (composant)',
     (t) => t.colorScheme.outline,
@@ -77,63 +118,65 @@ final List<Pair> pairs = [
     (t) => t.colorScheme.surface,
     min: 1.0,
   ),
-  // Héros (S1) : dégradé `AnKiColors.hero`, texte `onHero` ; les deux bouts.
+  // Héros (S1) : dégradé nuit `AnKiColors.hero`, texte `onHero` opaque ; les
+  // deux bouts. Plus de texte secondaire translucide sur un dégradé.
   Pair(
     'héros : texte (début)',
     (t) => _brand(t).onHero,
     (t) => _start(_brand(t).hero),
+    min: 7,
   ),
   Pair(
     'héros : texte (fin)',
     (t) => _brand(t).onHero,
     (t) => _end(_brand(t).hero),
+    min: 7,
   ),
   Pair(
-    'héros : texte secondaire (début)',
-    (t) => _brand(t).onHero,
+    "héros : l'âge du lendemain en or pâle (début)",
+    (t) => _brand(t).dayAccent,
     (t) => _start(_brand(t).hero),
-    alpha: 0.85,
+    min: 7,
   ),
   Pair(
-    'héros : texte secondaire (fin)',
-    (t) => _brand(t).onHero,
-    (t) => _end(_brand(t).hero),
-    alpha: 0.85,
+    "héros : l'arc d'or de l'orbite (début)",
+    (t) => _brand(t).heroAccent,
+    (t) => _start(_brand(t).hero),
+    min: 3.0,
   ),
-  // Repère : 70 % est trop faible, ne jamais l'utiliser.
-  Pair(
-    'héros : texte à 70 % (fin)',
-    (t) => _brand(t).onHero,
-    (t) => _end(_brand(t).hero),
-    alpha: 0.7,
-  ),
-  // Célébration (J-0) et son bouton plein « Souhaiter ».
+  // Célébration (J-0), dégradé saphir, et son bouton plein « Souhaiter ».
   Pair(
     'célébration : texte (début)',
     (t) => _brand(t).onCelebration,
     (t) => _start(_brand(t).celebration),
+    min: 7,
   ),
   Pair(
     'célébration : texte (fin)',
     (t) => _brand(t).onCelebration,
     (t) => _end(_brand(t).celebration),
+    min: 7,
   ),
   Pair(
-    'célébration : texte secondaire (début)',
-    (t) => _brand(t).onCelebration,
+    "célébration : l'âge en or pâle (début)",
+    (t) => _brand(t).dayAccent,
     (t) => _start(_brand(t).celebration),
-    alpha: 0.85,
+    min: 7,
   ),
   Pair(
-    'célébration : texte secondaire (fin)',
+    'célébration : texte sur la bulle du vœu (voile à 10 %, début)',
     (t) => _brand(t).onCelebration,
-    (t) => _end(_brand(t).celebration),
-    alpha: 0.85,
+    (t) => Color.alphaBlend(
+      _brand(t).onCelebration.withValues(alpha: 0.10),
+      _start(_brand(t).celebration),
+    ),
+    min: 7,
   ),
   Pair(
     'célébration : bouton « Souhaiter »',
     (t) => _brand(t).onCelebrationAction,
-    (t) => _brand(t).onCelebration,
+    (t) => _brand(t).dayAccent,
+    min: 8,
   ),
 ];
 
