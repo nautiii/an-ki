@@ -1,4 +1,5 @@
 import 'package:an_ki/core/common/bottom_bar.dart';
+import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,7 +70,7 @@ void main() {
       ),
     );
 
-    testWidgets('sets the trailing action at its end, round and tonal, the '
+    testWidgets('sets the trailing action at its end, round and gold, the '
         'bar at its start', (tester) async {
       var pressed = 0;
       await pumpBar(
@@ -92,8 +93,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Add'));
       expect(pressed, 1);
-      final colors = Theme.of(tester.element(find.byTooltip('Add')))
-          .colorScheme;
+      final colors = tester.element(find.byTooltip('Add')).ankiColors;
       final material = tester.widget<Material>(
         find
             .ancestor(
@@ -102,7 +102,12 @@ void main() {
             )
             .first,
       );
-      expect(material.color, colors.primaryContainer);
+      // L'action : un aplat d'or, son icône en lettres nuit.
+      expect(material.color, colors.action);
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.add_rounded)).color,
+        colors.onAction,
+      );
     });
 
     testWidgets('announces and serves its action as a labelled button', (

@@ -165,9 +165,9 @@ class BottomBar extends StatelessWidget {
   }
 }
 
-/// Bouton d'action flottant : galet rond de la hauteur de la [BottomBar], en
-/// lotus tonal (`primaryContainer`) sous le même reflet que son verre ;
-/// l'action pleine de l'écran reste « Souhaiter ». Posé à côté de la barre,
+/// Bouton d'action flottant : galet rond de la hauteur de la [BottomBar], un
+/// aplat d'or (`AnKiColors.action`) sous le même reflet que son verre et son
+/// filet, lettres nuit. Posé à côté de la barre,
 /// ou seul en bas à droite quand elle est cachée ([FloatingActionArea]).
 class FloatingAction extends StatelessWidget {
   const FloatingAction({
@@ -188,7 +188,6 @@ class FloatingAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final colors = context.ankiColors;
     return Tooltip(
       message: label,
@@ -204,7 +203,7 @@ class FloatingAction extends StatelessWidget {
             shadows: colors.floatingShadow,
           ),
           child: Material(
-            color: colorScheme.primaryContainer,
+            color: colors.action,
             // Le filet du verre, peint par-dessus le reflet.
             shape: CircleBorder(side: BorderSide(color: colors.glassBorder)),
             clipBehavior: Clip.antiAlias,
@@ -218,7 +217,7 @@ class FloatingAction extends StatelessWidget {
                 customBorder: const CircleBorder(),
                 child: SizedBox.square(
                   dimension: _size,
-                  child: Icon(icon, color: colorScheme.onPrimaryContainer),
+                  child: Icon(icon, color: colors.onAction),
                 ),
               ),
             ),

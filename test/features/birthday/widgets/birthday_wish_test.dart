@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
+import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
@@ -11,6 +12,7 @@ import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
+import 'package:an_ki/features/birthday/widgets/wish_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -203,6 +205,30 @@ void main() {
     expect(
       tester.getSize(find.byType(WishedPill)).height,
       lessThan(kMinInteractiveDimension),
+    );
+  });
+
+  testWidgets('paints « Souhaiter » pale gold, the bubble under a 10 % veil', (
+    tester,
+  ) async {
+    await pumpActions(tester, today: DateTime(2026, 12, 31));
+
+    final colors = tester.element(find.text('Souhaiter')).ankiColors;
+    final button = tester.widget<FilledButton>(
+      find.ancestor(
+        of: find.text('Souhaiter'),
+        matching: find.byWidgetPredicate((widget) => widget is FilledButton),
+      ),
+    );
+    const enabled = <WidgetState>{};
+    expect(button.style?.backgroundColor?.resolve(enabled), colors.dayAccent);
+    expect(
+      button.style?.foregroundColor?.resolve(enabled),
+      colors.onCelebrationAction,
+    );
+    expect(
+      tester.widget<WishBubble>(find.byType(WishBubble)).fill,
+      Colors.white.withValues(alpha: 0.10),
     );
   });
 

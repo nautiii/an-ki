@@ -62,7 +62,7 @@ class WishActions extends ConsumerWidget {
               // 48 dp : une cible confortable, sans le gabarit 56 dp des
               // boutons de bas de feuille.
               minimumSize: const Size(64, kMinInteractiveDimension),
-              backgroundColor: onColor,
+              backgroundColor: context.ankiColors.dayAccent,
               foregroundColor: context.ankiColors.onCelebrationAction,
             ),
             icon: Icon(link == null ? Icons.send_rounded : Icons.sms_rounded),
@@ -77,8 +77,8 @@ class WishActions extends ConsumerWidget {
             tooltip: context.l10n.contactCall,
             style: IconButton.styleFrom(
               foregroundColor: onColor,
-              // Le voile de la bulle : au plus 16 % (audit de palette).
-              backgroundColor: onColor.withValues(alpha: 0.16),
+              // Le voile de la bulle, à 10 % (audit de palette).
+              backgroundColor: onColor.withValues(alpha: 0.10),
             ),
             icon: const Icon(Icons.call_rounded),
           ),
@@ -109,11 +109,11 @@ class WishActions extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Un voile du texte de fête : au plus 16 %, au-delà le contraste
-        // tombe sous 4,5:1 en sombre (audit de palette).
+        // Un voile du texte de fête à 10 % : son texte tient 7:1 jusque dans
+        // le coin clair du dégradé (audit de palette).
         WishBubble(
           birthday: birthday,
-          fill: onColor.withValues(alpha: 0.16),
+          fill: onColor.withValues(alpha: 0.10),
           onFill: onColor,
         ),
         const SizedBox(height: AppSpacing.sm),

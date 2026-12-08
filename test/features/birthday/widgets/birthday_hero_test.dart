@@ -1,6 +1,7 @@
 import 'package:an_ki/core/common/anki_avatar.dart';
 import 'package:an_ki/core/common/orbit_countdown.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
+import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
@@ -99,6 +100,32 @@ void main() {
       expect(find.text("fête ses 36 ans aujourd'hui"), findsOneWidget);
       expect(find.text('36'), findsOneWidget);
       expect(find.byType(WishedPill), findsNothing);
+    });
+
+    testWidgets('the age and its unit in pale gold, the rest opaque', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        HeroDayIdentity(
+          birthday: alice(0),
+          today: today,
+          onColor: onColor,
+          wished: false,
+        ),
+      );
+
+      final colors = tester.element(find.text('36')).ankiColors;
+      Color? colorOf(String text) =>
+          tester.widget<Text>(find.text(text)).style?.color;
+      expect(colorOf('36'), colors.dayAccent);
+      expect(colorOf('ans'), colors.dayAccent);
+      // Plus de texte secondaire translucide : ≥ 7:1 sur tout le dégradé.
+      expect(colorOf("Aujourd'hui 🎉"), onColor);
+      expect(
+        tester.widget<Text>(find.textContaining('fête ses')).style?.color,
+        onColor,
+      );
     });
 
     testWidgets('born today: the sentence, no « 0 »', (tester) async {
@@ -209,9 +236,16 @@ void main() {
 
       expect(find.text('Dans 12 jours'), findsOneWidget);
       expect(find.text('24 mars'), findsOneWidget);
+      final orbit = tester.widget<OrbitCountdown>(find.byType(OrbitCountdown));
+      expect(orbit.diameter, 72);
+      // L'arc d'or sur le héros nuit.
       expect(
-        tester.widget<OrbitCountdown>(find.byType(OrbitCountdown)).diameter,
-        72,
+        orbit.arcColor,
+        tester.element(find.byType(OrbitCountdown)).ankiColors.heroAccent,
+      );
+      expect(
+        tester.widget<Text>(find.text('Dans 12 jours')).style?.color,
+        onColor,
       );
     });
 

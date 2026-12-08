@@ -154,8 +154,9 @@ class HeroDayIdentity extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    // Texte secondaire à 85 % : contraste AA sur tout le dégradé.
-    final secondary = onColor.withValues(alpha: 0.85);
+    // Tout le texte opaque : ≥ 7:1 sur tout le dégradé ; la hiérarchie
+    // tient à la taille et à la graisse. L'âge et « ans » en or pâle.
+    final dayAccent = context.ankiColors.dayAccent;
     // Né aujourd'hui (ou hier) : pas de « 0 » en grand, la phrase sans âge.
     final age = switch (birthday.reachedAge(today)) {
       final reached? when reached > 0 => reached,
@@ -188,7 +189,7 @@ class HeroDayIdentity extends StatelessWidget {
                   Flexible(
                     child: Text(
                       dayAfter ? l10n.yesterday : l10n.today,
-                      style: textTheme.labelLarge?.copyWith(color: secondary),
+                      style: textTheme.labelLarge?.copyWith(color: onColor),
                     ),
                   ),
                 ],
@@ -209,7 +210,7 @@ class HeroDayIdentity extends StatelessWidget {
                     sentence,
                     style:
                         (prominent ? textTheme.bodyLarge : textTheme.bodyMedium)
-                            ?.copyWith(color: secondary),
+                            ?.copyWith(color: onColor),
                   ),
                   if (wished) const WishedPill(),
                 ],
@@ -227,7 +228,7 @@ class HeroDayIdentity extends StatelessWidget {
                 Text(
                   '$age',
                   style: textTheme.displaySmall?.copyWith(
-                    color: onColor,
+                    color: dayAccent,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -1,
                     height: 1,
@@ -236,7 +237,7 @@ class HeroDayIdentity extends StatelessWidget {
                 ),
                 Text(
                   l10n.heroAgeUnit(age),
-                  style: textTheme.labelMedium?.copyWith(color: secondary),
+                  style: textTheme.labelMedium?.copyWith(color: dayAccent),
                 ),
               ],
             ),
@@ -286,7 +287,6 @@ class HeroComingIdentity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final secondary = onColor.withValues(alpha: 0.85);
     final days = birthday.daysUntilNext(today);
     final age = birthday.turningAge(today);
     final picture = birthday.picture;
@@ -304,7 +304,7 @@ class HeroComingIdentity extends StatelessWidget {
         if (!daysInOrbitOnly)
           Text(
             context.l10n.countdownDays(days),
-            style: textTheme.labelLarge?.copyWith(color: secondary),
+            style: textTheme.labelLarge?.copyWith(color: onColor),
           ),
         _HeroName(
           name: birthday.fullName,
@@ -314,7 +314,7 @@ class HeroComingIdentity extends StatelessWidget {
         Text(
           birthday.formattedDate(context, includeYear: prominent),
           style: (prominent ? textTheme.bodyLarge : textTheme.bodyMedium)
-              ?.copyWith(color: secondary),
+              ?.copyWith(color: onColor),
         ),
       ],
     );
@@ -326,7 +326,7 @@ class HeroComingIdentity extends StatelessWidget {
           diameter: _orbitDiameter,
           maxTextScale: maxTextScale,
           trackColor: onColor.withValues(alpha: 0.25),
-          arcColor: onColor,
+          arcColor: context.ankiColors.heroAccent,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -345,7 +345,7 @@ class HeroComingIdentity extends StatelessWidget {
                     ? context.l10n.heroAgeUnit(age)
                     : context.l10n.orbitDaysUnit(days),
                 style: textTheme.labelMedium?.copyWith(
-                  color: secondary,
+                  color: onColor,
                   height: 1.2,
                 ),
               ),
