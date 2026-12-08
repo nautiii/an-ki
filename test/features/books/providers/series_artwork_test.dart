@@ -268,9 +268,85 @@ void main() {
       await flush();
       await lookupOf(container).illustrateMissing();
 
-      expect(aniList.asked, ['One Piece', 'Blacksad', 'Blacksad 2']);
+      // Le nouveau nom, puis l'ancien (sa clé) : rien ne correspond.
+      expect(aniList.asked, [
+        'One Piece',
+        'Blacksad',
+        'Blacksad 2',
+        'blacksad',
+      ]);
     },
   );
+
+  test('a series renamed after its image was found keeps it', () async {
+    final container = makeContainer();
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    await shelf.renameSeries(
+      'u1',
+      'op',
+      name: 'One Piece (Glénat)',
+      key: 'one piece glenat',
+    );
+    await flush();
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(aniList.asked, ['One Piece', 'Blacksad']);
+    expect(artworkOf('op')?.url, _onePiece.imageUrl);
+  });
+
+  test('AniList failing under a former name: nothing written, the pass '
+      'stops', () async {
+    aniList = RecordingAniListCatalog()
+      ..failuresByName = {'one piece': BookFailure.network};
+    shelf = RecordingBookshelfRepository(
+      series: [
+        const Series(
+          id: 'op',
+          name: 'Mon One Piece',
+          keys: ['one piece', 'mon one piece'],
+          complete: false,
+        ),
+        _series('bs', 'Blacksad'),
+      ],
+    );
+    final container = makeContainer();
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(aniList.asked, ['Mon One Piece', 'one piece']);
+    expect(artworkOf('op'), isNull);
+    expect(artworkOf('bs'), isNull);
+  });
+
+  test('a name AniList does not know: its former names are asked', () async {
+    // « Atelier des Sorcières : Edition Grimoire » : AniList ne le connaît
+    // pas, mais l'ancien nom de la série, si.
+    aniList = RecordingAniListCatalog({
+      'one piece': [_onePiece],
+    });
+    shelf = RecordingBookshelfRepository(
+      series: [
+        const Series(
+          id: 'op',
+          name: 'Mon One Piece',
+          keys: ['one piece', 'mon one piece'],
+          complete: false,
+        ),
+      ],
+    );
+    final container = makeContainer();
+
+    await lookupOf(container).illustrateMissing();
+    await flush();
+
+    expect(aniList.asked, ['Mon One Piece', 'one piece']);
+    expect(artworkOf('op')?.url, _onePiece.imageUrl);
+    expect(artworkOf('op')?.forName, 'Mon One Piece');
+  });
 
   test('another account signed in meanwhile: nothing written', () async {
     final gate = Completer<void>();

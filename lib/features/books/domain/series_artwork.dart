@@ -27,24 +27,24 @@ class const ArtworkCandidate({
   int get hashCode => Object.hash(Object.hashAll(titles), imageUrl);
 }
 
-/// L'image de [series] à afficher : celle que la recherche a trouvée pour
-/// son nom actuel ; null sinon (pas cherchée, rien trouvé, ou renommée
-/// depuis).
+/// L'image de [series] à afficher : celle que la recherche a trouvée, même
+/// sous un ancien nom (un renommage est cosmétique) ; null sinon (pas
+/// cherchée, ou rien trouvé).
 String? artworkUrlOf(Series series) {
-  final artwork = series.artwork;
-  if (artwork == null || artwork.forName != series.name) return null;
-  final url = artwork.url;
+  final url = series.artwork?.url;
   return url == null || url.isEmpty ? null : url;
 }
 
 /// Vrai quand l'image de [series] est à chercher à [now] : jamais cherchée,
-/// cherchée sous un autre nom, ou introuvable depuis
-/// [artworkRetryInterval]. Une image trouvée n'est plus redemandée.
+/// ou introuvable sous un autre nom (le nouveau peut la trouver) ou depuis
+/// [artworkRetryInterval]. Une image trouvée n'est plus redemandée, même
+/// après un renommage.
 bool needsArtworkLookup(Series series, DateTime now) {
   if (seriesKey(series.name).isEmpty) return false;
   final artwork = series.artwork;
-  if (artwork == null || artwork.forName != series.name) return true;
+  if (artwork == null) return true;
   if (artwork.url != null) return false;
+  if (artwork.forName != series.name) return true;
   return now.difference(artwork.checkedAt) >= artworkRetryInterval;
 }
 

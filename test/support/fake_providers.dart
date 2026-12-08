@@ -887,19 +887,25 @@ class RecordingVolumeLookup extends Fake implements VolumeLookup {
     return found?.call(isbn);
   }
 
+  /// Les noms de chaque recherche par numéro (le nom, puis les anciens).
+  final searchedNames = <List<String>>[];
+
   @override
   Future<({BookMetadata? record, bool settled})> findByNumber(
-    String seriesName,
+    List<String> names,
     Set<String> keys,
     int number, {
     String? publisher,
     bool askGoogle = true,
   }) async {
-    searched.add((seriesName, number, askGoogle));
+    searched.add((names.first, number, askGoogle));
+    searchedNames.add(names);
     publishers.add(publisher);
     if (numberFailure case final error?) throw error;
-    final record = numbered[(seriesName, number)];
-    if (record != null) return (record: record, settled: true);
+    for (final name in names) {
+      final record = numbered[(name, number)];
+      if (record != null) return (record: record, settled: true);
+    }
     return (record: null, settled: askGoogle && googleAnswers);
   }
 }
@@ -1316,6 +1322,9 @@ class RecordingBnfCatalog extends Fake implements BnfCatalog {
   /// Levé par chaque recherche quand il est défini.
   BookFailure? failure;
 
+  /// Levé par les recherches sous ces noms seulement.
+  Map<String, BookFailure> failuresByName = {};
+
   /// Retient chaque réponse jusqu'à ce qu'il se termine.
   Future<void>? gate;
 
@@ -1324,6 +1333,7 @@ class RecordingBnfCatalog extends Fake implements BnfCatalog {
     asked.add((seriesName, number));
     if (gate case final gate?) await gate;
     if (failure case final failure?) throw failure;
+    if (failuresByName[seriesName] case final failure?) throw failure;
     return answers[(seriesName, number)] ?? const [];
   }
 }
@@ -1342,6 +1352,9 @@ class RecordingGoogleBooksCatalog extends Fake implements GoogleBooksCatalog {
   /// Levé par chaque recherche quand il est défini.
   BookFailure? failure;
 
+  /// Levé par les recherches sous ces noms seulement.
+  Map<String, BookFailure> failuresByName = {};
+
   /// Retient chaque réponse jusqu'à ce qu'il se termine.
   Future<void>? gate;
 
@@ -1350,6 +1363,7 @@ class RecordingGoogleBooksCatalog extends Fake implements GoogleBooksCatalog {
     asked.add((seriesName, number));
     if (gate case final gate?) await gate;
     if (failure case final failure?) throw failure;
+    if (failuresByName[seriesName] case final failure?) throw failure;
     return answers[(seriesName, number)] ?? const [];
   }
 }
@@ -1368,6 +1382,9 @@ class RecordingAniListCatalog extends Fake implements AniListCatalog {
   /// Levé par chaque recherche quand il est défini.
   BookFailure? failure;
 
+  /// Levé par les recherches sous ces noms seulement.
+  Map<String, BookFailure> failuresByName = {};
+
   /// Retient chaque réponse jusqu'à ce qu'il se termine.
   Future<void>? gate;
 
@@ -1376,6 +1393,7 @@ class RecordingAniListCatalog extends Fake implements AniListCatalog {
     asked.add(name);
     if (gate case final gate?) await gate;
     if (failure case final failure?) throw failure;
+    if (failuresByName[name] case final failure?) throw failure;
     return answers[name] ?? const [];
   }
 }

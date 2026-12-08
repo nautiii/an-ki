@@ -33,6 +33,27 @@ void main() {
       expect(searchShelf(entries, '   '), hasLength(4));
     });
 
+    test('a former name finds a renamed series', () {
+      final renamed = shelfOf([
+        const Series(
+          id: '5',
+          name: 'Atelier des Sorcières : Edition Grimoire',
+          keys: [
+            'l atelier des sorciers',
+            'atelier des sorcieres edition grimoire',
+          ],
+          complete: false,
+        ),
+      ], const []).entries.single;
+
+      expect(_names(searchShelf([...entries, renamed], 'sorciers')), [
+        'Atelier des Sorcières : Edition Grimoire',
+      ]);
+      expect(_names(searchShelf([...entries, renamed], "L'atelier")), [
+        'Atelier des Sorcières : Edition Grimoire',
+      ]);
+    });
+
     test('filters on a folded substring', () {
       expect(_names(searchShelf(entries, 'pi')), ['One Piece']);
       expect(_names(searchShelf(entries, 'ASTE')), ['Astérix']);

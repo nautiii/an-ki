@@ -1209,6 +1209,34 @@ void main() {
       expect(shelf.volumes, hasLength(3));
     });
 
+    test('a renamed series is searched under its former names too', () async {
+      shelf = RecordingBookshelfRepository(
+        series: [
+          const Series(
+            id: 's1',
+            name: 'Mon One Piece',
+            keys: ['one piece', 'mon one piece'],
+            complete: false,
+          ),
+        ],
+        volumes: [scanned(_isbn, 3)],
+      );
+      lookup = RecordingVolumeLookup(numbered: {('one piece', 4): tome(4)});
+      final container = makeContainer();
+      await settle(container);
+
+      editorOf(container).addNumbers('s1', [4]);
+      await pumpEventQueue(times: 200);
+
+      expect(lookup.searchedNames, [
+        ['Mon One Piece', 'one piece'],
+      ]);
+      expect(
+        shelf.volumes.singleWhere((v) => v.number == 4).title,
+        'One Piece - Tome 4',
+      );
+    });
+
     test(
       'addNumbers adds the numbers the series lacks, then their records',
       () async {
@@ -2297,7 +2325,7 @@ class _GatedLookup extends Fake implements VolumeLookup {
   /// Aucune notice par numéro, réponse définitive.
   @override
   Future<({BookMetadata? record, bool settled})> findByNumber(
-    String seriesName,
+    List<String> names,
     Set<String> keys,
     int number, {
     String? publisher,
@@ -2322,7 +2350,7 @@ class _GatedNumbers extends RecordingVolumeLookup {
 
   @override
   Future<({BookMetadata? record, bool settled})> findByNumber(
-    String seriesName,
+    List<String> names,
     Set<String> keys,
     int number, {
     String? publisher,
@@ -2330,7 +2358,7 @@ class _GatedNumbers extends RecordingVolumeLookup {
   }) async {
     await _gate;
     return super.findByNumber(
-      seriesName,
+      names,
       keys,
       number,
       publisher: publisher,

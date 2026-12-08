@@ -596,6 +596,130 @@ void main() {
 
       expect(bnf.asked, isEmpty);
     });
+
+    /// One Piece renommée : son nom ne dit rien aux catalogues, l'ancien si.
+    Series renamed() => const Series(
+      id: 'op',
+      name: 'Mon One Piece',
+      keys: ['one piece', 'mon one piece'],
+      complete: false,
+    );
+
+    test('a renamed series is searched under its former name', () async {
+      shelf = RecordingBookshelfRepository(
+        series: [renamed()],
+        volumes: [_volume('op', 108)],
+      );
+      bnf = RecordingBnfCatalog({
+        ('one piece', 109): [_record('One Piece', 109, date: '2026-12-03')],
+      });
+      final container = makeContainer();
+
+      await checkOf(container).checkStale();
+      await flush();
+
+      expect(bnf.asked, [('Mon One Piece', 109), ('one piece', 109)]);
+      expect(
+        shelf.series.single.next?.date,
+        const ReleaseDate(year: 2026, month: 12, day: 3),
+      );
+    });
+
+    test('Google too is asked under the former name', () async {
+      shelf = RecordingBookshelfRepository(
+        series: [renamed()],
+        volumes: [_volume('op', 108)],
+      );
+      bnf = RecordingBnfCatalog();
+      google = RecordingGoogleBooksCatalog({
+        ('one piece', 109): [_record('One Piece', 109, date: '2026-12-20')],
+      });
+      final container = makeContainer();
+
+      await checkOf(container).checkStale();
+      await flush();
+
+      expect(google.asked, [('Mon One Piece', 109), ('one piece', 109)]);
+      expect(shelf.series.single.next?.source, ReleaseSource.googleBooks);
+      expect(
+        shelf.series.single.next?.date,
+        const ReleaseDate(year: 2026, month: 12, day: 20),
+      );
+    });
+
+    test('a series never renamed: one request per catalogue', () async {
+      // Le tome 109 n'est décrit nulle part : rien sous un autre nom.
+      shelf = RecordingBookshelfRepository(
+        series: [_series('op', 'One Piece')],
+        volumes: [_volume('op', 108)],
+      );
+      bnf = RecordingBnfCatalog();
+      final container = makeContainer();
+
+      await checkOf(container).checkStale();
+
+      expect(bnf.asked, [('One Piece', 109)]);
+      expect(google.asked, [('One Piece', 109)]);
+    });
+
+    test('the BnF failing under the former name stops the pass', () async {
+      final known = NextVolumeInfo(
+        number: 109,
+        status: ReleaseStatus.unknown,
+        source: ReleaseSource.bnf,
+        checkedAt: DateTime(2026, 11),
+      );
+      shelf = RecordingBookshelfRepository(
+        series: [
+          Series(
+            id: 'op',
+            name: 'Mon One Piece',
+            keys: const ['one piece', 'mon one piece'],
+            complete: false,
+            next: known,
+          ),
+          // Vérifiée après One Piece : elle vient ensuite dans la passe.
+          _series(
+            'bl',
+            'Blue Lock',
+            next: NextVolumeInfo(
+              number: 36,
+              status: ReleaseStatus.unknown,
+              source: ReleaseSource.bnf,
+              checkedAt: DateTime(2026, 11, 2),
+            ),
+          ),
+        ],
+        volumes: [_volume('op', 108), _volume('bl', 35)],
+      );
+      bnf = RecordingBnfCatalog()
+        ..failuresByName = {'one piece': BookFailure.network};
+      final container = makeContainer();
+
+      await checkOf(container).checkStale();
+      await flush();
+
+      expect(bnf.asked, [('Mon One Piece', 109), ('one piece', 109)]);
+      expect(shelf.series.first.next, known);
+    });
+
+    test('Google over quota under the former name: nothing undated written, '
+        'Google not asked again in the pass', () async {
+      shelf = RecordingBookshelfRepository(
+        series: [renamed(), _series('bl', 'Blue Lock')],
+        volumes: [_volume('op', 108), _volume('bl', 35)],
+      );
+      bnf = RecordingBnfCatalog();
+      google = RecordingGoogleBooksCatalog()
+        ..failuresByName = {'one piece': BookFailure.quotaExceeded};
+      final container = makeContainer();
+
+      await checkOf(container).checkStale();
+      await flush();
+
+      expect(google.asked, [('Mon One Piece', 109), ('one piece', 109)]);
+      expect(shelf.series.firstWhere((s) => s.id == 'op').next, isNull);
+    });
   });
 
   group('checkSeries', () {
@@ -626,6 +750,31 @@ void main() {
       expect(bnf.asked, [('One Piece', 109)]);
       expect(shelf.series.single.next!.status, ReleaseStatus.announced);
       expect(states, [isA<AsyncLoading<void>>(), const AsyncData<void>(null)]);
+    });
+
+    test('a renamed series is checked under its former name', () async {
+      shelf = RecordingBookshelfRepository(
+        series: [
+          const Series(
+            id: 'op',
+            name: 'Mon One Piece',
+            keys: ['one piece', 'mon one piece'],
+            complete: false,
+          ),
+        ],
+        volumes: [_volume('op', 108)],
+      );
+      bnf = RecordingBnfCatalog({
+        ('one piece', 109): [_record('One Piece', 109, date: '2026-12-03')],
+      });
+      final container = makeContainer();
+      await container.read(releaseCheckProvider.future);
+
+      await checkOf(container).checkSeries('op');
+      await flush();
+
+      expect(bnf.asked, [('Mon One Piece', 109), ('one piece', 109)]);
+      expect(shelf.series.single.next!.status, ReleaseStatus.announced);
     });
 
     test('a cover not checked keeps the one more check due', () async {

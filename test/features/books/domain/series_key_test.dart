@@ -1,7 +1,50 @@
+import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/series_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Series _series(String name, List<String> keys) =>
+    Series(id: 's', name: name, keys: keys, complete: false);
+
 void main() {
+  group('formerNamesOf', () {
+    test('the keys other than the name, the latest first', () {
+      final series = _series('Atelier des Sorcières : Edition Grimoire', [
+        'l atelier des sorciers',
+        'atelier sorciers',
+        'atelier des sorcieres edition grimoire',
+      ]);
+
+      expect(formerNamesOf(series), [
+        'atelier sorciers',
+        'l atelier des sorciers',
+      ]);
+      expect(catalogNamesOf(series), [
+        'Atelier des Sorcières : Edition Grimoire',
+        'atelier sorciers',
+        'l atelier des sorciers',
+      ]);
+    });
+
+    test('so many at most, no blank and no repeat', () {
+      final series = _series('One Piece', [
+        'a',
+        'b',
+        'c',
+        '  ',
+        'c',
+        'one piece',
+      ]);
+
+      expect(formerNamesOf(series), ['c', 'b']);
+      expect(formerNamesOf(series, limit: 5), ['c', 'b', 'a']);
+    });
+
+    test('a series never renamed has none', () {
+      expect(formerNamesOf(_series('One Piece', ['one piece'])), isEmpty);
+      expect(formerNamesOf(_series('One Piece', [])), isEmpty);
+    });
+  });
+
   group('seriesKey', () {
     test('ignores case, accents and spacing', () {
       expect(seriesKey('  Astérix '), 'asterix');

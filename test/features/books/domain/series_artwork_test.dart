@@ -31,14 +31,17 @@ void main() {
       );
     });
 
-    test('is null before any lookup, after a rename, or when empty', () {
-      expect(artworkUrlOf(_series('One Piece')), isNull);
+    test('stays after a rename: renaming is cosmetic', () {
       expect(
         artworkUrlOf(
           _series('One Piece', artwork: _artwork('Old', 'https://a')),
         ),
-        isNull,
+        'https://a',
       );
+    });
+
+    test('is null before any lookup, or when empty', () {
+      expect(artworkUrlOf(_series('One Piece')), isNull);
       expect(
         artworkUrlOf(_series('One Piece', artwork: _artwork('One Piece', ''))),
         isNull,
@@ -60,13 +63,18 @@ void main() {
       expect(needsArtworkLookup(series, _now), isFalse);
     });
 
-    test('a rename asks again', () {
-      final series = _series(
+    test('a rename keeps a found image, asks again for a missing one', () {
+      final found = _series(
         'One Piece',
         artwork: _artwork('One Pièce', 'https://a'),
       );
+      final missing = _series(
+        'One Piece',
+        artwork: _artwork('One Pièce', null),
+      );
 
-      expect(needsArtworkLookup(series, _now), isTrue);
+      expect(needsArtworkLookup(found, _now), isFalse);
+      expect(needsArtworkLookup(missing, _now), isTrue);
     });
 
     test('nothing found is asked again after the retry interval', () {

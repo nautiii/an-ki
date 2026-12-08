@@ -470,6 +470,20 @@ void main() {
     });
   });
 
+  group('mentionsVolume', () {
+    test('only a record of this series and this number counts', () {
+      expect(mentionsVolume(entry(), 109, [record()]), isTrue);
+      expect(mentionsVolume(entry(), 109, [record(number: 110)]), isFalse);
+      expect(
+        mentionsVolume(entry(), 109, [
+          record(title: 'Tokyo ghoul Re', series: 'Tokyo ghoul Re'),
+        ]),
+        isFalse,
+      );
+      expect(mentionsVolume(entry(), 109, const []), isFalse);
+    });
+  });
+
   group('needsGoogleCheck', () {
     test('when the BnF has no record, or a year to come only', () {
       expect(needsGoogleCheck(entry(), 109, const [], now), isTrue);

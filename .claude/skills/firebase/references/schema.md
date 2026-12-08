@@ -268,7 +268,7 @@ the marked address deletes a marked document (§10). Added 2026-11-09, rules dep
 | `keys` | array of string | matching keys (`seriesKey`: folded name, punctuation as spaces): the name's, plus former names after a rename or a merge; `[]` → matched by its folded name; non-strings skipped |
 | `complete` | bool, optional | closed by the user; written only when true at creation; absent → false |
 | `next` | map, optional | the next volume: `number` int, `status` `released` · `announced` · `unknown`, `date` string `2026-12-03` or `2026-12` (optional, never a `Timestamp`: no timezone shift), `source` `bnf` · `googleBooks` · `user`, `checkedAt` timestamp, `coverUrl` string (optional: that volume's cover from the BnF, Decitre or Google Books, kept when a date is entered; a volume out without one is checked once more from 2026-12-08 if its last check came before that day or before its release); unreadable or an unknown status/source → no information |
-| `artwork` | map, optional | the series image from AniList (D15): `url` string or null (nothing matched), `forName` string (the name looked up: a rename makes it stale), `checkedAt` timestamp; unreadable → not looked up yet |
+| `artwork` | map, optional | the series image from AniList (D15): `url` string or null (nothing matched), `forName` string (the name of the last lookup: a rename asks again only when nothing matched, a found image stays), `checkedAt` timestamp; unreadable → not looked up yet |
 | `createdAt` | timestamp | the app's clock at creation; not read |
 | `transferTo` | string, optional | guest move (§10) |
 

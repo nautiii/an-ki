@@ -320,7 +320,7 @@ void main() {
       final found = await lookupWith(
         bnf: bnf,
         google: google,
-      ).findByNumber('One Piece', keys, 3, publisher: 'Glénat');
+      ).findByNumber(['One Piece'], keys, 3, publisher: 'Glénat');
 
       expect(found, (record: glenat, settled: true));
       expect(google.asked, isEmpty);
@@ -337,9 +337,61 @@ void main() {
       final found = await lookupWith(
         bnf: RecordingBnfCatalog(),
         google: google,
-      ).findByNumber('One Piece', keys, 3);
+      ).findByNumber(['One Piece'], keys, 3);
 
       expect(found, (record: kana, settled: true));
+    });
+
+    test('nothing under the name: its former names, BnF then Google', () async {
+      final bnf = RecordingBnfCatalog({
+        ('one piece', 3): [glenat],
+      });
+
+      final found = await lookupWith(
+        bnf: bnf,
+        google: RecordingGoogleBooksCatalog(),
+      ).findByNumber(['Mon One Piece', 'one piece'], keys, 3);
+
+      expect(found, (record: glenat, settled: true));
+      expect(bnf.asked, [('Mon One Piece', 3), ('one piece', 3)]);
+
+      final google = RecordingGoogleBooksCatalog({
+        ('one piece', 3): [kana],
+      });
+      final fromGoogle = await lookupWith(
+        bnf: RecordingBnfCatalog(),
+        google: google,
+      ).findByNumber(['Mon One Piece', 'one piece'], keys, 3);
+
+      expect(fromGoogle, (record: kana, settled: true));
+      expect(google.asked, [('Mon One Piece', 3), ('one piece', 3)]);
+    });
+
+    test('Google failing under a former name: not settled', () async {
+      final google = RecordingGoogleBooksCatalog()
+        ..failuresByName = {'one piece': BookFailure.quotaExceeded};
+
+      final found = await lookupWith(
+        bnf: RecordingBnfCatalog(),
+        google: google,
+      ).findByNumber(['Mon One Piece', 'one piece'], keys, 3);
+
+      // Le tome reste à chercher : Google n'a pas tout dit.
+      expect(found, (record: null, settled: false));
+    });
+
+    test('the BnF failing under a former name is raised', () async {
+      final bnf = RecordingBnfCatalog()
+        ..failuresByName = {'one piece': BookFailure.network};
+
+      await expectLater(
+        lookupWith(
+          bnf: bnf,
+          google: RecordingGoogleBooksCatalog(),
+        ).findByNumber(['Mon One Piece', 'one piece'], keys, 3),
+        throwsA(BookFailure.network),
+      );
+      expect(bnf.asked, [('Mon One Piece', 3), ('one piece', 3)]);
     });
 
     test('a thumbnail is kept only once on the phone', () async {
@@ -355,7 +407,7 @@ void main() {
           ('One Piece', 3): [withThumbnail],
         }),
         covers: RecordingCoverStore(answers: {thumbnail: served}),
-      ).findByNumber('One Piece', keys, 3)).record;
+      ).findByNumber(['One Piece'], keys, 3)).record;
 
       expect((await foundWith(true))?.imageUrl, thumbnail);
       expect((await foundWith(false))?.imageUrl, isNull);
@@ -370,7 +422,7 @@ void main() {
       final found = await lookupWith(
         bnf: RecordingBnfCatalog(),
         google: RecordingGoogleBooksCatalog(),
-      ).findByNumber('One Piece', keys, 3);
+      ).findByNumber(['One Piece'], keys, 3);
 
       expect(found, (record: null, settled: true));
     });
@@ -384,14 +436,14 @@ void main() {
         await lookupWith(
           bnf: RecordingBnfCatalog(),
           google: down,
-        ).findByNumber('One Piece', keys, 3),
+        ).findByNumber(['One Piece'], keys, 3),
         (record: null, settled: false),
       );
       expect(
         await lookupWith(
           bnf: RecordingBnfCatalog(),
           google: unused,
-        ).findByNumber('One Piece', keys, 3, askGoogle: false),
+        ).findByNumber(['One Piece'], keys, 3, askGoogle: false),
         (record: null, settled: false),
       );
       expect(unused.asked, isEmpty);
@@ -404,7 +456,7 @@ void main() {
         lookupWith(
           bnf: bnf,
           google: RecordingGoogleBooksCatalog(),
-        ).findByNumber('One Piece', keys, 3),
+        ).findByNumber(['One Piece'], keys, 3),
         throwsA(BookFailure.network),
       );
     });

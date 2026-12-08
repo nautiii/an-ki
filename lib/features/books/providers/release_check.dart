@@ -12,12 +12,15 @@ import 'package:an_ki/features/books/domain/book_metadata.dart';
 import 'package:an_ki/features/books/domain/next_volume_status.dart';
 import 'package:an_ki/features/books/domain/release_check.dart';
 import 'package:an_ki/features/books/domain/series.dart';
+import 'package:an_ki/features/books/domain/series_key.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Vérifie à la BnF, puis chez Google Books quand la BnF ne date pas le tome
-/// ([needsGoogleCheck]), ce qu'on sait du prochain tome des séries (D14) et
+/// ([needsGoogleCheck]), ce qu'on sait du prochain tome des séries (D14),
+/// cherché sous le nom de la série puis sous ses anciens noms
+/// ([catalogNamesOf]) tant que rien ne décrit ce tome, et
 /// le garde sur la série (`next`), pour qu'il se lise hors ligne, avec la
 /// couverture de ce tome ([coverCandidates] : BnF, Decitre, puis Google),
 /// téléchargée dans le cache du téléphone.
@@ -121,9 +124,7 @@ class ReleaseCheck extends AsyncNotifier<void> {
       final key = (entry.series.id, number);
       final List<BookMetadata> records;
       try {
-        records = await ref
-            .read(bnfCatalogProvider)
-            .searchVolume(entry.series.name, number);
+        records = await _searchBnf(uid, entry, number);
       } on BookFailure {
         return false;
       }
@@ -131,7 +132,7 @@ class ReleaseCheck extends AsyncNotifier<void> {
       final googleNeeded = needsGoogleCheck(entry, number, records, now);
       List<BookMetadata>? google;
       if (googleNeeded && !googleDown) {
-        google = await _searchGoogle(entry.series.name, number);
+        google = await _searchGoogle(uid, entry, number);
         googleDown = google == null;
         if (!ref.mounted || ref.read(currentUidProvider) != uid) {
           return false;
@@ -193,9 +194,7 @@ class ReleaseCheck extends AsyncNotifier<void> {
     state = const AsyncLoading();
     final List<BookMetadata> records;
     try {
-      records = await ref
-          .read(bnfCatalogProvider)
-          .searchVolume(entry.series.name, number);
+      records = await _searchBnf(uid, entry, number);
     } on BookFailure catch (failure, stack) {
       if (ref.mounted) state = AsyncError(failure, stack);
       return;
@@ -203,7 +202,7 @@ class ReleaseCheck extends AsyncNotifier<void> {
     if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
     final now = ref.read(clockProvider)();
     final google = needsGoogleCheck(entry, number, records, now)
-        ? await _searchGoogle(entry.series.name, number)
+        ? await _searchGoogle(uid, entry, number)
         : null;
     if (!ref.mounted || ref.read(currentUidProvider) != uid) return;
     final cover = await _coverOf(entry, number, records, google);
@@ -264,16 +263,45 @@ class ReleaseCheck extends AsyncNotifier<void> {
     ),
   );
 
-  /// Volumes de Google Books pour ce tome ; null quand Google n'a pu
-  /// répondre (quota, réseau, réponse illisible).
-  Future<List<BookMetadata>?> _searchGoogle(String name, int number) async {
+  /// Les notices BnF du tome [number] de [entry] : sous le nom de la
+  /// série, puis sous ses anciens noms ([catalogNamesOf]) tant qu'aucune ne
+  /// décrit ce tome ([mentionsVolume]). Le premier échec remonte
+  /// ([BookFailure]). Libéré, ou un autre compte : rien de plus ne part.
+  Future<List<BookMetadata>> _searchBnf(
+    String uid,
+    ShelfEntry entry,
+    int number,
+  ) async {
+    final catalog = ref.read(bnfCatalogProvider);
+    var records = const <BookMetadata>[];
+    for (final name in catalogNamesOf(entry.series)) {
+      records = await catalog.searchVolume(name, number);
+      if (_left(uid) || mentionsVolume(entry, number, records)) break;
+    }
+    return records;
+  }
+
+  /// Vrai quand ce notifier est libéré ou que [uid] n'est plus le compte.
+  bool _left(String uid) => !ref.mounted || ref.read(currentUidProvider) != uid;
+
+  /// Volumes de Google Books pour ce tome, cherchés comme [_searchBnf] ;
+  /// null quand Google n'a pu répondre (quota, réseau, réponse illisible).
+  Future<List<BookMetadata>?> _searchGoogle(
+    String uid,
+    ShelfEntry entry,
+    int number,
+  ) async {
+    final catalog = ref.read(googleBooksCatalogProvider);
+    var volumes = const <BookMetadata>[];
     try {
-      return await ref
-          .read(googleBooksCatalogProvider)
-          .searchVolume(name, number);
+      for (final name in catalogNamesOf(entry.series)) {
+        volumes = await catalog.searchVolume(name, number);
+        if (_left(uid) || mentionsVolume(entry, number, volumes)) break;
+      }
     } on BookFailure {
       return null;
     }
+    return volumes;
   }
 
   Future<void> _write(String uid, String seriesId, NextVolumeInfo info) =>

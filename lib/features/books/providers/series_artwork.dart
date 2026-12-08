@@ -8,6 +8,7 @@ import 'package:an_ki/features/books/data/cover_store.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/series_artwork.dart';
+import 'package:an_ki/features/books/domain/series_key.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -56,9 +57,7 @@ class SeriesArtworkLookup extends Notifier<void> {
       for (final one in due) {
         final List<ArtworkCandidate> candidates;
         try {
-          candidates = await ref
-              .read(aniListCatalogProvider)
-              .searchManga(one.name);
+          candidates = await _search(uid, one);
         } on BookFailure {
           return;
         }
@@ -107,6 +106,24 @@ class SeriesArtworkLookup extends Notifier<void> {
     } finally {
       _running = false;
     }
+  }
+
+  /// Ce qu'AniList propose pour [series] : sous son nom, puis sous ses
+  /// anciens noms ([catalogNamesOf]) tant qu'aucune œuvre ne lui correspond
+  /// ([matchArtwork]). Le premier échec remonte ([BookFailure]). Libéré, ou
+  /// un autre compte : rien de plus ne part.
+  Future<List<ArtworkCandidate>> _search(String uid, Series series) async {
+    final catalog = ref.read(aniListCatalogProvider);
+    var candidates = const <ArtworkCandidate>[];
+    for (final name in catalogNamesOf(series)) {
+      candidates = await catalog.searchManga(name);
+      if (!ref.mounted ||
+          ref.read(currentUidProvider) != uid ||
+          matchArtwork(series, candidates) != null) {
+        break;
+      }
+    }
+    return candidates;
   }
 }
 

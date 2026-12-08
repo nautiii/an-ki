@@ -279,14 +279,15 @@ void main() {
       );
     });
 
-    test('an artwork found for a former name or not found is ignored', () {
+    test('an artwork found for a former name stays, none found is none', () {
+      // Un renommage est cosmétique : l'image trouvée reste.
       expect(
         entryOf(
           [illustrated('old', 'https://a/op.jpg')],
           coverless,
           'op',
         ).coverUrl,
-        isNull,
+        'https://a/op.jpg',
       );
       expect(
         entryOf([illustrated('op', null)], coverless, 'op').coverUrl,

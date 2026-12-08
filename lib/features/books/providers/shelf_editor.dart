@@ -846,7 +846,7 @@ class ShelfEditor extends AsyncNotifier<void> {
       found = await ref
           .read(volumeLookupProvider)
           .findByNumber(
-            entry.series.name,
+            catalogNamesOf(entry.series),
             keysOf(entry.series).toSet(),
             number,
             publisher: usualPublisherOf(entry),

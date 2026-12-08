@@ -364,6 +364,19 @@ are `z` without a class, a 1997 One Piece is 803 with `t`). Case: ISBN 978234401
 volume 1 of the manga, hiding the real one from « à acheter ». Accepted cost: a novel series
 (Harry Potter) is suggested volume by volume instead of filed.
 
+**Amended 2026-12-08: a rename is cosmetic.** The catalogue searches (next volume at the BnF
+then Google, a volume added by number, the AniList image of D15) use the series name, then, when
+nothing there describes the volume (or matches the work), its former names: the series keys
+other than the name's (`formerNamesOf`, the latest first, 2 at most), already stored by a rename
+or a merge, so nothing to migrate. The shelf search also finds a series by a former name. Case:
+« L'Atelier des Sorciers » renamed « Atelier des Sorcières : Edition Grimoire » found nothing at
+the BnF (its records say « sorciers », and `bib.title all` wants every word) and lost its AniList
+image; `bib.title all "l atelier des sorciers 7"` finds the records, and the BnF ignores accents
+(« les memoires de vanitas 3 » finds « Les mémoires de Vanitas ») (checked 2026-12-08). Cost: for a
+renamed or merged series (a merge or a guest takeover adds keys too) whose next volume isn't out,
+up to 3 BnF and 3 Google requests a week instead of 1 each. A volume already backfilled without a
+record during the rename stays as it is (« Tome N »).
+
 **Revisit when** a source offers French upcoming dates openly (a publisher or a bookseller API),
 Google Books stops giving French dates or its dates prove wrong in use, or the app is published
 (privacy policy, terms).
@@ -411,6 +424,12 @@ the maintainer read a wrong image as a wrong volume (reverses the sheet's fallba
 day before). The series image (rows, header, cards naming the series) is unchanged. AniList's
 image is downloaded before it is written on the series: one the CDN doesn't serve counts as not
 found; a network error writes nothing and stops the pass.
+
+**Amended 2026-12-08 (renamed series).** A found image stays when the series is renamed, and is
+not asked again; a series without one is asked again at once under its new name, then its former
+names (D14, « a rename is cosmetic »). `forName` only says which name the last lookup used. Cost: a
+rename no longer clears a wrong image (another work); a « Retirer l'image » action is in the ux
+backlog (B9).
 
 **Why.** Google Books thumbnails, the only volume covers, are missing for most French manga
 (measured 2026-11-14: its by-ISBN image is the « image not available » placeholder for 6 ISBNs

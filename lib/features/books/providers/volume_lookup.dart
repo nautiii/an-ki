@@ -83,10 +83,11 @@ class VolumeLookup {
     Error.throwWithStackTrace(failure, stack ?? StackTrace.current);
   }
 
-  /// La notice du tome [number] de la série [seriesName] (clés [keys]), pour
-  /// un tome ajouté sans ISBN : la BnF d'abord, puis Google Books quand elle
-  /// n'en a pas et que [askGoogle] le permet ; [backfillRecordOf] choisit,
-  /// l'éditeur [publisher] d'abord. Sa vignette n'est gardée qu'une fois
+  /// La notice du tome [number] de la série cherchée sous [names] (son nom,
+  /// puis ses anciens noms : `catalogNamesOf`) et de clés [keys], pour un
+  /// tome ajouté sans ISBN : la BnF d'abord, sous chaque nom tant qu'elle
+  /// n'en a pas, puis Google Books de même quand [askGoogle] le permet ;
+  /// [backfillRecordOf] choisit, l'éditeur [publisher] d'abord. Sa vignette n'est gardée qu'une fois
   /// téléchargée dans le cache du téléphone (sinon le rattrapage, par ISBN,
   /// la cherchera).
   ///
@@ -95,40 +96,42 @@ class VolumeLookup {
   /// été interrogé ou n'a pas pu répondre : le tome reste à chercher. Un échec
   /// de la BnF remonte ([BookFailure]).
   Future<({BookMetadata? record, bool settled})> findByNumber(
-    String seriesName,
+    List<String> names,
     Set<String> keys,
     int number, {
     String? publisher,
     bool askGoogle = true,
   }) async {
-    final fromBnf = backfillRecordOf(
-      keys,
-      number,
-      await _bnf.searchVolume(seriesName, number),
-      publisher: publisher,
-    );
-    if (fromBnf != null) {
-      return (record: await _withDownloadedImage(fromBnf), settled: true);
+    for (final name in names) {
+      final fromBnf = backfillRecordOf(
+        keys,
+        number,
+        await _bnf.searchVolume(name, number),
+        publisher: publisher,
+      );
+      if (fromBnf != null) {
+        return (record: await _withDownloadedImage(fromBnf), settled: true);
+      }
     }
     if (!askGoogle) return (record: null, settled: false);
-    final List<BookMetadata> google;
-    try {
-      google = await _google.searchVolume(seriesName, number);
-    } on BookFailure {
-      return (record: null, settled: false);
+    for (final name in names) {
+      final List<BookMetadata> google;
+      try {
+        google = await _google.searchVolume(name, number);
+      } on BookFailure {
+        return (record: null, settled: false);
+      }
+      final fromGoogle = backfillRecordOf(
+        keys,
+        number,
+        google,
+        publisher: publisher,
+      );
+      if (fromGoogle != null) {
+        return (record: await _withDownloadedImage(fromGoogle), settled: true);
+      }
     }
-    final fromGoogle = backfillRecordOf(
-      keys,
-      number,
-      google,
-      publisher: publisher,
-    );
-    return (
-      record: fromGoogle == null
-          ? null
-          : await _withDownloadedImage(fromGoogle),
-      settled: true,
-    );
+    return (record: null, settled: true);
   }
 
   /// [record], son image gardée seulement si elle est désormais sur le

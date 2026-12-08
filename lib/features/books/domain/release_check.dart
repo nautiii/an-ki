@@ -153,6 +153,12 @@ List<ShelfEntry> entriesToCheck(
   return due.take(limit).toList();
 }
 
+/// Vrai quand l'une des notices [records] décrit le tome [number] de
+/// [entry] : la recherche l'a trouvé, inutile de la refaire sous un ancien
+/// nom de la série.
+bool mentionsVolume(ShelfEntry entry, int number, List<BookMetadata> records) =>
+    _matchOf(entry, number, records) != null;
+
 /// Vrai quand Google Books peut préciser ce que les notices [bnfRecords] de
 /// la BnF disent du tome [number] de [entry] à [now] : la BnF n'en a aucune
 /// notice, ou seulement une annonce d'une année à venir, sans date. Jamais

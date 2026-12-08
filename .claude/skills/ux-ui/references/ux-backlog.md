@@ -63,6 +63,9 @@ its last volume. Left:
   ticket row hides until the write (low: a 5 s window).
 - A second copy scanned into an owned number isn't named on the ticket (« ✓ One Piece · tome
   108 », no « 2e exemplaire »). Priority: low.
+- A wrong AniList image (another work) can't be removed: since 2026-12-08 a rename keeps a found
+  image (D15), where it used to ask again. A « Retirer l'image » in the series menu would mark it
+  not found. Priority: low (no wrong image seen in use yet).
 - **Out of the lot**: Birthdays that can be turned off, a « Plus » tab, a disk cache for covers,
   summaries, a wishlist, prices, loans, sharing, export; a privacy policy before any publication.
 
