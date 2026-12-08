@@ -118,8 +118,9 @@ testWidgets('app bar actions are accessible', (tester) async {
 });
 ```
 
-**Snapshot audit** (`scripts/ui_snapshot_test.dart`) — tap targets, labels, contrast heuristic,
-layout overflow at 200 % and 360×640, light and dark, with the real theme.
+**Snapshot audit** (`scripts/ui_snapshot_test.dart`) — tap targets, labels, the contrast of every
+visible text and icon (graded on coolors.co's scale, `<scene>.contrast.tsv`), layout overflow at
+200 % and 360×640, light and dark, with the real theme.
 
 **Manual pass on a device** before shipping a redesign (run by the `device-runner` agent, which loads the device skill, `references/recipes.md` §5; without it, the report says « appareil : non vérifié » and why):
 1. TalkBack: swipe through the screen — each element announced once, meaningful, in visual order;

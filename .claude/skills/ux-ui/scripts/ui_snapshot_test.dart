@@ -5,12 +5,14 @@
 // réglages par défaut du téléphone du mainteneur (Honor Magic7 Pro : 366 × 800
 // dp à 560 dpi, barres système d'environ 40 et 22 dp, thème sombre), écrit des
 // PNG et imprime un audit : erreurs de layout (fichier:ligne), cibles tactiles,
-// libellés pour lecteurs d'écran, contraste (heuristique).
+// libellés pour lecteurs d'écran, contraste de chaque texte et icône (ratio
+// WCAG noté sur l'échelle de coolors.co).
 //
 // 1. mkdir -p build/ui_snapshots/_src && cp .claude/skills/ux-ui/scripts/*.dart build/ui_snapshots/_src/
 // 2. Adapter la section SCÈNES (écran, données, interaction).
 // 3. flutter test build/ui_snapshots/_src/ui_snapshot_test.dart --dart-define=UI_SNAPSHOT_LABEL=before
-// 4. Lire build/ui_snapshots/before/<scène>.png (planche) et <scène>.txt (audit) ;
+// 4. Lire build/ui_snapshots/before/<scène>.png (planche), <scène>.txt (audit)
+//    et <scène>.contrast.tsv (chaque texte : couleurs, fond, ratio, note) ;
 //    zoom 3,5x, les pixels du téléphone : build/ui_snapshots/before/<scène>/<variante>.png
 // build/ est ignoré par git : rien à nettoyer, rien ne fuit dans test/.
 //
@@ -466,6 +468,7 @@ void runUiSnapshots(List<UiScene> scenes) {
     testWidgets('ui snapshot · ${scene.name}', (tester) async {
       final semantics = tester.ensureSemantics();
       final report = <String>[];
+      final contrasts = <String>[];
       final shots = <(UiVariant, ui.Image)>[];
       final errors = <FlutterErrorDetails>[];
       final originalOnError = FlutterError.onError;
@@ -479,7 +482,14 @@ void runUiSnapshots(List<UiScene> scenes) {
         scene.prepare?.call();
         await mockNetworkImages(() async {
           for (final variant in scene.variants) {
-            final image = await _shoot(tester, scene, variant, report, errors);
+            final image = await _shoot(
+              tester,
+              scene,
+              variant,
+              report,
+              contrasts,
+              errors,
+            );
             shots.add((variant, image));
           }
         });
@@ -488,13 +498,14 @@ void runUiSnapshots(List<UiScene> scenes) {
         debugDisableShadows = disableShadows;
       }
 
-      final sheet = await _write(tester, scene, shots, report);
+      final sheet = await _write(tester, scene, shots, report, contrasts);
       semantics.dispose();
       print(
         [
           '',
           '── ${scene.name} → $sheet',
-          if (report.isEmpty) '   ✓ aucun problème détecté' else ...report,
+          if (!report.any(_isProblem)) '   ✓ aucun problème détecté',
+          ...report,
         ].join('\n'),
       );
     }, timeout: const Timeout(Duration(minutes: 3)));
@@ -506,6 +517,7 @@ Future<ui.Image> _shoot(
   UiScene scene,
   UiVariant variant,
   List<String> report,
+  List<String> contrasts,
   List<FlutterErrorDetails> errors,
 ) async {
   final size = variant.size ?? scene.size;
@@ -570,22 +582,16 @@ Future<ui.Image> _shoot(
       report,
     );
   }
-  if (variant.auditContrast) {
-    await _audit(
-      tester,
-      variant,
-      'contraste (heuristique, à confirmer)',
-      textContrastGuideline,
-      report,
-    );
-  }
 
-  final image = await tester.runAsync(
+  final image = (await tester.runAsync(
     () =>
         (boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary)
             .toImage(pixelRatio: _dpr),
-  );
-  return image!;
+  ))!;
+  if (variant.auditContrast) {
+    await _surveyContrast(tester, variant, image, report, contrasts);
+  }
+  return image;
 }
 
 // Fige les animations : settle borné, puis instant fixe si animation infinie (spinner).
@@ -666,21 +672,18 @@ Future<void> _audit(
       issues.add(verdict);
     }
   }
-  // Contraste : les ratios proches du seuil sont les plus souvent réels ; sous
-  // ~2:1 il s'agit en général d'un fond composite mal échantillonné.
-  double ratio(String issue) =>
-      double.tryParse(
-        RegExp(r'contraste (\d+(?:\.\d+)?)').firstMatch(issue)?[1] ?? '',
-      ) ??
-      double.infinity;
-  issues.sort((a, b) => ratio(b).compareTo(ratio(a)));
-  const maxLines = 6;
   report.add('   ✗ [${variant.label}] $name (${issues.length})');
-  report.addAll(issues.take(maxLines).map((l) => '       · $l'));
-  if (issues.length > maxLines) {
-    report.add('       · … +${issues.length - maxLines}');
-  }
+  _addDetails(report, issues, 6);
 }
+
+// Les premières lignes de détail, puis le compte de celles qui restent.
+void _addDetails(List<String> report, List<String> lines, int max) {
+  report.addAll(lines.take(max).map((l) => '       · $l'));
+  if (lines.length > max) report.add('       · … +${lines.length - max}');
+}
+
+// Une ligne de problème (✗), par opposition aux notes (·).
+bool _isProblem(String line) => line.trimLeft().startsWith('✗');
 
 // Nœud sémantique + verdict → « @(x,y) l×h "libellé" — problème ».
 String _compactNode(String node, String verdict) {
@@ -695,26 +698,382 @@ String _compactNode(String node, String verdict) {
             '${n(rect[3]) - n(rect[1])}×${n(rect[4]) - n(rect[2])} ';
   final target = RegExp('but found Size\\($number, $number\\)')
       .firstMatch(verdict);
-  final contrast = RegExp(
-    'at least $number but found $number(?: for a font size of $number)?',
-  ).firstMatch(verdict);
   final problem = switch (verdict) {
     _ when target != null => 'cible ${n(target[1])}×${n(target[2])} < 48×48',
     _ when verdict.contains('semantic label') =>
       'aucun libellé lu par TalkBack',
-    _ when contrast != null =>
-      'contraste ${contrast[2]} < ${contrast[1]}'
-          '${contrast[3] == null ? '' : ' (texte ${n(contrast[3])}px)'}',
     _ => verdict,
   };
   return '$where${label == null ? '' : '"$label" '}— $problem';
 }
+
+// ═══ CONTRASTE ═════════════════════════════════════════════════════════════
+//
+// Chaque texte et chaque icône visibles : la couleur vient du style (opacité
+// des ancêtres comprise), le fond de la capture, le ratio WCAG est noté sur
+// l'échelle de coolors.co. Écartés : ce qui est couvert (feuille, dialogue,
+// barre), hors de sa zone de défilement ou désactivé (opacité ≤ 40 %, hors
+// exigence WCAG).
+
+/// Le contraste d'un texte (ou d'une icône) sur son fond.
+class _Contrast {
+  const _Contrast({
+    required this.text,
+    required this.color,
+    required this.alpha,
+    required this.background,
+    required this.ratio,
+    required this.size,
+    required this.large,
+    required this.icon,
+    required this.at,
+  });
+
+  final String text;
+  final Color color;
+  final double alpha;
+  final Color background;
+  final double ratio;
+  final double size;
+  final bool large;
+  final bool icon;
+  final Offset at;
+
+  // WCAG AA : 4,5:1, ou 3:1 pour un grand texte et une icône (1.4.3, 1.4.11).
+  double get minimum => large || icon ? 3 : 4.5;
+
+  // Le ratio tronqué au centième : affiché, il ne surestime jamais la note, et
+  // la note suit ce qui est affiché (3,00 est « Very poor » sur le site).
+  double get shown => (ratio * 100).floor() / 100;
+
+  String get grade => _coolors(shown);
+
+  String get kind => icon ? 'icône' : (large ? 'grand' : '${size.round()}px');
+
+  String get opacity => alpha < 0.995 ? '@${(alpha * 100).round()}%' : '';
+
+  String get where => '@(${at.dx.round()},${at.dy.round()})';
+
+  String get line =>
+      '${shown.toStringAsFixed(2)} $grade · $kind "$text" '
+      '${_hex(color)}$opacity sur ${_hex(background)} $where';
+
+  String row(String variant) => [
+    variant,
+    shown.toStringAsFixed(2),
+    grade,
+    if (minimum == 3) '3' else '4.5',
+    kind,
+    text,
+    _hex(color),
+    opacity,
+    _hex(background),
+    where,
+  ].join('\t');
+}
+
+const _contrastHeader =
+    'variante\tratio\tcoolors\tminimum AA\ttype\ttexte\tcouleur\topacité\t'
+    'fond\tposition';
+
+const _grades = ['Very poor', 'Poor', 'Good', 'Very good', 'Super'];
+
+// L'échelle de coolors.co/contrast-checker, relevée sur le site (3,00 y est
+// « Very poor »).
+String _coolors(double ratio) => switch (ratio) {
+  >= 12 => 'Super',
+  >= 7 => 'Very good',
+  >= 4.5 => 'Good',
+  > 3 => 'Poor',
+  _ => 'Very poor',
+};
+
+Future<void> _surveyContrast(
+  WidgetTester tester,
+  UiVariant variant,
+  ui.Image image,
+  List<String> report,
+  List<String> rows,
+) async {
+  final pixels = (await tester.runAsync(
+    () => image.toByteData(format: ui.ImageByteFormat.rawRgba),
+  ))!;
+  final screen = Offset.zero & Size(image.width / _dpr, image.height / _dpr);
+  final measures = <_Contrast>[];
+  final seen = <String>{};
+  // Écartés mais visibles : couverts (compte), et trop pâles pour être lus
+  // (nommés : un texte pâle qui n'est pas désactivé est un vrai défaut).
+  var covered = 0;
+  final pale = <String>{};
+  for (final object in tester.allRenderObjects) {
+    final InlineSpan? span;
+    final TextScaler scaler;
+    var obscured = false;
+    if (object is RenderParagraph) {
+      span = object.text;
+      scaler = object.textScaler;
+    } else if (object is RenderEditable) {
+      span = object.text;
+      scaler = object.textScaler;
+      obscured = object.obscureText;
+    } else {
+      continue;
+    }
+    final box = object as RenderBox;
+    if (span == null || !box.attached || !box.hasSize) continue;
+    final transform = box.getTransformTo(null);
+    final whole = MatrixUtils.transformRect(transform, Offset.zero & box.size);
+    final visible = _visibleRect(box, whole).intersect(screen);
+    // Une ligne presque entièrement hors champ (bord de liste) ne se lit pas.
+    if (visible.width < 1 || visible.height < math.max(1, whole.height / 2)) {
+      continue;
+    }
+    if (!_onTop(tester, box, visible.center)) {
+      covered++;
+      continue;
+    }
+    final opacity = _opacity(box);
+    // Mise à l'échelle du rendu (FittedBox, libellé flottant réduit), lue sur
+    // la hauteur : getMaxScaleOnAxis compterait l'axe z, toujours à 1.
+    final scale = box.size.height > 0 ? whole.height / box.size.height : 1.0;
+    Color? background;
+    var sampled = false;
+    for (final (text, style) in _runs(span)) {
+      // Un texte en dégradé (shader) n'a pas de couleur unique à mesurer.
+      if (style.foreground?.shader != null) continue;
+      final color = style.color ?? style.foreground?.color;
+      if (color == null) continue;
+      final runes = text.runes;
+      final icon =
+          style.fontFamily == 'MaterialIcons' ||
+          (runes.length == 1 && _isPrivateUse(runes.first));
+      final shown = icon
+          ? 'U+${runes.first.toRadixString(16)}'
+          : obscured
+          ? '•••'
+          : text.replaceAll(RegExp(r'\s+'), ' ');
+      final label = shown.characters.length > 34
+          ? '${shown.characters.take(33)}…'
+          : shown;
+      final alpha = color.a * opacity;
+      if (alpha <= 0.4) {
+        pale.add(label);
+        continue;
+      }
+      if (!sampled) {
+        background = _background(pixels, image.width, image.height, visible);
+        sampled = true;
+      }
+      // Rien de peint sous le texte (prototype sans Scaffold) : pas de fond.
+      if (background == null) continue;
+      final ratio = _ratio(
+        Color.alphaBlend(color.withValues(alpha: alpha), background),
+        background,
+      );
+      final size = scaler.scale(style.fontSize ?? 14) * scale;
+      final bold = (style.fontWeight ?? FontWeight.w400).value >= 700;
+      final measure = _Contrast(
+        text: label,
+        color: color,
+        alpha: alpha,
+        background: background,
+        ratio: ratio,
+        size: size,
+        large: size >= 24 || (size >= 18.66 && bold),
+        icon: icon,
+        at: visible.topLeft,
+      );
+      if (seen.add('${measure.text}|${measure.shown}')) measures.add(measure);
+    }
+  }
+  measures.sort((a, b) => a.ratio.compareTo(b.ratio));
+  rows.addAll(measures.map((m) => m.row(variant.label)));
+
+  final failing = measures.where((m) => m.ratio < m.minimum).toList();
+  if (failing.isNotEmpty) {
+    report.add('   ✗ [${variant.label}] contraste sous AA (${failing.length})');
+    _addDetails(report, [for (final m in failing) m.line], 6);
+  }
+  final skipped = [
+    if (covered > 0) '$covered couvert${covered > 1 ? 's' : ''}',
+    if (pale.isNotEmpty)
+      '${pale.length} pâle${pale.length > 1 ? 's' : ''}'
+          ' (≤ 40 %, désactivé${pale.length > 1 ? 's' : ''} ?) : '
+          '${pale.take(4).map((t) => '"$t"').join(', ')}'
+          '${pale.length > 4 ? '…' : ''}',
+  ];
+  final aside = skipped.isEmpty ? '' : ' · écartés : ${skipped.join(' · ')}';
+  if (measures.isEmpty) {
+    report.add('   · [${variant.label}] contraste : aucun texte visible$aside');
+    return;
+  }
+  final counts = <String, int>{};
+  for (final m in measures) {
+    counts.update(m.grade, (n) => n + 1, ifAbsent: () => 1);
+  }
+  final spread = [
+    for (final grade in _grades.reversed)
+      if (counts[grade] case final n?) '$n $grade',
+  ].join(' · ');
+  report.add(
+    '   · [${variant.label}] contraste (Coolors) : '
+    '${measures.length} textes et icônes — $spread'
+    ' · mini ${measures.first.shown.toStringAsFixed(2)}$aside',
+  );
+  // Au-dessus d'AA mais sous « Very good » : les marges les plus minces.
+  _addDetails(report, [
+    for (final m in measures)
+      if (m.ratio >= m.minimum && m.ratio < 7) m.line,
+  ], 4);
+}
+
+// Un glyphe d'une zone à usage privé : une police d'icônes (Cupertino, une
+// police ajoutée plus tard), pas du texte.
+bool _isPrivateUse(int rune) =>
+    (rune >= 0xE000 && rune <= 0xF8FF) || rune >= 0xF0000;
+
+// Les morceaux de texte d'un paragraphe, chacun avec son style effectif (un
+// enfant hérite du style de son parent).
+List<(String, TextStyle)> _runs(InlineSpan root) {
+  final runs = <(String, TextStyle)>[];
+  void walk(InlineSpan span, TextStyle inherited) {
+    if (span is! TextSpan) return;
+    final style = inherited.merge(span.style);
+    final text = span.text?.trim() ?? '';
+    if (text.isNotEmpty) runs.add((text, style));
+    for (final child in span.children ?? const <InlineSpan>[]) {
+      walk(child, style);
+    }
+  }
+
+  walk(root, const TextStyle());
+  return runs;
+}
+
+// La partie visible d'une boîte, en coordonnées globales : les découpes de ses
+// ancêtres (zone de défilement, clip) retranchées ; vide si un ancêtre ne la
+// peint pas (Offstage, onglet caché d'un IndexedStack).
+Rect _visibleRect(RenderBox box, Rect whole) {
+  var visible = whole;
+  RenderObject child = box;
+  for (var parent = box.parent; parent != null; parent = parent.parent) {
+    if (!parent.paintsChild(child)) return Rect.zero;
+    final clip = parent.describeApproximatePaintClip(child);
+    if (clip != null) {
+      visible = visible.intersect(
+        MatrixUtils.transformRect(parent.getTransformTo(null), clip),
+      );
+    }
+    child = parent;
+  }
+  return visible;
+}
+
+// Vrai si rien ne couvre le texte en ce point : le premier RenderObject touché
+// est le texte, un de ses enfants, ou un ancêtre quand le texte lui-même ignore
+// les touchers (un TextSpan touché n'est pas un RenderObject). La zone de
+// saisie d'un champ, transparente, laisse voir le libellé et l'indice posés
+// dessous : on la traverse, elle et ses ancêtres.
+bool _onTop(WidgetTester tester, RenderObject text, Offset point) {
+  final path = [
+    ...tester
+        .hitTestOnBinding(point)
+        .path
+        .map((entry) => entry.target)
+        .whereType<RenderObject>(),
+  ];
+  bool within(RenderObject? node, RenderObject ancestor) {
+    for (; node != null; node = node.parent) {
+      if (identical(node, ancestor)) return true;
+    }
+    return false;
+  }
+
+  final field = path.firstOrNull is RenderEditable ? path.first : null;
+  for (final node in path) {
+    if (within(node, text) || within(text, node)) return true;
+    if (field == null || !within(field, node)) return false;
+  }
+  return false;
+}
+
+// Opacité cumulée des ancêtres (Opacity, AnimatedOpacity, FadeTransition).
+double _opacity(RenderObject object) {
+  var product = 1.0;
+  for (var node = object.parent; node != null; node = node.parent) {
+    if (node is RenderOpacity) product *= node.opacity;
+    if (node is RenderSliverOpacity) product *= node.opacity;
+    if (node is RenderAnimatedOpacityMixin<RenderObject>) {
+      product *= node.opacity.value;
+    }
+  }
+  return product;
+}
+
+// Le fond d'un texte : la couleur dominante sur le pourtour de sa boîte (1 dp
+// de large), là où les glyphes ne vont presque jamais, alors qu'un grand
+// chiffre ou une icône remplissent l'intérieur. Moyenne exacte des pixels de la
+// classe dominante (64 niveaux par canal) ; les pixels transparents (rien de
+// peint) ne comptent pas, et null si l'anneau n'a qu'eux.
+Color? _background(ByteData pixels, int width, int height, Rect box) {
+  final left = (box.left * _dpr).floor().clamp(0, width - 1);
+  final top = (box.top * _dpr).floor().clamp(0, height - 1);
+  final right = (box.right * _dpr).ceil().clamp(left + 1, width);
+  final bottom = (box.bottom * _dpr).ceil().clamp(top + 1, height);
+  final ring = _dpr.round();
+  final offsets = [
+    for (var y = top; y < bottom; y++)
+      if (y < top + ring || y >= bottom - ring)
+        for (var x = left; x < right; x++) (y * width + x) * 4
+      else ...[
+        for (var x = left; x < math.min(left + ring, right); x++)
+          (y * width + x) * 4,
+        for (var x = math.max(right - ring, left); x < right; x++)
+          (y * width + x) * 4,
+      ],
+  ].where((i) => pixels.getUint8(i + 3) > 0).toList();
+  if (offsets.isEmpty) return null;
+  int bucket(int i) =>
+      (pixels.getUint8(i) >> 2) << 12 |
+      (pixels.getUint8(i + 1) >> 2) << 6 |
+      pixels.getUint8(i + 2) >> 2;
+  final counts = <int, int>{};
+  for (final i in offsets) {
+    counts.update(bucket(i), (n) => n + 1, ifAbsent: () => 1);
+  }
+  final mode = counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+  var red = 0, green = 0, blue = 0, n = 0;
+  for (final i in offsets) {
+    if (bucket(i) != mode) continue;
+    red += pixels.getUint8(i);
+    green += pixels.getUint8(i + 1);
+    blue += pixels.getUint8(i + 2);
+    n++;
+  }
+  return Color.fromARGB(
+    255,
+    (red / n).round(),
+    (green / n).round(),
+    (blue / n).round(),
+  );
+}
+
+// Ratio de contraste WCAG 2.
+double _ratio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+String _hex(Color c) =>
+    '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
 Future<String> _write(
   WidgetTester tester,
   UiScene scene,
   List<(UiVariant, ui.Image)> shots,
   List<String> report,
+  List<String> contrasts,
 ) async {
   const root = 'build/ui_snapshots/$_label';
   final sheetPath = '$root/${scene.name}.png';
@@ -725,8 +1084,16 @@ Future<String> _write(
           .writeAsBytes(await _png(image));
     }
     await File(sheetPath).writeAsBytes(await _png(await _contactSheet(shots)));
-    await File('$root/${scene.name}.txt')
-        .writeAsString(report.isEmpty ? 'OK' : report.join('\n'));
+    await File(
+      '$root/${scene.name}.txt',
+    ).writeAsString([if (!report.any(_isProblem)) 'OK', ...report].join('\n'));
+    final table = File('$root/${scene.name}.contrast.tsv');
+    if (contrasts.isEmpty) {
+      // Pas de relevé : une table d'un passage précédent tromperait.
+      if (table.existsSync()) await table.delete();
+    } else {
+      await table.writeAsString([_contrastHeader, ...contrasts].join('\n'));
+    }
   });
   return File(sheetPath).absolute.path;
 }

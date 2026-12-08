@@ -191,9 +191,16 @@ flutter test build/ui_snapshots/_src/palette_audit_test.dart
   - `RenderFlex overflowed … — lib/…:line` → a real layout bug (fixed heights, Text in a Row
     without `Expanded`).
   - `cible … < 48×48` and `aucun libellé lu par TalkBack` → real accessibility bugs.
-  - `contraste (heuristique, à confirmer)` → a pointer only: it misfires on text inside tinted
-    cells and chips (ratios under ~2:1 are usually sampling artefacts). Add the pair to the palette
-    audit and confirm before acting.
+  - `contraste sous AA` → a real failure. Each visible text and icon is measured: its colour
+    from its style (ancestor opacity included) against the dominant colour around its box in
+    the capture, below 4.5:1, or 3:1 for large text (≥ 24 px, or ≥ 18.66 px bold, as drawn)
+    and icons. Covered, scrolled-out and disabled (≤ 40 % opacity) texts are skipped; the note
+    counts the covered ones and names the pale ones: check that those really are disabled.
+  - `· contraste (Coolors)` → a note, not a problem: the dark and light variants graded on
+    coolors.co's scale (Very poor up to 3, Poor below 4.5, Good from 4.5, Very good from 7,
+    Super from 12), with the texts between AA and Very good listed. Every measure (colours,
+    background, position) is in `<label>/<scene>.contrast.tsv`. Over a photo or a gradient the
+    background is one tone of it: confirm such a pair with the palette audit.
 - Limits: emoji render as boxes; plugins called during build need a `prepare` mock. Re-copy the scripts when the skill's
   versions change. The device skill captures the real rendering where these limits matter.
 
