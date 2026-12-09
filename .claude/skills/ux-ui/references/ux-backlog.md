@@ -52,16 +52,19 @@ reads better as an agenda; a chatbot; streaks or guilt copy; moving familiar nav
 - **Job**: see where the month stands (spent, income, balance, categories) in under 2 s after the
   unlock; import the month's statement in under a minute, export included; fix a category in
   two taps (« toujours pour ce libellé »).
-- **Lot 1 (built, device not verified)**: CSV import from the BoursoBank app, month view
-  (summary card in lotus, bars per category, operations by day), category sheet, own lock,
-  `FLAG_SECURE`. Snapshots of its states not taken yet: light · dark · 200 % · 360×640 first.
+- **Lot 1 (built, on `main` and checked on the emulator 2026-12-09)**: CSV import from the
+  BoursoBank app, month view (summary card in lotus, bars per category, operations by day),
+  category sheet, own lock, `FLAG_SECURE`. Left: the phone session with a real export
+  (`migration.md` §1). Snapshots of its states not taken yet: light · dark · 200 % · 360×640
+  first.
 - **Next, in order**: lot 2, a monthly budget proposed from the median of the last three months
   per category, « reste à dépenser » on the summary; lot 3, 12-month trends and recurring costs;
   « Partager vers AnKi » from the BoursoBank app (an intent filter for `text/csv`: one step
   fewer than the file picker); lot 4, automatic sync (Enable Banking, its own brief: backend
   relay or device key).
-- **Open**: the real header line of a BoursoBank export (two layouts recognised from public
-  descriptions); whether exports carry pending operations (a duplicate once booked).
+- **Open**: pending operations. The maintainer's exports use the French 2026 layout and carry
+  them, marked by a word in the label; one counts twice once booked (D20 Limits). The fix comes
+  next, once that word is known.
 
 ### B9 — Livres module (approved 2026-11-08, built)
 Built 2026-11-09 to 2026-11-15 (modules, shelf, series page, burst scan, release dates,
