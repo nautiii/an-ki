@@ -17,7 +17,7 @@ carry the lotus: their update comes later.
 
 ## 1. Concept
 
-**AnKi** (暗記, *learn by heart*) + **Kairos** (the right moment): never miss the moment that
+**AnKi** + **Kairos** (the right moment): never miss the moment that
 matters to someone you love. The assets: a lotus before a soft blue cloud (`icon.png`, to be
 redrawn), a smiling lavender moon (`lune.png`).
 
@@ -165,7 +165,9 @@ The same in both themes: the night of the hero is the brand, by day as by night.
 Each category tone comes from a seed in `LabelTones` (`lib/core/theme/label_tones.dart`, read
 through `category.tones(context)` in `category_display.dart`), with values for both themes: the
 main tone for dots, rings and chip icons (≥ 3:1 on the surface), the container pair for chips and
-badges (≥ 8:1). Color is never the only cue: keep the icon + label.
+badges (≥ 8:1). Color is never the only cue: keep the icon + label. A grey seed (HCT chroma
+below `TonalColors.achromaticChroma`, the « Autres » tone) keeps the tones of its pair at chroma
+0: tonal spot would invent a hue for it (the grey came out cyan until 2026-12-09).
 
 A group's tone is the one picked at its creation among `LabelTones.pickable` (eight distinct
 tones: no red, read as an error, nor yellow, brown or grey; the first free one is preselected),
