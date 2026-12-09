@@ -329,7 +329,7 @@ void main() {
       );
       await pumpSeries(tester, repository);
 
-      expect(find.text('Série terminée : rien à attendre'), findsOneWidget);
+      expect(find.text('Série terminée'), findsOneWidget);
       expect(find.text('Ajouter la date'), findsNothing);
     });
 

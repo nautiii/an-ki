@@ -1997,7 +1997,7 @@ abstract class AppLocalizations {
   /// Carte « Prochain » d'une série close
   ///
   /// In fr, this message translates to:
-  /// **'Série terminée : rien à attendre'**
+  /// **'Série terminée'**
   String get nextCardComplete;
 
   /// Carte « Prochain » : la source est la Bibliothèque nationale de France

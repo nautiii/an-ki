@@ -397,10 +397,7 @@ void main() {
         'Tome 109 · sortie en octobre 2027',
       );
       expect(words.nextCard(_entry(), _today), 'Tome 109 · date inconnue');
-      expect(
-        words.nextCard(_entry(complete: true), _today),
-        'Série terminée\u00a0: rien à attendre',
-      );
+      expect(words.nextCard(_entry(complete: true), _today), 'Série terminée');
     });
   });
 

@@ -1182,7 +1182,7 @@
       }
     }
   },
-  "nextCardComplete": "Série terminée\u00a0: rien à attendre",
+  "nextCardComplete": "Série terminée",
   "@nextCardComplete": {
     "description": "Carte « Prochain » d'une série close"
   },

@@ -4,7 +4,7 @@ import 'package:an_ki/features/books/domain/shelf.dart';
 
 /// Ce que l'étagère dit du prochain tome d'une série.
 enum NextVolumeStatus {
-  /// La série est terminée et close : rien à attendre.
+  /// La série est terminée et close.
   complete,
 
   /// Un tome est paru et l'utilisateur ne l'a pas : « Tome 109 paru, vous ne

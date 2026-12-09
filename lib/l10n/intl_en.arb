@@ -369,7 +369,7 @@
   "nextCardAnnounced": "Volume {number} · out on {date}",
   "nextCardAnnouncedMonth": "Volume {number} · out in {month}",
   "nextCardUnknown": "Volume {number} · date unknown",
-  "nextCardComplete": "Series complete: nothing to wait for",
+  "nextCardComplete": "Series complete",
   "nextSourceBnf": "according to the BnF",
   "nextSourceGoogleBooks": "according to Google Books",
   "nextSourceChecked": "{source} · checked {date}",

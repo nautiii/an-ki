@@ -1337,7 +1337,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get nextCardComplete => 'Série terminée : rien à attendre';
+  String get nextCardComplete => 'Série terminée';
 
   @override
   String get nextSourceBnf => 'selon la BnF';

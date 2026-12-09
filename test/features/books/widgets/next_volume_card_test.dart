@@ -238,10 +238,10 @@ void main() {
     expect(find.text('Ajouter la date'), findsOneWidget);
   });
 
-  testWidgets('a closed series has nothing to wait for', (tester) async {
+  testWidgets('a closed series says it is complete', (tester) async {
     await pumpCard(tester, _entry(complete: true));
 
-    expect(find.text('Série terminée : rien à attendre'), findsOneWidget);
+    expect(find.text('Série terminée'), findsOneWidget);
     expect(find.byType(TextButton), findsNothing);
     expect(find.byType(FilledButton), findsNothing);
   });
@@ -250,7 +250,7 @@ void main() {
       'next volume', (tester) async {
     await pumpCard(tester, _entry(lastVolume: 1));
 
-    expect(find.text('Série terminée : rien à attendre'), findsOneWidget);
+    expect(find.text('Série terminée'), findsOneWidget);
     expect(find.text('Ajouter la date'), findsOneWidget);
     expect(tester, meetsGuideline(androidTapTargetGuideline));
   });
