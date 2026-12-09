@@ -114,8 +114,10 @@ abstract final class AnKiScheme {
       secondaryFixedDim: night.primaryFixedDim,
       onSecondaryFixed: night.onPrimaryFixed,
       onSecondaryFixedVariant: night.onPrimaryFixedVariant,
-      tertiary: cloud.primary,
-      onTertiary: cloud.onPrimary,
+      // La paire pleine du nuage : le jour, assez profonde pour le statut
+      // « annoncé » en texte (7:1) ; ailleurs, des icônes et des bords.
+      tertiary: cloudTones.color,
+      onTertiary: cloudTones.onColor,
       tertiaryContainer: cloudTones.container,
       onTertiaryContainer: cloudTones.onContainer,
       tertiaryFixed: cloud.primaryFixed,

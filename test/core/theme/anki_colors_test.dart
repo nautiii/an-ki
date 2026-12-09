@@ -99,10 +99,25 @@ void main() {
           _contrast(tones.onContainer, tones.container),
           greaterThanOrEqualTo(8),
         );
-        expect(
-          _contrast(tones.onColor, tones.color),
-          greaterThanOrEqualTo(4.5),
-        );
+        // Aplat plein (bouton de la carte invité, pastilles cochées).
+        expect(_contrast(tones.onColor, tones.color), greaterThanOrEqualTo(7));
+      }
+    }
+  });
+
+  test('a tint taken as text keeps 7:1 on the shelf card, in both themes', () {
+    // SeriesStatusLine : menthe (« terminée ») et nuage (« annoncé ») en
+    // texte, sur la carte `surfaceContainerLow` de l'étagère.
+    for (final scheme in [light, dark]) {
+      final colors = AnKiColors.from(scheme);
+      for (final tint in [colors.success.color, scheme.tertiary]) {
+        for (final background in [scheme.surface, scheme.surfaceContainerLow]) {
+          expect(
+            _contrast(tint, background),
+            greaterThanOrEqualTo(7),
+            reason: '$tint on $background, ${scheme.brightness}',
+          );
+        }
       }
     }
   });
@@ -121,8 +136,8 @@ void main() {
     }
   });
 
-  test('TonalColors lowers the night container to tone 26 and darkens the '
-      'day text to tone 18', () {
+  test('TonalColors lowers the night container to tone 26, the day text to '
+      'tone 18 and the day fill to tone 34', () {
     const seed = AnKiColors.mintSeed;
     final night = TonalColors.fromSeed(seed, Brightness.dark);
     final day = TonalColors.fromSeed(seed, Brightness.light);
@@ -136,9 +151,28 @@ void main() {
       Hct.fromInt(day.onContainer.toARGB32()).tone,
       moreOrLessEquals(18, epsilon: 0.5),
     );
-    // Le jour, le conteneur et les pastilles restent ceux de Material.
+    expect(
+      Hct.fromInt(day.color.toARGB32()).tone,
+      moreOrLessEquals(34, epsilon: 0.5),
+    );
+    // Même teinte que l'aplat de Material : seul le ton descend.
+    expect(
+      Hct.fromInt(day.color.toARGB32()).hue,
+      moreOrLessEquals(
+        Hct.fromInt(material.primary.toARGB32()).hue,
+        epsilon: 1,
+      ),
+    );
+    // Le jour, le conteneur reste celui de Material ; la nuit, l'aplat aussi.
     expect(day.container, material.primaryContainer);
-    expect(day.color, material.primary);
+    expect(day.onColor, material.onPrimary);
+    expect(
+      night.color,
+      ColorScheme.fromSeed(
+        seedColor: seed,
+        brightness: Brightness.dark,
+      ).primary,
+    );
   });
 
   test('owned spines stand out from the surface, their number at 7:1', () {

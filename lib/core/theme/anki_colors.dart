@@ -20,6 +20,10 @@ class TonalColors {
   /// La nuit, le conteneur descend d'un cran (ton 30 → 26) ; le jour, ses
   /// lettres passent au ton 18. Avec les tons de Material, le texte ne
   /// tenait que 7:1 sur ses conteneurs.
+  ///
+  /// Le jour, l'aplat descend aussi (ton 40 → 34) : le blanc posé dessus
+  /// passe de 6,4 à 8:1, et la teinte prise en texte tient 7:1 jusque sur
+  /// une carte `surfaceContainerLow` (5,8 au ton 40).
   factory TonalColors.fromSeed(Color seed, Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
@@ -30,7 +34,7 @@ class TonalColors {
         ? _atTone(scheme.primaryContainer, 26)
         : scheme.primaryContainer;
     return TonalColors(
-      color: scheme.primary,
+      color: isDark ? scheme.primary : _atTone(scheme.primary, 34),
       onColor: scheme.onPrimary,
       container: container,
       onContainer: isDark

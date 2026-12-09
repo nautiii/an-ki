@@ -28,6 +28,8 @@ void main() {
           greaterThanOrEqualTo(8),
         );
         expect(_contrast(tones.color, surface), greaterThanOrEqualTo(3));
+        // Avatar d'un groupe, pastille cochée : icône sur l'aplat, 7:1.
+        expect(_contrast(tones.onColor, tones.color), greaterThanOrEqualTo(7));
       }
     }
   });

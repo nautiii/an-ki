@@ -13,6 +13,7 @@
 import 'dart:math' as math;
 
 import 'package:an_ki/core/theme/anki_colors.dart';
+import 'package:an_ki/core/theme/label_tones.dart';
 import 'package:an_ki/core/theme/themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +83,59 @@ final List<Pair> pairs = [
     (t) => t.colorScheme.surface,
     min: 7,
   ),
+  // Son vrai fond : la carte de l'étagère (ShelfGroupItem).
+  Pair(
+    'statut « annoncé » sur la carte de l\'étagère',
+    (t) => t.colorScheme.tertiary,
+    (t) => t.colorScheme.surfaceContainerLow,
+    min: 7,
+  ),
+  Pair(
+    'statut « terminée » sur la carte de l\'étagère',
+    (t) => _brand(t).success.color,
+    (t) => t.colorScheme.surfaceContainerLow,
+    min: 7,
+  ),
+  // Paires tonales pleines `color` / `onColor` : bouton de la carte invité
+  // (texte), pastilles cochées, avatars des groupes.
+  Pair(
+    'tonal plein : nuage (tertiary / onTertiary)',
+    (t) => t.colorScheme.onTertiary,
+    (t) => t.colorScheme.tertiary,
+    min: 7,
+  ),
+  for (final (name, tones) in [
+    ('menthe', (ThemeData t) => _brand(t).success),
+    ('lune', (ThemeData t) => _brand(t).moonlight),
+    ('or des marques du jour', (ThemeData t) => _brand(t).blossom),
+  ]) ...[
+    Pair(
+      'tonal plein : $name',
+      (t) => tones(t).onColor,
+      (t) => tones(t).color,
+      min: 7,
+    ),
+    Pair(
+      'tonal plein : $name, aplat sur son conteneur (bord du bouton, non-texte)',
+      (t) => tones(t).color,
+      (t) => tones(t).container,
+      min: 3,
+    ),
+  ],
+  // Surlignage de recherche (agenda) : lettres lune sur le conteneur lune.
+  Pair(
+    'surlignage de recherche : lune',
+    (t) => _brand(t).moonlight.onContainer,
+    (t) => _brand(t).moonlight.container,
+    min: 7,
+  ),
+  for (final (index, _) in LabelTones.seeds.indexed)
+    Pair(
+      'tonal plein : étiquette $index',
+      (t) => LabelTones.of(index, t.brightness).onColor,
+      (t) => LabelTones.of(index, t.brightness).color,
+      min: 7,
+    ),
   Pair(
     'erreur',
     (t) => t.colorScheme.error,

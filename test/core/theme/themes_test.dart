@@ -159,8 +159,9 @@ void main() {
       expect(scheme.secondaryContainer, nightTones.container);
       expect(scheme.onSecondaryContainer, nightTones.onContainer);
       expect(scheme.secondaryFixedDim, night.primaryFixedDim);
-      expect(scheme.tertiary, cloud.primary);
-      expect(scheme.onTertiary, cloud.onPrimary);
+      // Le nuage plein suit TonalColors : plus profond le jour (ton 34).
+      expect(scheme.tertiary, cloudTones.color);
+      expect(scheme.onTertiary, cloudTones.onColor);
       expect(scheme.tertiaryContainer, cloudTones.container);
       expect(scheme.onTertiaryContainer, cloudTones.onContainer);
       expect(scheme.tertiaryFixedDim, cloud.primaryFixedDim);
