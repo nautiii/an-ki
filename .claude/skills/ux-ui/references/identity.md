@@ -65,7 +65,9 @@ roles the palette measured:
   can't be text on a light canvas (1.6:1), so by day it is only the action's fill. The fixed
   roles are gold in both themes (`#FFDEA3`, `#E6C27C`, on `#402D00`, `#5B4308`).
 - `secondary*` ← the night seed's primary roles; containers from `TonalColors.fromSeed`, whose
-  dark container sits at HCT tone 26 and light container text at tone 18 (≥ 8:1; decision D19).
+  dark container sits at HCT tone 26 and light container text at tone 18 (≥ 8:1; decision D19);
+  by day the filled `color` sits at tone 34, so white on it holds 8:1 and the tint taken as
+  text 7:1 on the canvas and the shelf card.
 - `tertiary*` ← the cloud `#C5DEFF`, same treatment: the calm counterpoint.
 - Surfaces, text, outlines, inverse roles and error: the tables below, by hand.
 
@@ -78,6 +80,7 @@ native splash and the startup screen are the dark canvas `#070B14`.
 | primaryContainer / on | `#D9E2FF` / `#001D4B` | `#1A2F59` / `#FDD275` |
 | secondary | `#4C5C92` | `#B6C4FF` |
 | secondaryContainer / on | `#DCE1FF` / `#18285C` | `#2A3B6F` / `#DCE1FF` |
+| tertiary / onTertiary | `#24527F` / `#FFFFFF` | `#9FCAFD` / `#003257` |
 | tertiaryContainer / on | `#D1E4FF` / `#002E51` | `#08406A` / `#D1E4FF` |
 | surface | `#FAF8FF` (pale night) | `#070B14` (night ink) |
 | surfaceContainerLowest · Low · — · High · Highest | `#FFFFFF` `#F1F3FF` `#E9EDFF` `#E1E8FF` `#D9E2FF` | `#02040A` `#12151E` `#161923` `#242831` `#2D303A` |
@@ -91,8 +94,11 @@ Contrast facts (light / dark): onSurface on surface 16.3 / 16.1; onSurfaceVarian
 8.9 / 12.3, on a card or field (`surfaceContainerHigh`) 7.7 / 9.2, on `surfaceContainerHighest`
 7.3 / 8.2 → secondary text is safe everywhere. Primary on surface 11.7 / 11.6. The gold action
 (`onAction` on `action`) 8.9. Container pairs: primary 12.7 / 9.2, secondary 10.9 / 8.3,
-tertiary 10.8 / 8.3. Snackbar text 12.7 / 14.0, its action 9.1 / 10.1 (gold on ink by day,
-navy on light by night). `outline` on surface 4.2 / 6.2 → **meaningful** borders (inputs,
+tertiary 10.8 / 8.3. Filled tonal pairs (`onColor` on `color`: the guest card's button, checked
+dots, group avatars; `onTertiary` on `tertiary`) 8.0–8.1 / 7.7. A tint taken as text (cloud
+`tertiary`, mint `success.color`: `SeriesStatusLine`) 7.7 / 11.6 on the canvas, 7.3 / 10.7 on the
+shelf card (`surfaceContainerLow`). Snackbar text 12.7 / 14.0, its action 9.1 / 10.1 (gold on
+ink by day, navy on light by night). `outline` on surface 4.2 / 6.2 → **meaningful** borders (inputs,
 selected outlines, 3:1 rule). `outlineVariant` 1.6 / 2.1 → **decorative dividers only**, and
 the unselected chip's border: there the label and icon identify the chip and the selection
 shows as a fill with a check.
@@ -192,10 +198,7 @@ button passes `AppTheme.tonalStyle(colorScheme)` (or sets its own colors) — `t
 
 **Measured exceptions** (accepted 2026-12-08): the error label of a dark field, 5.85:1 (§3.1);
 the gold action's edge on the light canvas, 1.5–1.6:1 (non-text: its icon is 8.9:1 and the
-round pebble carries the shape); three secondary icons by day at 5.3–5.8:1 (icons need 3:1);
-filled tonal pairs `color` / `onColor` by day at 6.4:1, and the series status line's text
-tinted cloud (« annoncé ») or mint (« terminée ») by day at 6.1:1 (`SeriesStatusLine`; the audit
-flags both), pending their own change.
+round pebble carries the shape); three secondary icons by day at 5.3–5.8:1 (icons need 3:1).
 
 ## 4. Typography
 

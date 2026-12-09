@@ -633,8 +633,10 @@ published (cover rights; Decitre's images are a retailer's).
 **Decision.** The « Nuit & or » palette (2026-12-08, ux-ui identity §3) sets some tones by HCT
 tone rather than by Material's tonal-spot roles: `TonalColors.fromSeed` lowers the dark
 container to tone 26 and darkens the light container text to tone 18, so derived pairs keep
-8:1. `material_color_utilities` (`Hct`), already in every Flutter app through the SDK, becomes a
-direct dependency, pinned to 0.13.0: the exact version the Flutter SDK pins.
+8:1; by day it also lowers the filled `color` from tone 40 to 34 (2026-12-09), so white on it
+holds 8:1 and the tint taken as text 7:1 on the shelf card. `material_color_utilities` (`Hct`),
+already in every Flutter app through the SDK, becomes a direct dependency, pinned to 0.13.0: the
+exact version the Flutter SDK pins.
 
 **Why.** `ColorScheme.fromSeed` exposes roles, not tones; reaching a tone needs `Hct`. The
 package is the one Flutter itself builds schemes with, so no new code ships.
