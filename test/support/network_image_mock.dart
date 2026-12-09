@@ -8,6 +8,10 @@ import 'package:flutter/painting.dart' show debugNetworkImageHttpClientProvider;
 /// transparent PNG, so widgets using `Image.network` / `NetworkImage` can be
 /// pumped without real network access. Another [statusCode] makes every
 /// image fail to load.
+///
+/// Un `http.Client()` de `package:http` créé dans [body] reçoit la même
+/// réponse ; un test de catalogue remplace plutôt `httpClientProvider` par un
+/// `MockClient`.
 Future<T> mockNetworkImages<T>(
   Future<T> Function() body, {
   int statusCode = HttpStatus.ok,
@@ -75,6 +79,23 @@ class _FakeHttpClientRequest implements HttpClientRequest {
   @override
   final HttpHeaders headers = _FakeHttpHeaders();
 
+  // Champs que l'`IOClient` de `package:http` règle avant d'envoyer.
+  @override
+  bool followRedirects = true;
+  @override
+  int maxRedirects = 5;
+  @override
+  int contentLength = -1;
+  @override
+  bool persistentConnection = true;
+
+  // `IOClient` envoie le corps par `pipe`, qui appelle `addStream` puis `close`.
+  @override
+  Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
+
+  @override
+  void abort([Object? exception, StackTrace? stackTrace]) {}
+
   @override
   Future<HttpClientResponse> close() async =>
       _FakeHttpClientResponse(_statusCode);
@@ -93,6 +114,17 @@ class _FakeHttpClientResponse implements HttpClientResponse {
   @override
   HttpClientResponseCompressionState get compressionState =>
       HttpClientResponseCompressionState.notCompressed;
+  // Lus par l'`IOClient` de `package:http` pour bâtir sa réponse.
+  @override
+  final HttpHeaders headers = _FakeHttpHeaders();
+  @override
+  bool get isRedirect => false;
+  @override
+  List<RedirectInfo> get redirects => const [];
+  @override
+  bool get persistentConnection => false;
+  @override
+  String get reasonPhrase => '';
 
   @override
   StreamSubscription<List<int>> listen(

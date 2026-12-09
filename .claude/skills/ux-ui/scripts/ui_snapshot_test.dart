@@ -26,6 +26,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:an_ki/app/router/app_router.dart';
+import 'package:an_ki/core/providers/http_client_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/auth/domain/biometric_lock.dart';
@@ -50,6 +51,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 import '../../../test/support/fake_providers.dart';
 import '../../../test/support/network_image_mock.dart';
@@ -316,6 +319,11 @@ List<Override> sampleOverrides({
     currentUidProvider.overrideWithValue('fake-uid'),
     // Compte permanent : sans ça, la salutation lit la vraie session Firebase.
     isGuestProvider.overrideWithValue(false),
+    // Aucun catalogue de livres n'est appelé : chaque requête répond 404,
+    // les catalogues sont indisponibles et les tomes en attente le restent.
+    httpClientProvider.overrideWithValue(
+      MockClient((_) async => http.Response('', 404)),
+    ),
     userProfileProvider.overrideWithValue(
       AsyncData(
         UserProfile(
