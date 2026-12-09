@@ -4,6 +4,7 @@ import 'package:an_ki/core/common/anki_avatar.dart';
 import 'package:an_ki/core/common/orbit_countdown.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
+import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/label_tones.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
@@ -125,6 +126,15 @@ void main() {
       [for (final part in parts) part.style?.backgroundColor != null],
       [false, true, false],
     );
+    // Les lettres trouvées : la paire texte de la lune (son contraste est
+    // mesuré par l'audit de palette), pas l'aplat.
+    final moonlight = tester
+        .element(find.text('Alice Wonderland'))
+        .ankiColors
+        .moonlight;
+    expect(moonlight.onContainer, isNot(moonlight.color));
+    expect(parts[1].style?.color, moonlight.onContainer);
+    expect(parts[1].style?.backgroundColor, moonlight.container);
   });
 
   testWidgets('shows the name plain outside a search', (tester) async {

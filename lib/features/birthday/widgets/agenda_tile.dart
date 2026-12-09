@@ -255,7 +255,7 @@ TextSpan _highlighted(BuildContext context, String name, MatchRange? range) {
       TextSpan(
         text: name.substring(range.start, range.end),
         style: TextStyle(
-          color: moonlight.color,
+          color: moonlight.onContainer,
           backgroundColor: moonlight.container,
         ),
       ),
