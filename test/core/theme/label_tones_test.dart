@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/label_tones.dart';
 import 'package:an_ki/core/theme/themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_color_utilities/material_color_utilities.dart';
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance();
@@ -30,6 +32,42 @@ void main() {
         expect(_contrast(tones.color, surface), greaterThanOrEqualTo(3));
         // Avatar d'un groupe, pastille cochée : icône sur l'aplat, 7:1.
         expect(_contrast(tones.onColor, tones.color), greaterThanOrEqualTo(7));
+      }
+    }
+  });
+
+  test('the neutral tone stays grey in both themes', () {
+    // Régression : la graine grise donnait des tons cyan (#82D3E0 la nuit).
+    for (final brightness in Brightness.values) {
+      final tones = LabelTones.of(LabelTones.neutral, brightness);
+      for (final color in [
+        tones.color,
+        tones.onColor,
+        tones.container,
+        tones.onContainer,
+      ]) {
+        // Un gris pur : trois composantes égales.
+        expect(
+          (color.r, color.g),
+          (color.b, color.b),
+          reason: '$color $brightness',
+        );
+      }
+    }
+  });
+
+  test('every coloured tone keeps its hue', () {
+    for (var index = 0; index < LabelTones.seeds.length; index++) {
+      if (index == LabelTones.neutral) continue;
+      for (final brightness in Brightness.values) {
+        final tones = LabelTones.of(index, brightness);
+        for (final color in [tones.color, tones.container]) {
+          expect(
+            Hct.fromInt(color.toARGB32()).chroma,
+            greaterThan(TonalColors.achromaticChroma),
+            reason: '$index $brightness',
+          );
+        }
       }
     }
   });

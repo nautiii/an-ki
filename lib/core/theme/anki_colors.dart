@@ -33,7 +33,7 @@ class TonalColors {
     final container = isDark
         ? _atTone(scheme.primaryContainer, 26)
         : scheme.primaryContainer;
-    return TonalColors(
+    final tones = TonalColors(
       color: isDark ? scheme.primary : _atTone(scheme.primary, 34),
       onColor: scheme.onPrimary,
       container: container,
@@ -41,7 +41,15 @@ class TonalColors {
           ? scheme.onPrimaryContainer
           : _atTone(container, 18, minChroma: 36),
     );
+    // Une graine grise n'a pas de teinte : Material en invente une (un gris
+    // donnait du cyan). On garde ses tons, donc ses contrastes, sans couleur.
+    final isAchromatic = Hct.fromInt(seed.toARGB32()).chroma < achromaticChroma;
+    return isAchromatic ? tones._desaturated() : tones;
   }
+
+  /// Chroma HCT sous laquelle une graine est un gris : ses paires restent
+  /// neutres.
+  static const double achromaticChroma = 5;
 
   final Color color;
   final Color onColor;
@@ -54,6 +62,22 @@ class TonalColors {
     final hct = Hct.fromInt(color.toARGB32());
     return Color(
       Hct.from(hct.hue, math.max(hct.chroma, minChroma), tone).toInt(),
+    );
+  }
+
+  /// Les quatre couleurs à chroma nulle, chacune à son ton.
+  TonalColors _desaturated() {
+    Color grey(Color color) {
+      // À chroma nulle, la teinte ne compte plus : seul le ton reste.
+      final tone = Hct.fromInt(color.toARGB32()).tone;
+      return Color(Hct.from(0, 0, tone).toInt());
+    }
+
+    return TonalColors(
+      color: grey(color),
+      onColor: grey(onColor),
+      container: grey(container),
+      onContainer: grey(onContainer),
     );
   }
 

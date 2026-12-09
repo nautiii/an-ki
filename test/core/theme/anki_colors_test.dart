@@ -337,6 +337,47 @@ void main() {
     expect(lerped.dayAccent, nightColors.dayAccent);
   });
 
+  test('TonalColors keeps a grey seed grey, its text at 8:1', () {
+    const grey = Color(0xFF9E9E9E);
+    for (final brightness in Brightness.values) {
+      final tones = TonalColors.fromSeed(grey, brightness);
+      for (final color in [
+        tones.color,
+        tones.onColor,
+        tones.container,
+        tones.onContainer,
+      ]) {
+        // Un gris pur : trois composantes égales.
+        expect(
+          (color.r, color.g),
+          (color.b, color.b),
+          reason: '$color $brightness',
+        );
+      }
+      expect(
+        _contrast(tones.onContainer, tones.container),
+        greaterThanOrEqualTo(8),
+      );
+    }
+  });
+
+  test('no brand seed is grey enough to lose its hue', () {
+    for (final seed in [
+      ...AnKiColors.avatarSeeds,
+      AnKiColors.nightSeed,
+      AnKiColors.cloudSeed,
+      AnKiColors.gold,
+      AnKiColors.mintSeed,
+      AnKiColors.moonSeed,
+    ]) {
+      expect(
+        Hct.fromInt(seed.toARGB32()).chroma,
+        greaterThan(TonalColors.achromaticChroma),
+        reason: '$seed',
+      );
+    }
+  });
+
   test('TonalColors.of caches one instance per seed and brightness', () {
     const night = AnKiColors.nightSeed;
     expect(
