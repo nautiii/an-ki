@@ -59,7 +59,7 @@ class ShelfWords {
     final number = upcomingVolumeNumber(entry);
     final status = nextVolumeStatus(entry, today);
     if (number == null || status == NextVolumeStatus.complete) {
-      return l10n.nextCardComplete;
+      return l10n.seriesComplete;
     }
     return switch (status) {
       NextVolumeStatus.released => l10n.nextCardReleased(number),

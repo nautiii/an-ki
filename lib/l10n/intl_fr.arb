@@ -1182,10 +1182,6 @@
       }
     }
   },
-  "nextCardComplete": "Série terminée",
-  "@nextCardComplete": {
-    "description": "Carte « Prochain » d'une série close"
-  },
   "nextSourceBnf": "selon la BnF",
   "@nextSourceBnf": {
     "description": "Carte « Prochain » : la source est la Bibliothèque nationale de France"

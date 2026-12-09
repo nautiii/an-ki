@@ -1994,12 +1994,6 @@ abstract class AppLocalizations {
   /// **'Tome {number} · date inconnue'**
   String nextCardUnknown(int number);
 
-  /// Carte « Prochain » d'une série close
-  ///
-  /// In fr, this message translates to:
-  /// **'Série terminée'**
-  String get nextCardComplete;
-
   /// Carte « Prochain » : la source est la Bibliothèque nationale de France
   ///
   /// In fr, this message translates to:

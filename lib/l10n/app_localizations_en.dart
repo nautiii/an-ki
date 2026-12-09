@@ -1319,9 +1319,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get nextCardComplete => 'Series complete';
-
-  @override
   String get nextSourceBnf => 'according to the BnF';
 
   @override

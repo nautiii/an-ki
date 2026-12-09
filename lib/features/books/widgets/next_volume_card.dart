@@ -437,7 +437,7 @@ class _Complete extends StatelessWidget {
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
-              words.l10n.nextCardComplete,
+              words.l10n.seriesComplete,
               style: textTheme.titleMedium,
             ),
           ),
