@@ -1,6 +1,6 @@
 # AnKi — agent guide
 
-AnKi (暗記, *learn by heart*; repo **kairos**, *the right moment*) is a Flutter app that makes sure
+AnKi (repo **kairos**, *the right moment*) is a Flutter app that makes sure
 you never miss the birthday of someone you care about. Three user jobs, by frequency:
 **see who's next** (daily, in under 2 s), **act on it** (wish, find a gift), **capture** (add or
 import a birthday in under 10 s). Data syncs through Firebase and works offline; reminders are
