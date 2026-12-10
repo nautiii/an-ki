@@ -10,13 +10,15 @@ import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/screens/home_screen.dart';
 import 'package:an_ki/features/birthday/widgets/add_birthday_sheet.dart';
+import 'package:an_ki/features/ideas/providers/idea_data_hooks.dart';
 import 'package:an_ki/features/reminders/providers/reminder_sync_provider.dart';
 import 'package:an_ki/features/reminders/widgets/reminders_off_card.dart';
 import 'package:an_ki/features/settings/widgets/guest_backup_card.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Anniversaires : les features `birthday` et `reminders`, toujours actif.
+/// Anniversaires : les features `birthday`, `reminders` et `ideas`, toujours
+/// actif.
 /// L'accueil et son agenda, la section des Réglages (rappels, import,
 /// groupes), et la synchro des rappels avec les anniversaires.
 final birthdaysModule = AppModule(
@@ -65,17 +67,20 @@ final birthdaysModule = AppModule(
     ),
   ],
   effects: [reminderSyncProvider],
-  // Les anniversaires, les groupes privés, puis les liaisons aux contacts de
-  // ce téléphone. La reprise d'un invité se fait dans `GuestMerge`, qui
-  // écarte les doublons.
+  // Les anniversaires, les groupes privés, les idées cadeaux, puis les
+  // liaisons aux contacts de ce téléphone. La reprise des anniversaires et
+  // des groupes se fait dans `GuestMerge`, qui écarte les doublons ; les
+  // idées suivent ensuite, chacune vers la fiche gardée de sa personne.
   data: ModuleData(
     eraser: (ref) {
       final birthdays = ref.watch(birthdayRepositoryProvider);
       final categories = ref.watch(categoryRepositoryProvider);
+      final eraseIdeas = ref.watch(ideaDataEraserProvider);
       final contactLinks = ref.watch(contactLinkRepositoryProvider);
       return (uid) async {
         await birthdays.deleteAllUserBirthdays(uid);
         await categories.deleteAllUserCategories(uid);
+        await eraseIdeas(uid);
         // Au mieux : un stockage de l'appareil en panne n'empêche pas de
         // supprimer le compte ; ses liaisons restent sous un uid disparu,
         // que personne ne lit plus.
@@ -86,5 +91,7 @@ final birthdaysModule = AppModule(
         }
       };
     },
+    guestTransfer: (ref) => ref.watch(ideaGuestTransferProvider),
+    personEraser: (ref) => ref.watch(ideaPersonEraserProvider),
   ),
 );

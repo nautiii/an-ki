@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:an_ki/core/services/screen_privacy_service.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
 import 'package:an_ki/features/finances/data/finance_repository.dart';
+import 'package:an_ki/features/ideas/data/idea_repository.dart';
+import 'package:an_ki/features/ideas/data/link_opener.dart';
 import 'package:an_ki/app/modules/module_data_hooks.dart';
 import 'package:an_ki/app/app.dart';
 import 'package:an_ki/app/bootstrap/notification_strings.dart';
@@ -229,6 +231,8 @@ extension AppTesterExt on WidgetTester {
           ),
           financeRepositoryProvider.overrideWithValue(FakeFinanceRepository()),
           financeKeyStoreProvider.overrideWithValue(FakeFinanceKeyStore()),
+          ideaRepositoryProvider.overrideWithValue(RecordingIdeaRepository()),
+          linkOpenerProvider.overrideWithValue(FakeLinkOpener()),
           screenPrivacyServiceProvider.overrideWithValue(
             FakeScreenPrivacyService(),
           ),

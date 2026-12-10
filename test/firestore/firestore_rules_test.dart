@@ -64,6 +64,14 @@ Map<String, Object?> sealed({Object? nonce, Object? ct, Object? v = 1}) => {
   'updatedAt': DateTime.utc(2026, 11, 29),
 };
 
+/// Idée cadeau (B4), telle que `IdeaRepository.createIdea` l'écrit.
+Map<String, Object?> ideaDoc() => {
+  'personId': 'b1',
+  'title': 'Lampe de chevet',
+  'url': 'https://www.etsy.com/fr/listing/1234567',
+  'createdAt': DateTime.utc(2026, 12, 10),
+};
+
 Map<String, Object?> userGroup() => {
   'name': 'Escalade',
   'icon': 0xe148,
@@ -255,6 +263,66 @@ void main() {
             expect(await db.canUpdate(caller, volume, {'number': 1}), isFalse);
             expect(await db.canDelete(caller, series), isFalse);
             expect(await db.canDelete(caller, volume), isFalse);
+          }
+        });
+      });
+
+      group('user/{uid}/ideas gift ideas', () {
+        const idea = 'user/alice/ideas/i1';
+
+        test('their owner writes, lists and deletes them', () async {
+          expect(await db.canCreate(alice, idea, ideaDoc()), isTrue);
+          expect(await db.canQuery(alice, 'user/alice/ideas'), isTrue);
+          // Les idées d'une personne supprimée.
+          expect(
+            await db.canQuery(
+              alice,
+              'user/alice/ideas',
+              whereField: 'personId',
+              isEqualTo: 'b1',
+            ),
+            isTrue,
+          );
+          expect(await db.canGet(alice, idea), isTrue);
+          // Modifier le texte et retirer le lien ; offrir, puis annuler.
+          expect(
+            await db.canUpdate(
+              alice,
+              idea,
+              {'title': 'Lampe en céramique'},
+              removing: ['url'],
+            ),
+            isTrue,
+          );
+          expect(
+            await db.canUpdate(alice, idea, {
+              'givenAt': DateTime.utc(2026, 12, 24),
+            }),
+            isTrue,
+          );
+          expect(
+            await db.canUpdate(alice, idea, const {}, removing: ['givenAt']),
+            isTrue,
+          );
+          expect(await db.canDelete(alice, idea), isTrue);
+        });
+
+        test('nobody else reads, lists or writes them', () async {
+          await db.seed(idea, ideaDoc());
+
+          for (final caller in [bob, signedOut]) {
+            expect(
+              await db.canQuery(caller, 'user/alice/ideas'),
+              isFalse,
+              reason: '$caller lists ideas',
+            );
+            expect(await db.canGet(caller, idea), isFalse);
+            expect(
+              await db.canCreate(caller, 'user/alice/ideas/i2', ideaDoc()),
+              isFalse,
+            );
+            expect(await db.canUpdate(caller, idea, {'title': 'x'}), isFalse);
+            expect(await db.canDelete(caller, idea), isFalse);
           }
         });
       });
@@ -627,6 +695,43 @@ void main() {
             expect(await db.canDelete(bob, series), isTrue);
           },
         );
+
+        test(
+          'the marked address deletes the guest ideas, once copied',
+          () async {
+            const idea = 'user/guest/ideas/i1';
+            await db.seed(idea, ideaDoc());
+
+            // L'invité marque ses idées.
+            expect(
+              await db.canUpdate(guest, idea, {'transferTo': bobEmail}),
+              isTrue,
+            );
+            // Le compte cible copie sous son propre chemin.
+            expect(
+              await db.canCreate(bob, 'user/bob/ideas/i1', ideaDoc()),
+              isTrue,
+            );
+            for (final caller in [carol, bobUnverified, alice, signedOut]) {
+              expect(
+                await db.canDelete(caller, idea),
+                isFalse,
+                reason: '$caller deletes the idea',
+              );
+            }
+            // Marquées, elles ne se lisent ni ne s'écrivent pour autant.
+            expect(await db.canGet(bob, idea), isFalse);
+            expect(await db.canQuery(bob, 'user/guest/ideas'), isFalse);
+            expect(await db.canUpdate(bob, idea, {'title': 'x'}), isFalse);
+            expect(await db.canDelete(bob, idea), isTrue);
+          },
+        );
+
+        test('unmarked ideas stay out of reach', () async {
+          await db.seed('user/guest/ideas/i1', ideaDoc());
+
+          expect(await db.canDelete(bob, 'user/guest/ideas/i1'), isFalse);
+        });
 
         test('an unmarked shelf stays out of reach', () async {
           await db.seed('user/guest/bookSeries/s1', seriesDoc());

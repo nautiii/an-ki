@@ -170,6 +170,7 @@ feature and is not part of it.
 | `user` | auth |
 | `birthday` | auth, user |
 | `reminders` | auth, birthday |
+| `ideas` | auth, birthday |
 | `books` | auth, user |
 | `finances` | auth, user |
 | `settings` | auth, user, birthday |
@@ -179,13 +180,15 @@ settings section, now composed by `app/modules` through `SettingsScreen.moduleSe
 `settings -> books` (account deletion and guest takeover, now through the `core` data hooks
 `userDataErasersProvider` and `guestDataTransfersProvider`, which `app/` overrides from the
 registry) are gone. `settings -> birthday` stays, declared as debt for the guest takeover
-(`migration.md`). Planned brick: `ideas {auth, birthday}`, an extension of Anniversaires (ux B4,
-deferred).
+(`migration.md`). `ideas {auth, birthday}` (ux B4, step 1a, 2026-12-10) extends Anniversaires:
+`birthday` ignores it, the person page receives its section through a slot
+(`PersonScreen.ideas`, passed by `app/router`), and a person's deletion reaches its ideas through
+the `core` hook `personDataErasersProvider`.
 
 ### Modules
 
 A **module** is a bundle of features that the user turns on or off, assembled in `app/modules/`
-(decision D13): Anniversaires = `birthday` + `reminders` (always on), Livres = `books`,
+(decision D13): Anniversaires = `birthday` + `reminders` + `ideas` (always on), Livres = `books`,
 Finances = `finances` (decision D20: off by default, accounts only). Roles:
 the **foundations** `auth` and `user` serve every module and import none; the **host** `settings`
 lists the modules and hosts their sections, and imports a module only along a declared edge

@@ -9,6 +9,7 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/category_repository.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/ideas/data/idea_repository.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
 import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/features/settings/providers/account_deletion.dart';
@@ -36,6 +37,7 @@ void main() {
   late FakeFinanceRepository finances;
   late RecordingCategoryRepository categories;
   late RecordingUserRepository users;
+  late RecordingIdeaRepository ideas;
 
   ProviderContainer makeContainer({
     String? uid = 'user-1',
@@ -45,6 +47,7 @@ void main() {
       retry: (_, _) => null,
       overrides: [
         ...moduleDataHooks,
+        ideaRepositoryProvider.overrideWithValue(ideas),
         contactLinkRepositoryProvider.overrideWithValue(
           FakeContactLinkRepository(),
         ),
@@ -74,6 +77,7 @@ void main() {
     expect(birthdays.erasedUids, isEmpty);
     expect(books.erasedUids, isEmpty);
     expect(categories.erasedUids, isEmpty);
+    expect(ideas.erasedUids, isEmpty);
     expect(users.deleted, isEmpty);
   }
 
@@ -84,6 +88,7 @@ void main() {
     finances = FakeFinanceRepository();
     categories = RecordingCategoryRepository(const []);
     users = RecordingUserRepository(stored: _user);
+    ideas = RecordingIdeaRepository();
   });
 
   test('confirms the identity, erases the data, then the account', () async {
@@ -96,6 +101,7 @@ void main() {
     expect(books.erasedUids, ['user-1']);
     expect(finances.erasedUids, ['user-1']);
     expect(categories.erasedUids, ['user-1']);
+    expect(ideas.erasedUids, ['user-1']);
     expect(users.deleted, ['user-1']);
     expect(auth.calls, [
       'reauthenticateWithPassword',

@@ -240,7 +240,7 @@ or when iOS builds.
 
 **Decision.** AnKi is a set of modules the user turns on or off (approved 2026-11-08). A module
 is a bundle of features assembled by `app/`: Anniversaires = `birthday` + `reminders` (always
-on), Livres = `books` (off by default). Features never know they belong to a module, and the
+on; + `ideas` since B4, 2026-12-10), Livres = `books` (off by default). Features never know they belong to a module, and the
 architecture test forbids any edge between the features of two modules.
 
 **Why.** A second product area (series of manga and BD) must not turn the app into one tangle,
@@ -262,7 +262,8 @@ knows every feature (D1); a registry there adds a file per module and nothing to
   `StatefulShellBranch` owns its navigator key, which serves one router only, and every
   `ProviderScope` builds its own; it receives the router's root navigator key, the
   `parentNavigatorKey` of a module page that covers the tabs, such as `/books/scan`), an optional `settingsSection` (a `Widget`), `effects` and
-  optional `ModuleData` (erase, guest transfer). The registry `appModules`
+  optional `ModuleData` (erase, guest transfer, and since B4 a person eraser run when one
+  person is deleted; a guest takeover receives the duplicate records' mapping, `keptPeople`). The registry `appModules`
   (`module_registry.dart`, read through `appModulesProvider`) fixes the tab order; a registry
   test fails past 4 tabs. The shell maps each visible tab to its branch index (`shellTabs`).
 - Activation: `user/{uid}.modules`, the map of explicit choices (`{'books': true}`), written

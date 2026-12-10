@@ -3493,6 +3493,108 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le premier import se fait en ligne : AnKi vérifie d\'abord qu\'aucune donnée Finances n\'existe déjà sur votre compte. Vérifiez votre connexion et réessayez.'**
   String get financeErrorFirstImportOffline;
+
+  /// Page d'une personne : titre de la section des idées cadeaux
+  ///
+  /// In fr, this message translates to:
+  /// **'Idées cadeaux'**
+  String get ideasTitle;
+
+  /// Section des idées, vide
+  ///
+  /// In fr, this message translates to:
+  /// **'Notez ce qui ferait plaisir à {name}, toute l\'année.'**
+  String ideasEmpty(String name);
+
+  /// Section des idées : ouvre le champ d'ajout
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une idée'**
+  String get ideaAdd;
+
+  /// Indice du champ d'ajout d'une idée (court : une ligne à 130 % sur 360 dp)
+  ///
+  /// In fr, this message translates to:
+  /// **'Une idée ou un lien'**
+  String get ideaFieldHint;
+
+  /// Annonce TalkBack après l'ajout d'une idée
+  ///
+  /// In fr, this message translates to:
+  /// **'Idée ajoutée'**
+  String get ideaAdded;
+
+  /// Erreur du champ d'une idée trop longue
+  ///
+  /// In fr, this message translates to:
+  /// **'{max} caractères au plus, lien non compris'**
+  String ideaTooLong(int max);
+
+  /// Idée : ouvre son lien dans le navigateur (bouton et infobulle)
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le lien'**
+  String get ideaOpenLink;
+
+  /// Section des idées : en-tête repliable des idées offertes
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà offert ({count})'**
+  String ideasGiven(int count);
+
+  /// Titre de la feuille d'une idée
+  ///
+  /// In fr, this message translates to:
+  /// **'Idée pour {name}'**
+  String ideaSheetTitle(String name);
+
+  /// Feuille d'une idée : libellé du champ
+  ///
+  /// In fr, this message translates to:
+  /// **'Idée'**
+  String get ideaField;
+
+  /// Feuille d'une idée : la marquer offerte
+  ///
+  /// In fr, this message translates to:
+  /// **'Marquer comme offerte'**
+  String get ideaMarkGiven;
+
+  /// Feuille d'une idée offerte : la remettre parmi les idées
+  ///
+  /// In fr, this message translates to:
+  /// **'Remettre dans les idées'**
+  String get ideaUnmarkGiven;
+
+  /// Snackbar après avoir marqué une idée offerte (avec Annuler)
+  ///
+  /// In fr, this message translates to:
+  /// **'Marquée comme offerte'**
+  String get ideaMarkedGiven;
+
+  /// Snackbar après la suppression d'une idée (avec Annuler)
+  ///
+  /// In fr, this message translates to:
+  /// **'Idée supprimée'**
+  String get ideaDeleted;
+
+  /// Snackbar : aucune app n'a ouvert le lien d'une idée
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ouvrir ce lien'**
+  String get ideaLinkUnavailable;
+
+  /// Section des idées : le flux est en erreur
+  ///
+  /// In fr, this message translates to:
+  /// **'Idées indisponibles pour le moment'**
+  String get ideasUnavailable;
+
+  /// Snackbar : une écriture d'idée a été refusée
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'idée n\'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.'**
+  String get errorSavingIdea;
 }
 
 class _AppLocalizationsDelegate

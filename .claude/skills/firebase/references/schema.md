@@ -18,6 +18,7 @@ Firestore types; « absent » means older documents may lack the field and the r
 11. `user/{uid}/bookSeries/{id}` — Livres series
 12. `user/{uid}/bookVolumes/{id}` — Livres volumes
 13. `user/{uid}/financeMonths/{month}` and `financeSettings/main` — Finances (encrypted)
+14. `user/{uid}/ideas/{id}` — gift ideas (B4)
 
 ---
 
@@ -144,6 +145,8 @@ Older users' groups (app versions before 2026-10-24) were copied by the maintain
 | `user/{uid}/bookVolumes` where `seriesId ==` (merge of two series) | automatic single-field | — |
 | `category` where `predefined ==` | automatic single-field | — |
 | `user/{uid}/categories` (all) | none | — |
+| `user/{uid}/ideas` (all, stream and server reads) | none | — |
+| `user/{uid}/ideas` where `personId ==` (a person deleted) | automatic single-field | — |
 
 `firestore.indexes.json` also carries a field override on `user.name` that exists in production
 (its default indexes, listed explicitly); keep it so a deploy doesn't offer to remove it. The
@@ -165,6 +168,7 @@ first eraser that fails stops the run, and the profile and the account stay.
 |-------|--------|--------|-----|
 | 1 | Anniversaires (`birthdaysModule.data`) | `birthday` where `uid ==` | query, then batches of deletes |
 | 2 | Anniversaires | `user/{uid}/categories` | query, then batches (a subcollection survives its parent) |
+| 2b | Anniversaires (`ideaDataEraserProvider`) | `user/{uid}/ideas` | server read, then batches of deletes |
 | 3 | Livres (`booksModule.data`, `shelfDataEraserProvider`) | `user/{uid}/bookVolumes`, then `user/{uid}/bookSeries` | server reads, then batches of deletes, one collection after the other |
 | 4 | Anniversaires | the contact links of this phone (`contact_links_<uid>`, secure storage, not Firestore: decision D16) | best effort: a storage failure is logged, the deletion goes on |
 | 5 | Finances (`financesModule.data`, `financeDataEraserProvider`) | `user/{uid}/financeMonths`, `user/{uid}/financeSettings`, then this phone's key (`finance_key_<uid>`, secure storage) | server reads, then batches of deletes; the key best effort (another phone keeps its own, useless without the documents) |
@@ -185,6 +189,12 @@ Not in Firestore on purpose: a person's link to a phone contact (P5) lives on th
 `flutter_secure_storage` key `contact_links_<uid>` (JSON `{birthday id: {number, name}}`), read
 and written by `ContactLinkRepository`. Another device, or this one after a reinstall, shows the
 person unlinked. Deleting a birthday forgets its link; a guest takeover moves the links (§10).
+
+Deleting one person (`BirthdayEditor.delete`, once the « Annuler » snackbar closes) also runs
+every module's person eraser (`personDataErasersProvider`, a `core` provider that `app/`
+overrides from the registry, `ModuleData.personEraser`; empty without the override): today
+`IdeaRepository.deleteIdeasOf` (§14), unawaited, best effort, offline from the cache. An idea
+left behind is shown nowhere and leaves with the account.
 
 Invariant: every per-user path in this file appears in this table. A new collection adds its
 `deleteAllUser…` method, a call in its module's eraser (`ModuleData.eraser`, in
@@ -224,9 +234,10 @@ would leave the guest's documents orphaned under a uid nobody opens again. They 
    transfer, then `user/{uid}`. `GuestMerge` marks the birthdays and groups itself (their
    duplicate plan); the other modules go through `guestDataTransfersProvider`, a `core` provider
    that `app/` overrides from the module registry (`app/modules/module_data_hooks.dart`), every
-   registered module, active or not: Livres (`shelfGuestTransferProvider`) reads on the server
-   and marks `user/{uid}/bookSeries` and `user/{uid}/bookVolumes`, keeping what it
-   read in memory (`MarkedShelf`).
+   registered module, active or not: Anniversaires (`ideaGuestTransferProvider`) reads on the
+   server and marks `user/{uid}/ideas`; Livres (`shelfGuestTransferProvider`) reads on the server
+   and marks `user/{uid}/bookSeries` and `user/{uid}/bookVolumes`; each keeps what it read in
+   memory (`MarkedShelf`, the ideas list).
 2. Sign-in with that Google account (`AuthController.openGoogleAccount`).
 3. As the target, by the ids kept in memory (no query on someone else's data): `takeOver`
    gives each guest birthday to the target (`uid`, remapped `categories`, `transferTo`
@@ -235,8 +246,11 @@ would leave the guest's documents orphaned under a uid nobody opens again. They 
    (`GuestMergePlan.fills`, ux D29: photo, own reminders unless « none », wish message, the
    `wishedYears` added by `arrayUnion`); guest groups are recreated under `user/{target}/categories` with their
    ids, or mapped to a target group of the same folded name, and deleted under
-   `user/{guest}/categories` (before the birthdays move); then each module's takeover runs
-   (Livres: the target reads its own shelf, `planShelfTakeOver` maps a guest series sharing a key
+   `user/{guest}/categories` (before the birthdays move); then each module's takeover runs,
+   receiving `GuestMergePlan.keptFor` (each duplicate guest record → the record kept)
+   (Anniversaires' ideas: copied under `user/{target}/ideas` with `set` and their ids, each
+   `personId` mapped to the record kept when its person was a duplicate, then the guest's marked
+   ideas deleted; Livres: the target reads its own shelf, `planShelfTakeOver` maps a guest series sharing a key
    with one of the target's to it and adds its keys, skips a volume whose id or ISBN the target
    owns, copies the rest under `user/{target}/…` with `set`, then deletes the guest's marked
    series and volumes), and the guest profile is deleted.
@@ -374,3 +388,26 @@ skipped):
   (whole collection / document, streams, decrypted on the phone).
 - No index: whole-collection reads only.
 
+## 14. `user/{uid}/ideas/{id}` — gift ideas (B4)
+
+Gift ideas noted for a person, on their page (feature `ideas`, module Anniversaires). Owner: the
+path. Rules: owner reads and writes; the marked address deletes a marked document (§10), as for
+`bookSeries`. Added 2026-12-10, rules proved in the emulator; deployed: **not yet**.
+
+| Field | Type | Meaning, default when absent |
+|-------|------|------------------------------|
+| `personId` | string | the person (`birthday/{id}`); absent or empty → the idea isn't read (reserved for a future « to sort » box, never written at step 1) |
+| `title` | string | the text without the link; `''` (or another type) → shown by the link's domain |
+| `url` | string, optional | an http(s) link, removed with `FieldValue.delete()`; `''` → none |
+| `createdAt` | timestamp | the app's clock (`clockProvider`) when noted: the list's order; absent or unreadable → the oldest |
+| `givenAt` | timestamp, optional | given at; absent → still an idea; `FieldValue.delete()` to take it back |
+| `transferTo` | string, optional | guest move (§10) |
+| *reserved* | — | `source` (`suggested`, step 2), `offers` (step 3): never written at step 1, ignored |
+
+- Ids drawn client-side (`newIdeaId`).
+- Written by `IdeaRepository.createIdea` (`set`), `updateIdea` (`title`, `url`), `setGiven` /
+  `clearGiven`, `deleteIdea`, `deleteIdeasOf(uid, personId)` (a person deleted, §8),
+  `deleteAllUserIdeas` (account, §8), `markForTransfer` / `takeOver` (§10).
+- Read by `watchIdeas` (whole subcollection, stream; `ideasProvider`), sorted on the phone
+  (`personIdeas`: open ideas by `createdAt` ascending, given ones by `givenAt` descending).
+- No composite index; nothing to migrate (new collection).

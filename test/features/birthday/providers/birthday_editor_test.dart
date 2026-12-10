@@ -1,3 +1,4 @@
+import 'package:an_ki/core/providers/user_data_hooks.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
@@ -34,6 +35,7 @@ void main() {
     String? uid = 'u1',
     List<Birthday> existing = const [],
     FakeContactLinkRepository? links,
+    List<PersonDataEraser>? personErasers,
   }) {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
@@ -44,6 +46,8 @@ void main() {
         ),
         currentUidProvider.overrideWithValue(uid),
         birthdaysProvider.overrideWithValue(AsyncData(existing)),
+        if (personErasers != null)
+          personDataErasersProvider.overrideWithValue(personErasers),
       ],
     );
     // Provider autoDispose : un listener le garde en vie pendant le test.
@@ -206,6 +210,30 @@ void main() {
     expect(links.links['u1']?.keys, ['id-2']);
   });
 
+  test(
+    'erases what the modules keep on the person, even when one fails',
+    () async {
+      final erased = <String>[];
+      final repo = RecordingBirthdayRepository();
+      final container = makeContainer(
+        repo,
+        personErasers: [
+          (uid, personId) async => throw Exception('offline'),
+          (uid, personId) async => erased.add('$uid/$personId'),
+        ],
+      );
+
+      await container
+          .read(birthdayEditorProvider.notifier)
+          .delete('id-1', uid: 'u1');
+      await pumpEventQueue();
+
+      expect(repo.deleted, ['id-1']);
+      expect(erased, ['u1/id-1']);
+      expect(container.read(birthdayEditorProvider), isA<AsyncData<void>>());
+    },
+  );
+
   test('drops a deletion started on another account', () async {
     final repo = RecordingBirthdayRepository();
     final links = FakeContactLinkRepository(
@@ -213,7 +241,13 @@ void main() {
         'u2': {'id-1': const ContactLink(number: '06', contactName: '')},
       },
     );
-    final container = makeContainer(repo, uid: 'u2', links: links);
+    final erased = <String>[];
+    final container = makeContainer(
+      repo,
+      uid: 'u2',
+      links: links,
+      personErasers: [(uid, personId) async => erased.add(personId)],
+    );
 
     await container
         .read(birthdayEditorProvider.notifier)
@@ -221,6 +255,7 @@ void main() {
     await pumpEventQueue();
 
     expect(repo.deleted, isEmpty);
+    expect(erased, isEmpty);
     expect(links.links['u2']?.keys, ['id-1']);
     expect(container.read(birthdayEditorProvider), isA<AsyncData<void>>());
   });

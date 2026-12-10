@@ -125,8 +125,10 @@ class GuestMerge extends AsyncNotifier<void> {
           duplicates: plan.duplicates,
           fills: plan.fills,
         );
+        // Après les fiches : ce qui s'y rattache (les idées) suit la fiche
+        // gardée d'un doublon.
         for (final takeOver in marked.takeOvers) {
-          await takeOver(targetUid);
+          await takeOver(targetUid, plan.keptFor);
         }
         if (marked.profile != null) await users.deleteUser(guestUid);
         if (ref.mounted) state = const AsyncData(null);

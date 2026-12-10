@@ -24,6 +24,7 @@ const featureDependencies = <String, Set<String>>{
   'birthday': {'auth', 'user'},
   'books': {'auth', 'user'},
   'finances': {'auth', 'user'},
+  'ideas': {'auth', 'birthday'},
   'reminders': {'auth', 'birthday'},
   'settings': {'auth', 'user', 'birthday'},
 };
@@ -31,7 +32,7 @@ const featureDependencies = <String, Set<String>>{
 /// Features de chaque module (décision D13), tel que `app/modules/` les
 /// assemble. Une feature appartient à un module au plus.
 const moduleFeatures = <String, Set<String>>{
-  'birthdays': {'birthday', 'reminders'},
+  'birthdays': {'birthday', 'reminders', 'ideas'},
   'books': {'books'},
   'finances': {'finances'},
 };

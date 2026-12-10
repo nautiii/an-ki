@@ -133,9 +133,13 @@ void main() {
     for (final module in appModules) {
       expect(module.data, isNotNull, reason: module.id);
     }
-    // Les anniversaires suivent un invité par GuestMerge, et leurs doublons.
-    expect(birthdaysModule.data?.guestTransfer, isNull);
+    // Les anniversaires suivent un invité par GuestMerge, et leurs doublons ;
+    // les idées cadeaux d'Anniversaires, par la reprise du module, ensuite.
+    expect(birthdaysModule.data?.guestTransfer, isNotNull);
     expect(booksModule.data?.guestTransfer, isNotNull);
+    // Supprimer une personne emporte ses idées cadeaux.
+    expect(birthdaysModule.data?.personEraser, isNotNull);
+    expect(booksModule.data?.personEraser, isNull);
     // Un invité n'active pas Finances : rien à reprendre.
     expect(financesModule.data?.guestTransfer, isNull);
   });

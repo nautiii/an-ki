@@ -185,6 +185,13 @@ void main() {
           'name': 'Dune',
           'keys': ['dune'],
         });
+    // Idées cadeaux : une pour Léa (doublon de t1), une pour Tom.
+    for (final (id, person) in [('i1', 'b1'), ('i2', 'b2')]) {
+      await db.collection('user').doc(_guest).collection('ideas').doc(id).set({
+        'personId': person,
+        'title': id,
+      });
+    }
     await db.collection('user').doc(_guest).set({'name': ''});
     await seedBirthday('t1', _target, 'lea');
     await groupsOf(_target).doc('tg').set({'name': 'escalade', 'icon': 3});
@@ -222,6 +229,20 @@ void main() {
     // Livres : la série passe au compte et quitte l'invité.
     expect(await series(_target, 's1'), isNotNull);
     expect(await series(_guest, 's1'), isNull);
+    // Idées : chacune suit sa personne, celle de Léa la fiche gardée.
+    final ideas = await db
+        .collection('user')
+        .doc(_target)
+        .collection('ideas')
+        .get();
+    expect(
+      {for (final doc in ideas.docs) doc.id: doc.data()['personId']},
+      {'i1': 't1', 'i2': 'b2'},
+    );
+    expect(
+      (await db.collection('user').doc(_guest).collection('ideas').get()).docs,
+      isEmpty,
+    );
     // Profil d'invité effacé.
     expect((await db.collection('user').doc(_guest).get()).exists, isFalse);
   });

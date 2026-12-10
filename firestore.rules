@@ -62,6 +62,14 @@ service cloud.firestore {
         allow delete: if isMarkedFor(resource.data);
       }
 
+      // Idées cadeaux (B4), réservées à leur propriétaire. Comme l'étagère,
+      // le compte qui reprend un invité copie sous son propre chemin, puis
+      // efface les idées que l'invité lui a marquées.
+      match /ideas/{ideaId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow delete: if isMarkedFor(resource.data);
+      }
+
       // Finances (D20) : un mois par document (`yyyy-MM`) et des réglages
       // (`main`), scellés, réservés à leur propriétaire. Pas de reprise
       // d'invité : un invité n'active pas le module.

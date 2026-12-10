@@ -15,7 +15,7 @@ a better pattern, score it with the rubric in SKILL.md and explain the choice.
 - H. Onboarding, auth, permissions
 - I. Reminders & retention (ethical)
 - J. Settings
-- K. Gift ideas / scanner
+- K. Gift ideas
 - L. The birthday moment (celebration)
 - M. 2025–2026 trends — adopt, adapt or skip
 - N. UX laws cheat sheet
@@ -270,13 +270,22 @@ last (iOS Settings, recent Android settings with grouped rounded containers):
    names the consequence).
 Every switch row is fully tappable (`SwitchListTile`), subtitles explain the effect.
 
-## K. Gift ideas / scanner
+## K. Gift ideas
 
-- Camera viewfinder with a framing guide and one-line instruction; **auto-detect** (no shutter),
-  `lightImpact` + result bottom sheet (Yuka, Google Lens).
-- Torch toggle, and a **manual ISBN entry** fallback (accessibility, damaged barcodes).
-- Results attach to a person (« Idée pour Léa ») — the scanner serves job 2 (act on a birthday).
-- Name the tab by its value (« Idées cadeaux »), not its mechanism (« Scanner »).
+Built for step 1a of B4 (2026-12-10); ideas are anything, decoupled from Livres.
+- A section **« Idées cadeaux »** on the person page, after « Contact »: no tab, no separate
+  screen. The ideas in the order noted (the list grows towards the field), « Déjà offert (N) »
+  folded below them, by gift date.
+- **Inline add** (C1): « Ajouter une idée » turns into a field in place, focused; Enter (or ✓)
+  adds the idea just above the field, which stays open and focused for the next one (a burst),
+  with `lightImpact` and an announcement; the field folds back when it loses focus empty. One
+  line, a link pasted anywhere in it is taken out as the idea's link (`parseIdeaText`), and the
+  line shows its domain. Counter from 250 characters, error past 300.
+- An idea: one tap opens its sheet (edit the text, open the link, mark given / take back,
+  delete); the link's ↗ is its own 48 dp target. Marking given and deleting close the sheet and
+  offer « Annuler » (§O: never a confirmation).
+- What comes next (B4 step 1b+): « N idées » on the hero from D-7 to D-1, opening the page on the
+  section; suggestions and products are marked as AnKi's, never mixed silently with the user's.
 
 ## L. The birthday moment
 
@@ -370,6 +379,8 @@ common path; every brief that touches a job counts its steps before and after ag
 | Capture one | 1 tap + 1 line + Enter, ≤ 5 s, one-handed | 3 taps + 2 fields, « + » in the top-right corner | thumb-zone button (P7), one-line add (P8), app shortcut (P3) |
 | Capture many | ≤ 4 taps from the empty home to a full agenda | 4 taps: import, allow, import, reminders | contact suggestions (P9) |
 | Undo a mistake | 1 tap, never a confirmation | undo on delete and wish | keep |
+| Note a gift idea | from the person page: 1 tap + 1 line + Enter, ≤ 5 s, one-handed | 2026-12-10 (B4 1a): 1 tap + 1 line + Enter (or ✓); in a burst, 1 line + Enter per idea; + 1 scroll past 3 ideas or at 130 % text | the hero chip (B4 1b), sharing into AnKi (1d) |
+| Find the ideas before the birthday | 1 tap from the hero, D-7 to D-1 | from the agenda 1 tap (+ 1 scroll past 3 ideas); the hero not yet (1b) | the hero chip (B4 1b) |
 
 Rules:
 - A step that only confirms is a step to remove: undo instead.

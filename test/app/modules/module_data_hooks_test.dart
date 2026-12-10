@@ -78,6 +78,18 @@ void main() {
       'title': 'One Piece',
       'lookup': 'found',
     });
+    // Idées cadeaux : deux pour Léa, une pour Tom ; une d'un autre compte.
+    for (final (id, person) in [('i1', 'b1'), ('i2', 'b1'), ('i3', 'b2')]) {
+      await shelfOf('u1', 'ideas').doc(id).set({
+        'personId': person,
+        'title': id,
+        'createdAt': Timestamp.fromDate(DateTime(2026, 12, 2)),
+      });
+    }
+    await shelfOf(
+      'someone-else',
+      'ideas',
+    ).doc('i9').set({'personId': 'b1', 'title': 'x'});
     await shelfOf('someone-else', 'bookSeries').doc('s9').set({
       'name': 'Dandadan',
       'keys': ['dandadan'],
@@ -108,6 +120,7 @@ void main() {
     );
     expect((await shelfOf('u1', 'bookSeries').get()).docs, isEmpty);
     expect((await shelfOf('u1', 'bookVolumes').get()).docs, isEmpty);
+    expect((await shelfOf('u1', 'ideas').get()).docs, isEmpty);
     // Les liaisons aux contacts de ce téléphone aussi.
     expect(links.links['u1'], isNull);
     // Finances : ses mois, ses réglages et la clé de ce téléphone.
@@ -124,7 +137,19 @@ void main() {
       (await shelfOf('someone-else', 'financeMonths').get()).docs,
       hasLength(1),
     );
+    expect((await shelfOf('someone-else', 'ideas').get()).docs, hasLength(1));
     expect(financeKeys.keys.containsKey('someone-else'), isTrue);
+  });
+
+  test('a deleted person takes her ideas with her, nothing else', () async {
+    final erasers = makeContainer().read(personDataErasersProvider);
+    expect(erasers, hasLength(1));
+
+    await erasers.single('u1', 'b1');
+
+    final left = await shelfOf('u1', 'ideas').get();
+    expect(left.docs.map((doc) => doc.id), ['i3']);
+    expect((await shelfOf('someone-else', 'ideas').get()).docs, hasLength(1));
   });
 
   test('a phone storage failure does not stop the account deletion', () async {
@@ -140,16 +165,23 @@ void main() {
     expect((await shelfOf('u1', 'financeMonths').get()).docs, isEmpty);
   });
 
-  test('moves the books of a guest, even with Books off', () async {
-    // Anniversaires se reprend dans GuestMerge : seul Livres passe ici.
-    final transfers = makeContainer().read(guestDataTransfersProvider);
-    expect(transfers, hasLength(1));
+  /// Les reprises du registre, toutes marquées pour lea@example.com.
+  Future<List<GuestDataTakeOver>> markAll() async => [
+    for (final transfer in makeContainer().read(guestDataTransfersProvider))
+      await transfer('u1', 'lea@example.com'),
+  ];
 
-    final takeOver = await transfers.single('u1', 'lea@example.com');
+  test('moves the books of a guest, even with Books off', () async {
+    // Les anniversaires se reprennent dans GuestMerge : ici, les idées
+    // d'Anniversaires et l'étagère de Livres.
+    final takeOvers = await markAll();
+    expect(takeOvers, hasLength(2));
     final marked = (await shelfOf('u1', 'bookSeries').doc('s1').get()).data();
     expect(marked?['transferTo'], 'lea@example.com');
 
-    await takeOver('target');
+    for (final takeOver in takeOvers) {
+      await takeOver('target', const {});
+    }
     final copied = (await shelfOf('target', 'bookSeries').doc('s1').get());
     expect(copied.exists, isTrue);
     expect((await shelfOf('u1', 'bookSeries').doc('s1').get()).exists, isFalse);
@@ -162,9 +194,7 @@ void main() {
         'name': 'One Piece',
         'keys': ['one piece'],
       });
-      final transfers = makeContainer().read(guestDataTransfersProvider);
-
-      final takeOver = await transfers.single('u1', 'lea@example.com');
+      final takeOvers = await markAll();
       expect(
         (await shelfOf(
           'u1',
@@ -172,7 +202,9 @@ void main() {
         ).doc('9782344059562').get()).data()?['transferTo'],
         'lea@example.com',
       );
-      await takeOver('target');
+      for (final takeOver in takeOvers) {
+        await takeOver('target', const {});
+      }
 
       final series = await shelfOf('target', 'bookSeries').get();
       expect(series.docs.map((d) => d.id), ['t1']);
@@ -188,11 +220,33 @@ void main() {
     },
   );
 
+  test('moves the ideas of a guest, each to the kept person', () async {
+    final takeOvers = await markAll();
+    expect(
+      (await shelfOf('u1', 'ideas').doc('i1').get()).data()?['transferTo'],
+      'lea@example.com',
+    );
+
+    // Léa (b1) était un doublon de la fiche t-lea du compte.
+    for (final takeOver in takeOvers) {
+      await takeOver('target', const {'b1': 't-lea'});
+    }
+
+    final ideas = {
+      for (final doc in (await shelfOf('target', 'ideas').get()).docs)
+        doc.id: doc.data()['personId'],
+    };
+    expect(ideas, {'i1': 't-lea', 'i2': 't-lea', 'i3': 'b2'});
+    expect((await shelfOf('u1', 'ideas').get()).docs, isEmpty);
+  });
+
   test('without app/, deleting or moving an account fails loudly', () {
     final container = ProviderContainer.test(retry: (_, _) => null);
 
     expect(() => container.read(userDataErasersProvider), throwsA(_unwired));
     expect(() => container.read(guestDataTransfersProvider), throwsA(_unwired));
+    // Supprimer une personne n'en dépend pas : rien à effacer de plus.
+    expect(container.read(personDataErasersProvider), isEmpty);
   });
 }
 

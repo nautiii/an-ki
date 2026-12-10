@@ -2687,5 +2687,85 @@
   "financeErrorFirstImportOffline": "Le premier import se fait en ligne\u00a0: AnKi vérifie d'abord qu'aucune donnée Finances n'existe déjà sur votre compte. Vérifiez votre connexion et réessayez.",
   "@financeErrorFirstImportOffline": {
     "description": "Import : premier import sur ce téléphone, hors ligne"
+  },
+  "ideasTitle": "Idées cadeaux",
+  "@ideasTitle": {
+    "description": "Page d'une personne : titre de la section des idées cadeaux"
+  },
+  "ideasEmpty": "Notez ce qui ferait plaisir à {name}, toute l'année.",
+  "@ideasEmpty": {
+    "description": "Section des idées, vide",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "ideaAdd": "Ajouter une idée",
+  "@ideaAdd": {
+    "description": "Section des idées : ouvre le champ d'ajout"
+  },
+  "ideaFieldHint": "Une idée ou un lien",
+  "@ideaFieldHint": {
+    "description": "Indice du champ d'ajout d'une idée (court : une ligne à 130 % sur 360 dp)"
+  },
+  "ideaAdded": "Idée ajoutée",
+  "@ideaAdded": {
+    "description": "Annonce TalkBack après l'ajout d'une idée"
+  },
+  "ideaTooLong": "{max} caractères au plus, lien non compris",
+  "@ideaTooLong": {
+    "description": "Erreur du champ d'une idée trop longue",
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "ideaOpenLink": "Ouvrir le lien",
+  "@ideaOpenLink": {
+    "description": "Idée : ouvre son lien dans le navigateur (bouton et infobulle)"
+  },
+  "ideasGiven": "Déjà offert ({count})",
+  "@ideasGiven": {
+    "description": "Section des idées : en-tête repliable des idées offertes",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "ideaSheetTitle": "Idée pour {name}",
+  "@ideaSheetTitle": {
+    "description": "Titre de la feuille d'une idée",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "ideaField": "Idée",
+  "@ideaField": {
+    "description": "Feuille d'une idée : libellé du champ"
+  },
+  "ideaMarkGiven": "Marquer comme offerte",
+  "@ideaMarkGiven": {
+    "description": "Feuille d'une idée : la marquer offerte"
+  },
+  "ideaUnmarkGiven": "Remettre dans les idées",
+  "@ideaUnmarkGiven": {
+    "description": "Feuille d'une idée offerte : la remettre parmi les idées"
+  },
+  "ideaMarkedGiven": "Marquée comme offerte",
+  "@ideaMarkedGiven": {
+    "description": "Snackbar après avoir marqué une idée offerte (avec Annuler)"
+  },
+  "ideaDeleted": "Idée supprimée",
+  "@ideaDeleted": {
+    "description": "Snackbar après la suppression d'une idée (avec Annuler)"
+  },
+  "ideaLinkUnavailable": "Impossible d'ouvrir ce lien",
+  "@ideaLinkUnavailable": {
+    "description": "Snackbar : aucune app n'a ouvert le lien d'une idée"
+  },
+  "ideasUnavailable": "Idées indisponibles pour le moment",
+  "@ideasUnavailable": {
+    "description": "Section des idées : le flux est en erreur"
+  },
+  "errorSavingIdea": "L'idée n'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.",
+  "@errorSavingIdea": {
+    "description": "Snackbar : une écriture d'idée a été refusée"
   }
 }

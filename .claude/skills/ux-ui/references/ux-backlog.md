@@ -17,7 +17,7 @@ review's). Architecture decisions live in `architecture/references/decisions.md`
 
 ## Contents
 - Friction review — what is left of P1–P10
-- Big bets — B10 Finances (lot 1 built), B9 Livres (finishing), B9-ext, B8, B4 (deferred)
+- Big bets — B10 Finances (lot 1 built), B9 Livres (finishing), B9-ext, B8, B4 (step 1a built)
 - Polish — D17, D28
 - Suggested roadmap
 
@@ -120,19 +120,20 @@ Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
   delay the worker, hence the measure and a wide window.
 - **Cost of what's left**: medium (plan and service changes, the measure).
 
-### B4 — Gift ideas per person (deferred)
-- **Deferred** by the maintainer (2026-11-03). An **extension of the Anniversaires module**
-  (decision D13): a feature `ideas` depending on `birthday`, no tab. Ideas on the person page (a
-  slot built by `ideas`, passed by `app/router`), in an inbox « à trier », on the J-0 hero
-  (« Idée cadeau »); « 2 idées pour Léa » in the J-7 notification (needs B8 step 2). Settled:
-  - `Idea` in `user/{uid}/ideas/{id}`: `title`, optional `personId` (absent = the inbox), `url`,
-    `isbn`, `authors`, `imageUrl`, `createdAt`; owner-only rules tested in the emulator first;
-    erased by the Anniversaires eraser; ordered by `createdAt`, no composite index;
-  - pure `parseIdeaText` (the first http(s) word is the link) and `groupIdeas`;
-  - the ISBN reader and lookup **promoted to `core/` the day B4 starts**, never an edge
-    `ideas -> books`;
-  - `url_launcher` approved (2026-11-03) to open a link.
-- **Cost**: medium.
+### B4 — Gift ideas per person (step 1a built)
+- **Reframed** on 2026-12-08 (brief v1, `Docs\AnKi\B4-idees-cadeaux-brief.md`): decoupled from
+  Livres (no ISBN, no edge `ideas -> books`), manual first; AnKi suggesting ideas (step 2) and
+  finding products, prices and shops (step 3) come later, each with its own system brief.
+- **Step 1a, built 2026-12-10**: feature `ideas` in the
+  Anniversaires module (decision D13). « Idées cadeaux » on the person page, after the contact:
+  ideas in the order noted, « Ajouter une idée » that becomes an inline field (C1: the new idea
+  appears just above the field, which stays open), « Déjà offert (N) » folded, the idea sheet
+  (edit, open the link, mark given / take back, delete with « Annuler »). `user/{uid}/ideas`
+  (firebase `schema.md` §14), erased with the person and the account, moved with a guest
+  (following the record kept of a duplicate). `url_launcher` 6.3.3.
+- **Next**: 1b « N idées » on the hero from D-7 to D-1 (home slot, page opened on the section);
+  1c the J-7 notification (after B8 step 2); 1d a « to sort » box and sharing into AnKi.
+- **Cost of what's left**: low (1b).
 
 ## Polish
 
@@ -147,5 +148,5 @@ Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
 2. **B9** phone checks.
 3. **B8** measure on the Honor, then step 2; **D17** with iOS.
 4. **P2** cold start on the phone.
-5. **B9-ext** release reminders once the dates are measured and B8 step 2 is in, then **B4**
-   gift ideas when the maintainer picks them up.
+5. **B9-ext** release reminders once the dates are measured and B8 step 2 is in; **B4** 1b
+   (the hero chip) after 1a is checked on the phone.

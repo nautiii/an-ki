@@ -2551,4 +2551,64 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get financeErrorFirstImportOffline =>
       'Le premier import se fait en ligne : AnKi vérifie d\'abord qu\'aucune donnée Finances n\'existe déjà sur votre compte. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get ideasTitle => 'Idées cadeaux';
+
+  @override
+  String ideasEmpty(String name) {
+    return 'Notez ce qui ferait plaisir à $name, toute l\'année.';
+  }
+
+  @override
+  String get ideaAdd => 'Ajouter une idée';
+
+  @override
+  String get ideaFieldHint => 'Une idée ou un lien';
+
+  @override
+  String get ideaAdded => 'Idée ajoutée';
+
+  @override
+  String ideaTooLong(int max) {
+    return '$max caractères au plus, lien non compris';
+  }
+
+  @override
+  String get ideaOpenLink => 'Ouvrir le lien';
+
+  @override
+  String ideasGiven(int count) {
+    return 'Déjà offert ($count)';
+  }
+
+  @override
+  String ideaSheetTitle(String name) {
+    return 'Idée pour $name';
+  }
+
+  @override
+  String get ideaField => 'Idée';
+
+  @override
+  String get ideaMarkGiven => 'Marquer comme offerte';
+
+  @override
+  String get ideaUnmarkGiven => 'Remettre dans les idées';
+
+  @override
+  String get ideaMarkedGiven => 'Marquée comme offerte';
+
+  @override
+  String get ideaDeleted => 'Idée supprimée';
+
+  @override
+  String get ideaLinkUnavailable => 'Impossible d\'ouvrir ce lien';
+
+  @override
+  String get ideasUnavailable => 'Idées indisponibles pour le moment';
+
+  @override
+  String get errorSavingIdea =>
+      'L\'idée n\'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.';
 }

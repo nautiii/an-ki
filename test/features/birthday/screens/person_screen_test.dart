@@ -94,11 +94,12 @@ void main() {
     String id = 'lea',
     RecordingBirthdayRepository? source,
     Map<String, ContactLink> links = const {},
+    Widget Function(Birthday person)? ideas,
   }) => mockNetworkImages(() async {
     repository = source ?? RecordingBirthdayRepository();
     share = FakeShareService();
     await tester.pumpHarness(
-      PersonScreen(birthdayId: id),
+      PersonScreen(birthdayId: id, ideas: ideas),
       overrides: [
         clockProvider.overrideWithValue(() => today),
         currentUidProvider.overrideWithValue('fake-uid'),
@@ -631,6 +632,23 @@ void main() {
 
       expect(share.shared, ['Coucou Léa']);
     });
+  });
+
+  testWidgets('the ideas slot sits under the contact, before the message', (
+    tester,
+  ) async {
+    await pumpPage(tester, ideas: (person) => Text('Idées de ${person.name}'));
+
+    final slot = find.text('Idées de Léa');
+    expect(slot, findsOneWidget);
+    expect(
+      tester.getTopLeft(slot).dy,
+      lessThan(
+        tester
+            .getTopLeft(find.text('Proposé par AnKi, change chaque année'))
+            .dy,
+      ),
+    );
   });
 
   testWidgets('a group opens the search filtered on it', (tester) async {

@@ -2511,4 +2511,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get financeErrorFirstImportOffline =>
       'The first import needs a connection: AnKi first checks that no Finances data already exists on your account. Check your connection and try again.';
+
+  @override
+  String get ideasTitle => 'Gift ideas';
+
+  @override
+  String ideasEmpty(String name) {
+    return 'Jot down what $name would love, all year round.';
+  }
+
+  @override
+  String get ideaAdd => 'Add an idea';
+
+  @override
+  String get ideaFieldHint => 'An idea or a link';
+
+  @override
+  String get ideaAdded => 'Idea added';
+
+  @override
+  String ideaTooLong(int max) {
+    return '$max characters at most, link excluded';
+  }
+
+  @override
+  String get ideaOpenLink => 'Open link';
+
+  @override
+  String ideasGiven(int count) {
+    return 'Already given ($count)';
+  }
+
+  @override
+  String ideaSheetTitle(String name) {
+    return 'Idea for $name';
+  }
+
+  @override
+  String get ideaField => 'Idea';
+
+  @override
+  String get ideaMarkGiven => 'Mark as given';
+
+  @override
+  String get ideaUnmarkGiven => 'Back to ideas';
+
+  @override
+  String get ideaMarkedGiven => 'Marked as given';
+
+  @override
+  String get ideaDeleted => 'Idea deleted';
+
+  @override
+  String get ideaLinkUnavailable => 'Couldn\'t open this link';
+
+  @override
+  String get ideasUnavailable => 'Ideas unavailable right now';
+
+  @override
+  String get errorSavingIdea =>
+      'The idea couldn\'t be saved. Check your connection and try again.';
 }

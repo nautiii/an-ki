@@ -9,6 +9,7 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/category_repository.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/ideas/data/idea_repository.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
 import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/features/settings/widgets/delete_account_tile.dart';
@@ -51,6 +52,7 @@ void main() {
       const DeleteAccountTile(),
       overrides: [
         ...moduleDataHooks,
+        ideaRepositoryProvider.overrideWithValue(RecordingIdeaRepository()),
         contactLinkRepositoryProvider.overrideWithValue(
           FakeContactLinkRepository(),
         ),

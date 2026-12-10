@@ -34,6 +34,11 @@ import 'package:an_ki/features/books/providers/volume_lookup.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
 import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/features/finances/data/statement_file_picker.dart';
+import 'package:an_ki/features/ideas/data/idea_repository.dart';
+import 'package:an_ki/features/ideas/data/link_opener.dart';
+import 'package:an_ki/features/ideas/domain/idea.dart';
+import 'package:an_ki/features/ideas/domain/idea_draft.dart';
+import 'package:an_ki/features/ideas/domain/idea_failure.dart';
 import 'package:an_ki/features/reminders/data/reminder_preferences_repository.dart';
 import 'package:an_ki/features/reminders/domain/reminder_preferences.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
@@ -1327,7 +1332,139 @@ List<Object> get defaultTestOverrides => [
   financeKeyStoreProvider.overrideWithValue(FakeFinanceKeyStore()),
   statementFilePickerProvider.overrideWithValue(FakeStatementFilePicker()),
   screenPrivacyServiceProvider.overrideWithValue(FakeScreenPrivacyService()),
+  ideaRepositoryProvider.overrideWithValue(RecordingIdeaRepository()),
+  linkOpenerProvider.overrideWithValue(FakeLinkOpener()),
 ];
+
+/// Idées gardées en mémoire, d'un seul compte, qui enregistrent les
+/// écritures ; le flux reflète les écritures, comme le cache de Firestore.
+class RecordingIdeaRepository extends Fake implements IdeaRepository {
+  RecordingIdeaRepository({List<Idea> ideas = const [], this.failure})
+    : _ideas = {for (final idea in ideas) idea.id: idea};
+
+  final Map<String, Idea> _ideas;
+
+  /// Erreur levée par chaque écriture quand elle est définie (après l'avoir
+  /// appliquée au « cache », comme Firestore refusant à l'accusé).
+  Exception? failure;
+
+  /// Erreur émise par le flux quand elle est définie.
+  Exception? readFailure;
+
+  final _changes = StreamController<void>.broadcast();
+  var _nextId = 0;
+
+  /// Écritures reçues, dans l'ordre : « create i1 », « given i1 »…
+  final calls = <String>[];
+  final erasedUids = <String>[];
+
+  List<Idea> get ideas => [..._ideas.values];
+
+  @override
+  Stream<List<Idea>> watchIdeas(String uid) async* {
+    if (readFailure case final error?) throw error;
+    yield ideas;
+    await for (final _ in _changes.stream) {
+      yield ideas;
+    }
+  }
+
+  Future<void> _write(String call, void Function() apply) async {
+    calls.add(call);
+    apply();
+    _changes.add(null);
+    if (failure case final error?) throw error;
+  }
+
+  @override
+  String newIdeaId(String uid) => 'idea-${++_nextId}';
+
+  @override
+  Future<void> createIdea(
+    String uid,
+    String ideaId, {
+    required String personId,
+    required IdeaDraft draft,
+    required DateTime createdAt,
+  }) => _write(
+    'create $ideaId',
+    () => _ideas[ideaId] = Idea(
+      id: ideaId,
+      personId: personId,
+      title: draft.title,
+      url: draft.url,
+      createdAt: createdAt,
+    ),
+  );
+
+  @override
+  Future<void> updateIdea(String uid, String ideaId, IdeaDraft draft) =>
+      _write('update $ideaId', () {
+        final idea = _ideas[ideaId]!;
+        _ideas[ideaId] = Idea(
+          id: idea.id,
+          personId: idea.personId,
+          title: draft.title,
+          url: draft.url,
+          createdAt: idea.createdAt,
+          givenAt: idea.givenAt,
+        );
+      });
+
+  @override
+  Future<void> setGiven(String uid, String ideaId, DateTime at) =>
+      _write('given $ideaId', () => _replaceGiven(ideaId, at));
+
+  @override
+  Future<void> clearGiven(String uid, String ideaId) =>
+      _write('ungiven $ideaId', () => _replaceGiven(ideaId, null));
+
+  void _replaceGiven(String ideaId, DateTime? at) {
+    final idea = _ideas[ideaId]!;
+    _ideas[ideaId] = Idea(
+      id: idea.id,
+      personId: idea.personId,
+      title: idea.title,
+      url: idea.url,
+      createdAt: idea.createdAt,
+      givenAt: at,
+    );
+  }
+
+  @override
+  Future<void> deleteIdea(String uid, String ideaId) =>
+      _write('delete $ideaId', () => _ideas.remove(ideaId));
+
+  @override
+  Future<void> deleteIdeasOf(String uid, String personId) => _write(
+    'deleteOf $personId',
+    () => _ideas.removeWhere((_, idea) => idea.personId == personId),
+  );
+
+  @override
+  Future<void> deleteAllUserIdeas(String uid) async {
+    erasedUids.add(uid);
+    _ideas.clear();
+    _changes.add(null);
+  }
+
+  @override
+  Future<List<Idea>> markForTransfer(String uid, String email) async => ideas;
+}
+
+/// Ouverture de lien factice : retient les liens ; [fails] fait échouer.
+class FakeLinkOpener extends Fake implements LinkOpener {
+  FakeLinkOpener({this.fails = false});
+
+  bool fails;
+  final opened = <String>[];
+
+  @override
+  Future<void> open(String url) async {
+    if (fails) throw IdeaFailure.linkUnavailable;
+    opened.add(url);
+  }
+}
 
 /// Réglage des rappels gardé en mémoire : chaque enregistrement est émis
 /// aussitôt, comme le cache de Firestore.

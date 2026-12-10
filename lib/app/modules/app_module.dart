@@ -106,7 +106,12 @@ class const ModuleData({
   /// Effaceur de toutes les données du module pour un compte.
   required final UserDataEraser Function(Ref ref) eraser,
 
-  /// Reprise d'invité du module ; null quand une feature la fait elle-même
-  /// (les anniversaires et les groupes, avec leur plan de doublons).
+  /// Reprise d'invité du module ; null quand le module n'a rien d'autre à
+  /// reprendre (les anniversaires et les groupes passent par GuestMerge, avec
+  /// leur plan de doublons).
   final GuestDataTransfer Function(Ref ref)? guestTransfer,
+
+  /// Effaceur de ce que le module garde sur une personne, quand sa fiche est
+  /// supprimée (ses idées cadeaux) ; null s'il n'en garde rien.
+  final PersonDataEraser Function(Ref ref)? personEraser,
 });

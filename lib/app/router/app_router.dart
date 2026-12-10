@@ -22,6 +22,7 @@ import 'package:an_ki/features/birthday/screens/birthday_search_screen.dart';
 import 'package:an_ki/features/birthday/screens/contact_import_screen.dart';
 import 'package:an_ki/features/birthday/screens/groups_screen.dart';
 import 'package:an_ki/features/birthday/screens/person_screen.dart';
+import 'package:an_ki/features/ideas/widgets/person_ideas_section.dart';
 import 'package:an_ki/features/settings/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -138,8 +139,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.groups, builder: (_, _) => const GroupsScreen()),
       GoRoute(
         path: AppRoutes.personPattern,
-        builder: (_, state) =>
-            PersonScreen(birthdayId: state.pathParameters['id']!),
+        builder: (_, state) => PersonScreen(
+          birthdayId: state.pathParameters['id']!,
+          // Les idées cadeaux, sous le contact (B4).
+          ideas: (person) => PersonIdeasSection(person: person),
+        ),
       ),
     ],
   );

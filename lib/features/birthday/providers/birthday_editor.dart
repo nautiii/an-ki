@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:an_ki/core/providers/user_data_hooks.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/domain/birthday_draft.dart';
@@ -8,6 +9,7 @@ import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:an_ki/features/birthday/providers/birthday_additions.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/contact_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Écritures sur les anniversaires (ViewModel des actions) et état de la
@@ -104,6 +106,17 @@ class BirthdayEditor extends AsyncNotifier<void> {
           .unlink(birthdayId)
           .catchError((Object _) {}),
     );
+    // Ce que les modules gardent sur elle (ses idées cadeaux) part avec
+    // elle, sans attendre le serveur. Au mieux : ce qui resterait n'est
+    // montré nulle part, et part avec le compte.
+    for (final erase in ref.read(personDataErasersProvider)) {
+      unawaited(
+        erase(uid, birthdayId).catchError(
+          (Object error) =>
+              debugPrint('[BirthdayEditor] person data not erased: $error'),
+        ),
+      );
+    }
     await _write(
       (_) => ref.read(birthdayRepositoryProvider).deleteBirthday(birthdayId),
     );

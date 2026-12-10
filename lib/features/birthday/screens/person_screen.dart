@@ -34,9 +34,14 @@ import 'package:go_router/go_router.dart';
 /// Supprimée pendant qu'elle est ouverte (depuis sa fiche), la page se ferme
 /// et l'accueil propose « Annuler ».
 class PersonScreen extends ConsumerWidget {
-  const PersonScreen({super.key, required this.birthdayId});
+  const PersonScreen({super.key, required this.birthdayId, this.ideas});
 
   final String birthdayId;
+
+  /// Slot : la section des idées cadeaux de la personne (feature `ideas`),
+  /// posée par `app/` après le contact ; elle porte ses propres écarts.
+  /// Null : pas de section.
+  final Widget Function(Birthday person)? ideas;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,7 +65,7 @@ class PersonScreen extends ConsumerWidget {
         onAction: () => ref.invalidate(birthdaysProvider),
       ),
       AsyncValue(hasValue: true, :final value) when value != null =>
-        _PersonDetails(birthday: value),
+        _PersonDetails(birthday: value, ideas: ideas),
       AsyncValue(hasValue: true) => _Message(
         illustration: Image.asset(AppAssets.moon),
         title: l10n.personMissingTitle,
@@ -90,12 +95,13 @@ class PersonScreen extends ConsumerWidget {
 }
 
 /// Contenu de la page : l'en-tête (et le vœu du jour J dedans), le vœu en
-/// retard du lendemain, les groupes, le message, les rappels, les années
-/// souhaitées.
+/// retard du lendemain, les groupes, le contact, les idées cadeaux, le
+/// message, les rappels, les années souhaitées.
 class _PersonDetails extends ConsumerWidget {
-  const _PersonDetails({required this.birthday});
+  const _PersonDetails({required this.birthday, this.ideas});
 
   final Birthday birthday;
+  final Widget Function(Birthday person)? ideas;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -125,6 +131,7 @@ class _PersonDetails extends ConsumerWidget {
         // Appeler ou écrire, une fois la personne reliée à son contact ;
         // l'écart qui la suit est le sien (rien hors Android).
         PersonContactSection(birthday: birthday),
+        if (ideas case final ideas?) ideas(birthday),
         // Le jour du vœu, la bulle montre déjà ce message et la feuille des
         // autres permet d'écrire le sien : pas deux fois le même texte.
         if (!birthday.canWish(today) || birthday.isWished(today)) ...[

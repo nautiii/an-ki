@@ -694,5 +694,22 @@
   "financeErrorUndecryptable": "This data doesn't open on this phone.",
   "financeErrorKeyStorage": "The phone's secure storage isn't responding. Restart AnKi, then try again; if it still doesn't, erase and start over.",
   "financeErrorStorage": "The change couldn't be saved. Check your connection and try again.",
-  "financeErrorFirstImportOffline": "The first import needs a connection: AnKi first checks that no Finances data already exists on your account. Check your connection and try again."
+  "financeErrorFirstImportOffline": "The first import needs a connection: AnKi first checks that no Finances data already exists on your account. Check your connection and try again.",
+  "ideasTitle": "Gift ideas",
+  "ideasEmpty": "Jot down what {name} would love, all year round.",
+  "ideaAdd": "Add an idea",
+  "ideaFieldHint": "An idea or a link",
+  "ideaAdded": "Idea added",
+  "ideaTooLong": "{max} characters at most, link excluded",
+  "ideaOpenLink": "Open link",
+  "ideasGiven": "Already given ({count})",
+  "ideaSheetTitle": "Idea for {name}",
+  "ideaField": "Idea",
+  "ideaMarkGiven": "Mark as given",
+  "ideaUnmarkGiven": "Back to ideas",
+  "ideaMarkedGiven": "Marked as given",
+  "ideaDeleted": "Idea deleted",
+  "ideaLinkUnavailable": "Couldn't open this link",
+  "ideasUnavailable": "Ideas unavailable right now",
+  "errorSavingIdea": "The idea couldn't be saved. Check your connection and try again."
 }

@@ -17,7 +17,9 @@ final shelfGuestTransferProvider = Provider<GuestDataTransfer>((ref) {
   final repository = ref.watch(bookshelfRepositoryProvider);
   return (String guestUid, String email) async {
     final marked = await repository.markForTransfer(guestUid, email);
-    return (String targetUid) async {
+    // Une série ne se rattache à aucune personne : la correspondance des
+    // fiches gardées ne la concerne pas.
+    return (String targetUid, _) async {
       if (marked.isEmpty) return;
       final target = await repository.fetchShelf(targetUid);
       await repository.takeOver(
