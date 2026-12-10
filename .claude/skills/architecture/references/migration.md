@@ -15,6 +15,13 @@ what you discover.
 ## 1. Not verified outside the tests
 
 Delete each line once done:
+- Gift ideas, step 1a (ux B4, 65d2f78, 2026-12-10; its rules deployed by the maintainer). On the
+  phone, with a real account, once the rules are live: on a person's page, « Ajouter une idée »
+  then three ideas in a row (the field stays open, the keyboard never hides the new one, one
+  light vibration each); a pasted link shows its domain and ↗ opens the browser; the sheet:
+  edit, « Marquer comme offerte » then « Annuler », delete then « Annuler »; « Déjà offert »
+  folded; offline, an idea added shows at once and syncs back; dark and 200 %; deleting the
+  person leaves no idea of theirs in the console.
 - Finances, lot 1 (D20, on `main` 2026-12-09, its rules deployed the same day). Seen on the
   emulator on 2026-12-09, on the maintainer's account with the fictitious CSVs, erased
   afterwards: the tab asks by itself, once; the file picker, the report sheet, the month, a
