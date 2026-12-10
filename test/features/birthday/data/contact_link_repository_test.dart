@@ -1,10 +1,11 @@
 import 'dart:convert';
 
+import 'package:an_ki/core/services/device_secure_storage.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/platform_mocks.dart';
@@ -16,11 +17,25 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late FakeBiometricChannels channels;
-  const repository = ContactLinkRepository(FlutterSecureStorage());
+  const repository = ContactLinkRepository(deviceSecureStorage);
 
   setUp(() {
     channels = FakeBiometricChannels()..install();
     addTearDown(channels.uninstall);
+  });
+
+  test('the app never lets the plugin wipe the storage on an error', () async {
+    final repository = ProviderContainer.test().read(
+      contactLinkRepositoryProvider,
+    );
+    await repository.saveLinks('u1', const {'b1': _lea});
+    await repository.fetchLinks('u1');
+    await repository.deleteAllUserLinks('u1');
+
+    expect(channels.storageOptions, hasLength(3));
+    for (final options in channels.storageOptions) {
+      expect(options['resetOnError'], 'false');
+    }
   });
 
   test('reads nothing for an account without links', () async {
@@ -95,8 +110,13 @@ void main() {
           );
     });
 
-    test('a read gives no link', () async {
-      expect(await repository.fetchLinks('u1'), isEmpty);
+    // L'entrée est peut-être intacte : une liste vide la ferait écraser à
+    // la prochaine liaison.
+    test('a read throws storageFailed', () async {
+      await expectLater(
+        repository.fetchLinks('u1'),
+        throwsA(ContactLinkFailure.storageFailed),
+      );
     });
 
     test('a write throws storageFailed', () async {

@@ -15,12 +15,16 @@ class TestHarness extends StatefulWidget {
   final Widget? home;
   final Map<String, WidgetBuilder>? routes;
 
+  /// Nouvelles tentatives de Riverpod ; aucune par défaut.
+  final Duration? Function(int retryCount, Object error)? retry;
+
   const TestHarness({
     super.key,
     required this.child,
     this.overrides = const [],
     this.home,
     this.routes,
+    this.retry,
   });
 
   @override
@@ -64,9 +68,10 @@ class _TestHarnessState extends State<TestHarness> {
         : widget.overrides;
 
     return ProviderScope(
-      // Pas de nouvelle tentative automatique : un provider en erreur s'affiche
-      // en erreur tout de suite, sans minuteurs de retry en attente.
-      retry: (_, _) => null,
+      // Pas de nouvelle tentative automatique, sauf [TestHarness.retry] : un
+      // provider en erreur s'affiche en erreur tout de suite, sans minuteurs
+      // de retry en attente.
+      retry: widget.retry ?? (_, _) => null,
       overrides: finalOverrides.map((e) => e as dynamic).toList().cast(),
       child: MaterialApp.router(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -85,6 +90,7 @@ extension WidgetTesterExt on WidgetTester {
     Widget? home,
     Map<String, WidgetBuilder>? routes,
     Locale deviceLocale = const Locale('fr', 'FR'),
+    Duration? Function(int retryCount, Object error)? retry,
   }) async {
     view.physicalSize = const Size(800, 1200);
     view.devicePixelRatio = 1.0;
@@ -100,6 +106,7 @@ extension WidgetTesterExt on WidgetTester {
         overrides: overrides,
         home: home,
         routes: routes,
+        retry: retry,
         child: widget,
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:an_ki/core/services/device_secure_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,7 +28,7 @@ class BiometricService {
   };
 
   final LocalAuthentication _auth;
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final FlutterSecureStorage _storage = deviceSecureStorage;
 
   static const String _biometricTokenKey = 'biometric_auth_token';
   static const String _userIdKey = 'biometric_user_id';

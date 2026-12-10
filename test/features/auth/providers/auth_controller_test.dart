@@ -618,6 +618,48 @@ void main() {
     });
   });
 
+  test('a sign-in still succeeds when the fingerprint of another account '
+      'cannot be erased', () async {
+    channels
+      ..storage[_tokenKey] = 'tok'
+      ..storage[_uidKey] = 'uid-2'
+      ..storageDeletesFail = true;
+    final container = makeContainer(MockFirebaseAuth(mockUser: buildUser()));
+    await settle();
+
+    final ok = await controllerOf(container).signIn(email: 'a', password: 'b');
+    await settle();
+
+    expect(ok, isTrue);
+    expect(container.read(authControllerProvider), isA<AsyncData<void>>());
+    expect(container.read(biometricLockProvider).value, BiometricLock.disabled);
+  });
+
+  test(
+    'a sign-in over an unreadable fingerprint succeeds and forgets it',
+    () async {
+      channels
+        ..storage[_tokenKey] = 'tok'
+        ..storage[_uidKey] = 'uid-1'
+        ..storageReadFails = true;
+      final container = makeContainer(MockFirebaseAuth(mockUser: buildUser()));
+      await settle();
+
+      final ok = await controllerOf(container)
+          .signIn(email: 'a', password: 'b');
+      await settle();
+
+      expect(ok, isTrue);
+      expect(container.read(authControllerProvider), isA<AsyncData<void>>());
+      expect(container.read(authAccessProvider), AuthAccess.granted);
+      expect(
+        container.read(biometricLockProvider).value,
+        BiometricLock.disabled,
+      );
+      expect(channels.storage[_tokenKey], isNull);
+    },
+  );
+
   group('biometrics', () {
     test('enableBiometrics stores a token and enables the lock', () async {
       final auth = MockFirebaseAuth(signedIn: true, mockUser: buildUser());

@@ -66,6 +66,17 @@ No web target (`web/` removed). `lib/core/firebase_options.dart` and
   (`notificationServiceProvider`, `biometricServiceProvider`, `firestoreProvider`…), or sit inside
   a plugin wrapper (`share_service.dart`); everything else reads the provider, so tests can
   override it. Keep the `@visibleForTesting` constructors.
+- The phone's encrypted storage is `deviceSecureStorage` (`device_secure_storage.dart`), shared
+  by the fingerprint token, `DeviceSettings` and the contact links: `resetOnError: false`, since
+  the plugin's default erases the value read, even the whole storage, when a Keystore key is
+  briefly unavailable, and its options are read per call (one default instance would wipe the
+  others). A read error reaches the caller, which decides; none erases, except an explicit sign-in,
+  which forgets a fingerprint it can't attribute. Never construct a
+  `FlutterSecureStorage()` with default options. Its files stay out of Android backups and
+  device transfers (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`, both wired in the
+  manifest): the Keystore key never follows, and a restored storage without it can't be read
+  again. A storage with its own `storageNamespace` adds its files there (`<namespace>.xml`,
+  `FlutterSecureKeyStorage:<namespace>.xml`, `FlutterSecureStorageConfiguration:<namespace>.xml`).
 - Unit tests can't prove platform behaviour (permissions, scheduled notifications, biometrics,
   camera): check it on a device (`device-runner`) and say on which one, or that it wasn't.
 

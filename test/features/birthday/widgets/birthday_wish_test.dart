@@ -10,6 +10,7 @@ import 'package:an_ki/features/birthday/data/share_service.dart';
 import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
+import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
 import 'package:an_ki/features/birthday/widgets/wish_bubble.dart';
@@ -296,6 +297,39 @@ void main() {
 
       expect(phone.texts.single.$1, '0611111111');
       expect(share.shared, isEmpty);
+    });
+
+    testWidgets('unreadable links send the wish through the share sheet', (
+      tester,
+    ) async {
+      links.readFailure = ContactLinkFailure.storageFailed;
+      await tester.pumpHarness(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => wishBirthday(context, lea),
+            child: const Text('go'),
+          ),
+        ),
+        overrides: [
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 31)),
+          currentUidProvider.overrideWithValue('fake-uid'),
+          birthdayRepositoryProvider.overrideWithValue(repository),
+          shareServiceProvider.overrideWithValue(share),
+          contactLinkRepositoryProvider.overrideWithValue(links),
+          phoneContactServiceProvider.overrideWithValue(phone),
+        ],
+        // Comme l'app : Riverpod relance la lecture en erreur. Le vœu
+        // n'attend pas ces nouvelles tentatives.
+        retry: (_, _) => const Duration(minutes: 1),
+      );
+
+      await tester.tap(find.text('go'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(phone.texts, isEmpty);
+      expect(share.shared, hasLength(1));
+      expect(repository.wished, [('lea', 2026)]);
     });
 
     testWidgets('« Autre app » keeps the share sheet', (tester) async {

@@ -5,7 +5,7 @@ enum ContactLinkFailure implements Exception {
   /// rendu de lisible.
   pickerUnavailable,
 
-  /// La liaison n'a pas pu être enregistrée ou effacée sur ce téléphone.
+  /// La liaison n'a pas pu être lue, enregistrée ou effacée sur ce téléphone.
   storageFailed,
 
   /// Aucune app ne compose le numéro, ou n'envoie de SMS.

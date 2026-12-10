@@ -299,6 +299,19 @@ void main() {
       expect(links.links[_target], {'t1': leaTarget});
     });
 
+    // Lue vide, la liste du compte aurait été écrasée par celle de l'invité.
+    test('an unreadable account list is never written over', () async {
+      links.links[_guest] = {'b2': tom};
+      links.links[_target] = {'t1': leaTarget};
+      links.unreadable.add(_target);
+
+      await makeContainer().read(guestMergeProvider.notifier).merge();
+
+      expect(links.writes, 0);
+      expect(links.links[_target], {'t1': leaTarget});
+      expect(links.links[_guest], {'b2': tom});
+    });
+
     test('a storage failure leaves them, the move goes on', () async {
       links.links[_guest] = {'b2': tom};
       links.failure = ContactLinkFailure.storageFailed;

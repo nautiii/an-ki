@@ -284,9 +284,10 @@ class AuthController extends AsyncNotifier<void> {
   }
 
   /// Connexion explicite : elle passe aussi le verrou biométrique et se note
-  /// ([freshSignInProvider]). L'empreinte d'un autre compte est oubliée : sa
-  /// session vient d'être remplacée. [call] sans utilisateur : rien ne s'est
-  /// ouvert, rien ne change.
+  /// ([freshSignInProvider]). L'empreinte d'un autre compte est oubliée, au
+  /// mieux : sa session vient d'être remplacée. Celle qu'on ne peut pas lire
+  /// l'est aussi : la connexion a réussi, elle ne s'annonce pas en échec.
+  /// [call] sans utilisateur : rien ne s'est ouvert, rien ne change.
   Future<bool> _signIn(AuthFailure fallback, Future<User?> Function() call) {
     final biometrics = _biometrics;
     final repository = _repository;
@@ -294,11 +295,18 @@ class AuthController extends AsyncNotifier<void> {
     final freshSignIn = ref.read(freshSignInProvider.notifier);
     return _run(fallback, () async {
       if (await call() == null) return false;
-      if (repository.currentUser?.uid case final uid?) freshSignIn.record(uid);
-      final fingerprintUid = await biometrics.getStoredUserId();
-      if (fingerprintUid != null &&
-          fingerprintUid != repository.currentUser?.uid) {
-        await biometrics.clearBiometricData();
+      final uid = repository.currentUser?.uid;
+      if (uid != null) freshSignIn.record(uid);
+      bool forget;
+      try {
+        final fingerprintUid = await biometrics.getStoredUserId();
+        forget = fingerprintUid != null && fingerprintUid != uid;
+      } on Exception {
+        // À qui est l'empreinte ? Impossible de le savoir : elle est oubliée.
+        forget = true;
+      }
+      if (forget) {
+        await _bestEffort(biometrics.clearBiometricData);
         lock.disable();
       } else {
         lock.unlock();

@@ -155,6 +155,43 @@ void main() {
       expect(await container.read(contactLinksProvider.future), {'b1': _lea});
     });
 
+    test(
+      'an unreadable storage is an error, and nothing is written over it',
+      () async {
+        repository
+          ..links['u1'] = {'b1': _lea}
+          ..readFailure = ContactLinkFailure.storageFailed;
+        final container = makeContainer();
+        await expectLater(
+          container.read(contactLinksProvider.future),
+          throwsA(ContactLinkFailure.storageFailed),
+        );
+
+        await expectLater(
+          container.read(contactLinksProvider.notifier).link('b2', _hugo),
+          throwsA(ContactLinkFailure.storageFailed),
+        );
+        expect(repository.writes, 0);
+        expect(repository.links['u1'], {'b1': _lea});
+      },
+    );
+
+    test('an unreadable account never shows the links read before', () async {
+      repository.links['u1'] = {'b1': _lea};
+      final container = switchingContainer();
+      await container.read(contactLinksProvider.future);
+      expect(container.read(contactLinkProvider('b1')), _lea);
+
+      repository.unreadable.add('u2');
+      container.read(_uidProvider.notifier).set('u2');
+      await expectLater(
+        container.read(contactLinksProvider.future),
+        throwsA(ContactLinkFailure.storageFailed),
+      );
+
+      expect(container.read(contactLinkProvider('b1')), isNull);
+    });
+
     test('a failed write restores the links and throws', () async {
       repository.links['u1'] = {'b1': _lea};
       final container = makeContainer();
@@ -265,6 +302,19 @@ void main() {
       expect(await linker.restore('b1', removed!), isFalse);
       // Rien de publié : la snackbar d'« Annuler » le dit seule.
       expect(container.read(contactLinkerProvider), isA<AsyncData<void>>());
+    });
+
+    test('unlink over an unreadable storage publishes storageFailed', () async {
+      repository.readFailure = ContactLinkFailure.storageFailed;
+      final container = makeContainer();
+      final linker = container.read(contactLinkerProvider.notifier);
+
+      expect(await linker.unlink('b1'), isNull);
+      expect(
+        container.read(contactLinkerProvider).error,
+        ContactLinkFailure.storageFailed,
+      );
+      expect(repository.writes, 0);
     });
 
     test('unlink returns null for a record that is not linked', () async {

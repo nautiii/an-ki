@@ -48,8 +48,11 @@ class PersonContactSection extends ConsumerWidget {
       }
     });
     // Rien tant que le stockage n'a pas répondu : « Relier » ne doit pas
-    // s'offrir, un instant, à une personne déjà reliée.
-    if (!ref.watch(contactLinksProvider.select((links) => links.hasValue))) {
+    // s'offrir, un instant, à une personne déjà reliée. Rien non plus s'il
+    // ne se lit pas : la liaison existe peut-être.
+    if (!ref.watch(
+      contactLinksProvider.select((links) => links.hasValue && !links.hasError),
+    )) {
       return const SizedBox.shrink();
     }
     final link = ref.watch(contactLinkProvider(birthday.id));

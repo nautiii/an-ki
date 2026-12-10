@@ -56,6 +56,29 @@ void main() {
     expect(await const DeviceSettings().lastThemeMode(), isNull);
   });
 
+  test('an unreadable storage shows the reminders-off card again', () async {
+    channels
+      ..storage['reminders_off_dismissed'] = 'true'
+      ..storageReadFails = true;
+
+    expect(await const DeviceSettings().remindersOffDismissed(), isFalse);
+    // Rien d'effacé : la valeur revient quand la lecture remarche.
+    expect(channels.storage, containsPair('reminders_off_dismissed', 'true'));
+  });
+
+  test('never lets the plugin wipe the storage on an error', () async {
+    const settings = DeviceSettings();
+    await settings.keepThemeMode(ThemeMode.dark);
+    await settings.dismissRemindersOff();
+    await settings.lastThemeMode();
+    await settings.remindersOffDismissed();
+
+    expect(channels.storageOptions, hasLength(4));
+    for (final options in channels.storageOptions) {
+      expect(options['resetOnError'], 'false');
+    }
+  });
+
   test('an unexpected stored value reads as not dismissed', () async {
     channels.storage['reminders_off_dismissed'] = 'yes';
 

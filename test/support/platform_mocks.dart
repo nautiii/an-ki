@@ -9,6 +9,15 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 /// channels so [BiometricService] can run in unit tests.
 class FakeBiometricChannels {
   final Map<String, String?> storage = {};
+
+  /// Lectures du stockage en erreur, comme une clé du Keystore indisponible.
+  bool storageReadFails = false;
+
+  /// Effacements du stockage en erreur.
+  bool storageDeletesFail = false;
+
+  /// Options Android reçues par le stockage, un élément par appel.
+  final List<Map<String, Object?>> storageOptions = [];
   bool deviceSupported = true;
   List<String> availableBiometrics = const ['fingerprint'];
   bool authenticateResult = true;
@@ -64,13 +73,18 @@ class FakeBiometricChannels {
       if (storageFails) throw PlatformException(code: 'Exception');
       final args = (call.arguments as Map?)?.cast<String, dynamic>() ?? {};
       final key = args['key'] as String?;
+      storageOptions.add(
+        (args['options'] as Map?)?.cast<String, Object?>() ?? const {},
+      );
       switch (call.method) {
         case 'read':
+          if (storageReadFails) throw PlatformException(code: 'keystore');
           return storage[key];
         case 'write':
           storage[key!] = args['value'] as String?;
           return null;
         case 'delete':
+          if (storageDeletesFail) throw PlatformException(code: 'keystore');
           storage.remove(key);
           return null;
         case 'containsKey':

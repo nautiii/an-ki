@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:an_ki/core/services/device_secure_storage.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,19 +17,23 @@ class ContactLinkRepository {
 
   static String _key(String uid) => 'contact_links_$uid';
 
-  /// Liaisons du compte [uid] ; vide sans entrée, ou quand l'entrée est
-  /// illisible (une entrée abîmée ne doit pas casser la fiche).
+  /// Liaisons du compte [uid] ; vide sans entrée, ou quand l'entrée n'est
+  /// pas un JSON de liaisons (une entrée abîmée ne doit pas casser la fiche).
+  /// Lève [ContactLinkFailure.storageFailed] quand le stockage ne se lit pas
+  /// (clé du Keystore indisponible) : l'entrée est peut-être intacte, rien ne
+  /// doit s'écrire par-dessus.
   Future<Map<String, ContactLink>> fetchLinks(String uid) async {
+    final String? raw;
+    try {
+      raw = await _storage.read(key: _key(uid));
+    } on Exception catch (_, stackTrace) {
+      Error.throwWithStackTrace(ContactLinkFailure.storageFailed, stackTrace);
+    }
+    if (raw == null) return const {};
     final Object? decoded;
     try {
-      final raw = await _storage.read(key: _key(uid));
-      if (raw == null) return const {};
       decoded = jsonDecode(raw);
     } on FormatException {
-      return const {};
-    } on Exception {
-      // Stockage illisible (clé de chiffrement perdue, plugin absent) : rien
-      // de relié.
       return const {};
     }
     if (decoded is! Map<String, Object?>) return const {};
@@ -77,5 +82,5 @@ class ContactLinkRepository {
 
 /// Liaisons aux contacts de ce téléphone ; les tests le remplacent.
 final contactLinkRepositoryProvider = Provider<ContactLinkRepository>(
-  (ref) => const ContactLinkRepository(FlutterSecureStorage()),
+  (ref) => const ContactLinkRepository(deviceSecureStorage),
 );

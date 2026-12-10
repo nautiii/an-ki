@@ -13,7 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///
 /// Elles ne viennent pas d'un flux Firestore mais du stockage de l'appareil :
 /// ce notifier les garde en mémoire et les écrit lui-même, une écriture
-/// après l'autre (chacune remplace l'entrée entière du compte).
+/// après l'autre (chacune remplace l'entrée entière du compte). Un stockage
+/// qui ne se lit pas donne `AsyncError` ([ContactLinkFailure.storageFailed]) :
+/// rien ne s'écrit alors, l'entrée intacte n'est pas écrasée.
 class ContactLinks extends AsyncNotifier<Map<String, ContactLink>> {
   /// Dernière écriture lancée : la suivante attend sa fin.
   Future<void> _writes = Future<void>.value();
@@ -72,7 +74,11 @@ final contactLinksProvider =
 /// pendant la lecture).
 final contactLinkProvider = Provider.autoDispose.family<ContactLink?, String>(
   (ref, birthdayId) => ref.watch(
-    contactLinksProvider.select((links) => links.value?[birthdayId]),
+    // En erreur, la valeur gardée par Riverpod est périmée : celle d'un
+    // autre compte, ou une liaison jamais écrite.
+    contactLinksProvider.select(
+      (links) => links.hasError ? null : links.value?[birthdayId],
+    ),
   ),
 );
 
@@ -122,9 +128,9 @@ class ContactLinker extends AsyncNotifier<void> {
   /// null si elle n'était pas liée ou si l'effacement a échoué (publié).
   Future<ContactLink?> unlink(String birthdayId) async {
     final links = ref.read(contactLinksProvider.notifier);
-    final link = (await ref.read(contactLinksProvider.future))[birthdayId];
-    if (link == null) return null;
     try {
+      final link = (await ref.read(contactLinksProvider.future))[birthdayId];
+      if (link == null) return null;
       await links.unlink(birthdayId);
       _done();
       return link;

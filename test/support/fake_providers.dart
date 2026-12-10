@@ -14,6 +14,7 @@ import 'package:an_ki/features/birthday/data/share_service.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
+import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/domain/birthday_draft.dart';
 import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:an_ki/features/books/data/anilist_catalog.dart';
@@ -1203,11 +1204,20 @@ class FakeBiometricService extends Fake implements BiometricService {
     this.token = token;
   }
 
-  @override
-  Future<String?> getStoredToken() async => token;
+  /// Erreur levée par chaque lecture du stockage quand elle est définie.
+  Exception? readFailure;
 
   @override
-  Future<String?> getStoredUserId() async => userId;
+  Future<String?> getStoredToken() async {
+    if (readFailure case final error?) throw error;
+    return token;
+  }
+
+  @override
+  Future<String?> getStoredUserId() async {
+    if (readFailure case final error?) throw error;
+    return userId;
+  }
 
   @override
   Future<void> clearBiometricData() async {
@@ -1543,7 +1553,8 @@ class LateBirthdayRepository extends RecordingBirthdayRepository {
 }
 
 /// Liaisons aux contacts en mémoire, par compte, comme le stockage chiffré
-/// du téléphone ; [failure] fait échouer chaque écriture.
+/// du téléphone ; [failure] fait échouer chaque écriture, [readFailure]
+/// chaque lecture.
 class FakeContactLinkRepository extends Fake implements ContactLinkRepository {
   FakeContactLinkRepository({Map<String, Map<String, ContactLink>>? links})
     : links = links ?? {};
@@ -1554,6 +1565,12 @@ class FakeContactLinkRepository extends Fake implements ContactLinkRepository {
   /// Erreur levée par chaque écriture quand elle est définie.
   Exception? failure;
 
+  /// Erreur levée par chaque lecture quand elle est définie.
+  Exception? readFailure;
+
+  /// Comptes dont la lecture échoue (`storageFailed`).
+  final Set<String> unreadable = {};
+
   /// Lecture retenue jusqu'à ce que le test complète ce `Completer`.
   Completer<void>? pendingFetch;
 
@@ -1562,6 +1579,8 @@ class FakeContactLinkRepository extends Fake implements ContactLinkRepository {
   @override
   Future<Map<String, ContactLink>> fetchLinks(String uid) async {
     await pendingFetch?.future;
+    if (readFailure case final error?) throw error;
+    if (unreadable.contains(uid)) throw ContactLinkFailure.storageFailed;
     return {...?links[uid]};
   }
 

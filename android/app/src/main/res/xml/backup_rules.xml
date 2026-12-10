@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sauvegarde Google, Android 11 et moins (android:fullBackupContent).
+  Le coffre chiffré (flutter_secure_storage, deviceSecureStorage) reste hors
+  de la sauvegarde : sa clé vit dans le Keystore de ce téléphone et ne suit
+  pas. Restauré sans elle, le coffre resterait illisible pour toujours
+  (resetOnError: false). Mêmes fichiers dans data_extraction_rules.xml.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:FlutterSecureStorage.xml" />
+</full-backup-content>

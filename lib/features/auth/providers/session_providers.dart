@@ -19,9 +19,15 @@ class BiometricLockNotifier extends AsyncNotifier<BiometricLock> {
   @override
   Future<BiometricLock> build() async {
     final biometrics = ref.read(biometricServiceProvider);
-    final canUse = await biometrics.canUseFingerprint();
-    final hasToken = await biometrics.getStoredToken() != null;
-    return BiometricLock(enabled: canUse && hasToken);
+    if (!await biometrics.canUseFingerprint()) return BiometricLock.disabled;
+    try {
+      return BiometricLock(enabled: await biometrics.getStoredToken() != null);
+    } on Exception {
+      // Stockage illisible : l'app s'ouvre sans empreinte cette fois, le
+      // jeton reste. Verrouiller enfermerait un invité, qui ne peut pas se
+      // reconnecter à son compte, et quiconque ne l'a jamais activée.
+      return BiometricLock.disabled;
+    }
   }
 
   /// Ouvre l'app : connexion explicite, ou empreinte.

@@ -1,4 +1,5 @@
 import 'package:an_ki/core/services/biometric_service.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -156,6 +157,29 @@ void main() {
 
     expect(a, isNotEmpty);
     expect(a, isNot(b));
+  });
+
+  test('never lets the plugin wipe the storage on an error', () async {
+    await service.saveBiometricData('user-1', 'token-123');
+    await service.getStoredToken();
+    await service.getStoredUserId();
+    await service.clearBiometricData();
+
+    expect(channels.storageOptions, hasLength(6));
+    for (final options in channels.storageOptions) {
+      expect(options['resetOnError'], 'false');
+    }
+  });
+
+  test('a read error reaches the caller', () async {
+    await service.saveBiometricData('user-1', 'token-123');
+    channels.storageReadFails = true;
+
+    await expectLater(
+      service.getStoredToken(),
+      throwsA(isA<PlatformException>()),
+    );
+    expect(channels.storage['biometric_auth_token'], 'token-123');
   });
 
   test('biometric data can be saved, read and cleared', () async {

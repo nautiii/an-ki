@@ -129,6 +129,16 @@ void main() {
         BiometricLock.disabled,
       );
     });
+
+    // Verrouiller enfermerait un invité, qui ne peut pas se reconnecter.
+    test('opens without the fingerprint when the storage is unreadable, '
+        'keeping the token', () async {
+      final service = FakeBiometricService(available: true, token: 'tok')
+        ..readFailure = Exception('keystore');
+
+      expect(await lockFor(service), BiometricLock.disabled);
+      expect(service.token, 'tok');
+    });
   });
 
   group('authAccessProvider', () {

@@ -6,6 +6,7 @@ import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_wishes.dart';
+import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/wish_failure.dart';
 import 'package:an_ki/features/birthday/providers/birthday_editor.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
@@ -192,15 +193,9 @@ Future<void> wishBirthday(
   // notification, l'app ne les a peut-être pas encore lues sur le téléphone.
   final linksAlive = container.listen(contactLinksProvider, (_, _) {});
   try {
-    final links = container.read(contactLinksProvider);
     final smsTo = share
         ? null
-        : (links.hasValue
-                  ? links.requireValue
-                  : await container.read(
-                      contactLinksProvider.future,
-                    ))[birthday.id]
-              ?.number;
+        : (await _contactLinks(container))[birthday.id]?.number;
     final wished = await container
         .read(birthdayWisherProvider.notifier)
         .wish(
@@ -216,6 +211,34 @@ Future<void> wishBirthday(
   } finally {
     keepAlive.close();
     linksAlive.close();
+  }
+}
+
+/// Liaisons aux contacts : le premier état lu, attendu si l'app ne les a pas
+/// encore lues. Aucune si le stockage ne se lit pas, sans attendre les
+/// nouvelles tentatives de Riverpod (`.future` ne se termine qu'après elles) :
+/// le vœu passe alors par la feuille de partage. Une valeur gardée pendant un
+/// rechargement, peut-être celle d'un autre compte, n'est pas lue.
+Future<Map<String, ContactLink>> _contactLinks(
+  ProviderContainer container,
+) async {
+  final done = Completer<Map<String, ContactLink>>();
+  final links = container.listen<AsyncValue<Map<String, ContactLink>>>(
+    contactLinksProvider,
+    (_, next) {
+      if (done.isCompleted) return;
+      if (next.hasError) {
+        done.complete(const {});
+      } else if (next case AsyncData(:final value)) {
+        done.complete(value);
+      }
+    },
+    fireImmediately: true,
+  );
+  try {
+    return await done.future;
+  } finally {
+    links.close();
   }
 }
 

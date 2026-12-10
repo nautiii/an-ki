@@ -519,7 +519,10 @@ privacy policy) for a link the user rebuilds in two taps on a new phone.
   test on; the classic picker works without permission on every version.
 
 **How.** Account deletion erases the links of the account (best effort: a broken keystore never
-blocks a deletion); deleting a person forgets its link; a guest who opens a Google account on
+blocks a deletion); a storage that can't be read is `ContactLinkFailure.storageFailed`, never an
+empty list, so no change writes over an entry that may be intact, and the wish falls back to the
+share sheet; the storage stays out of Android backups, so a new phone starts with no link
+rather than an unreadable storage (2026-12-10); deleting a person forgets its link; a guest who opens a Google account on
 the same phone hands its links over (`takeOverContactLinks`, `GuestMergePlan.keptFor`), before
 the Firestore writes. iOS shows nothing (`PhoneContactService.isSupported`).
 

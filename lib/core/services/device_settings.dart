@@ -1,6 +1,6 @@
+import 'package:an_ki/core/services/device_secure_storage.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Réglages propres à ce téléphone, hors du compte : ce que l'utilisateur y a
 /// masqué, le thème du dernier profil chargé. Porte mince sur le stockage de
@@ -9,14 +9,20 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class DeviceSettings {
   const DeviceSettings();
 
-  static const _storage = FlutterSecureStorage();
+  static const _storage = deviceSecureStorage;
 
   static const _remindersOffDismissedKey = 'reminders_off_dismissed';
   static const _themeModeKey = 'theme_mode';
 
-  /// Vrai si la carte « Rappels désactivés » a été masquée sur ce téléphone.
-  Future<bool> remindersOffDismissed() async =>
-      await _storage.read(key: _remindersOffDismissedKey) == 'true';
+  /// Vrai si la carte « Rappels désactivés » a été masquée sur ce téléphone ;
+  /// faux si le stockage ne répond pas : la carte revient, sans gravité.
+  Future<bool> remindersOffDismissed() async {
+    try {
+      return await _storage.read(key: _remindersOffDismissedKey) == 'true';
+    } on Exception {
+      return false;
+    }
+  }
 
   /// Retient que la carte « Rappels désactivés » est masquée.
   Future<void> dismissRemindersOff() =>
