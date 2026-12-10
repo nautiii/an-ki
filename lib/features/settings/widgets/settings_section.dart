@@ -2,7 +2,8 @@ import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// Bloc des réglages : son titre, annoncé comme tel par TalkBack, puis ses
-/// lignes dans un même conteneur arrondi, séparées d'un filet.
+/// lignes dans un même conteneur arrondi, séparées d'un filet. Chaque ligne
+/// garde son propre nœud d'accessibilité.
 class SettingsSection extends StatelessWidget {
   const SettingsSection({
     super.key,
@@ -38,6 +39,9 @@ class SettingsSection extends StatelessWidget {
           ),
         ),
         Card(
+          // Une carte fusionne d'office ses descendants en un seul nœud :
+          // TalkBack lirait toutes les lignes comme un unique bouton.
+          semanticContainer: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

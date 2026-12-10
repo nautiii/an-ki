@@ -145,6 +145,30 @@ void main() {
     expect(tops, [...tops]..sort());
   });
 
+  testWidgets('keeps the theme row apart from the modules button', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpHarness(
+      SettingsScreen(
+        modulesTile: ListTile(title: const Text('Modules'), onTap: () {}),
+      ),
+      overrides: overridesWith(),
+    );
+    await tester.pumpAndSettle();
+
+    // La carte fusionnait « Thème », « Langue » et « Modules » en un bouton.
+    expect(
+      tester.getSemantics(find.text('Thème')),
+      isSemantics(label: 'Thème', isButton: false),
+    );
+    expect(
+      tester.getSemantics(find.text('Modules')),
+      isSemantics(label: 'Modules', isButton: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('shows no module section when given none', (tester) async {
     await tester.pumpHarness(
       const SettingsScreen(),

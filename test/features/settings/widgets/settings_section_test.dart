@@ -23,6 +23,31 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('keeps each row its own node for TalkBack', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpHarness(
+      SettingsSection(
+        title: 'Préférences',
+        children: [
+          const Text('Thème'),
+          ListTile(title: const Text('Modules'), onTap: () {}),
+        ],
+      ),
+    );
+
+    // Une carte fusionne d'office ses descendants : la ligne « Thème »
+    // finissait lue dans le bouton « Modules ».
+    expect(
+      tester.getSemantics(find.text('Thème')),
+      isSemantics(label: 'Thème', isButton: false),
+    );
+    expect(
+      tester.getSemantics(find.text('Modules')),
+      isSemantics(label: 'Modules', isButton: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('separates the rows with one hairline each', (tester) async {
     await tester.pumpHarness(
       const SettingsSection(
