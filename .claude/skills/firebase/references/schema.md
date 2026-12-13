@@ -392,7 +392,8 @@ skipped):
 
 Gift ideas noted for a person, on their page (feature `ideas`, module Anniversaires). Owner: the
 path. Rules: owner reads and writes; the marked address deletes a marked document (§10), as for
-`bookSeries`. Added 2026-12-10, rules proved in the emulator; deployed: **not yet**.
+`bookSeries`. Added 2026-12-10 (65d2f78), rules deployed by the maintainer, confirmed
+2026-12-13 (`rules.md` §1).
 
 | Field | Type | Meaning, default when absent |
 |-------|------|------------------------------|
