@@ -324,6 +324,12 @@ class _Series {
 /// premier champ numéroté (461, 225, 200). Le nom vient du 461 même quand seul
 /// un 225 porte le numéro : tous les tomes d'une série gardent ainsi le même
 /// nom, donc la même clé.
+///
+/// Exception : quand le numéro vient du 461 et que le titre (200 `$h`)
+/// numérote autrement la même série, celui du titre l'emporte. C'est le titre
+/// propre de la notice ; le lien de série d'une notice dupliquée garde parfois
+/// le numéro du tome d'avant (« Fire Punch » `$h 4`, 461 `$v 3`, édition
+/// Burning), même quand le 225 répète le numéro du 461 (recopié avec lui).
 _Series? _chooseSeries({
   required List<_Series> linked,
   required List<_Series> collections,
@@ -333,6 +339,13 @@ _Series? _chooseSeries({
   if (all.isEmpty) return null;
   final numbered = all.where((series) => series.number != null).firstOrNull;
   final named = linked.firstOrNull ?? numbered ?? all.first;
+  final partNumber = part?.number;
+  if (partNumber != null &&
+      numbered != null &&
+      linked.contains(numbered) &&
+      seriesKey(part!.name) == seriesKey(numbered.name)) {
+    return _Series(named.name, partNumber);
+  }
   return _Series(named.name, numbered?.number);
 }
 

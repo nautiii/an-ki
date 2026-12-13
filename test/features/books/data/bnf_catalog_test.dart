@@ -407,6 +407,54 @@ void main() {
       expect(metadata.seriesNumber, 15);
     });
 
+    test('the 200 number wins over a 461 of the same series', () async {
+      // Notice réelle : Fire Punch, édition Burning, tome 4 (ISBN
+      // 9782820352958), dont le 461 garde le numéro du tome 3.
+      final metadata = await parse(
+        field('200', {'a': 'Fire Punch', 'h': '4'}) +
+            field('205', {'a': 'Burning ed.'}) +
+            field('225', {'a': 'Seinen'}) +
+            field('461', {'t': 'Fire punch', 'v': '3'}),
+      );
+
+      expect(metadata!.seriesTitle, 'Fire punch');
+      expect(metadata.seriesNumber, 4);
+    });
+
+    test('the 200 number wins even when the 225 repeats the 461', () async {
+      // Notice dupliquée : le 225 a pu être recopié avec le 461.
+      final metadata = await parse(
+        field('200', {'a': 'Blue lock', 'h': '4'}) +
+            field('225', {'a': 'Blue lock', 'v': '3'}) +
+            field('461', {'t': 'Blue lock', 'v': '3'}),
+      );
+
+      expect(metadata!.seriesNumber, 4);
+      expect(metadata.numberedInCollection, isFalse);
+    });
+
+    test('a numbered collection still wins over the part next to an unnumbered 461', () async {
+      final metadata = await parse(
+        field('200', {'a': 'Blue lock', 'h': '4'}) +
+            field('225', {'a': 'Blue lock', 'v': '3'}) +
+            field('461', {'t': 'Blue lock'}),
+      );
+
+      expect(metadata!.seriesTitle, 'Blue lock');
+      expect(metadata.seriesNumber, 3);
+      expect(metadata.numberedInCollection, isTrue);
+    });
+
+    test('a 200 number of another title leaves the 461 number', () async {
+      final metadata = await parse(
+        field('200', {'a': 'Naruto, Konoha shinden', 'h': '2'}) +
+            field('461', {'t': 'Naruto', 'v': '73'}),
+      );
+
+      expect(metadata!.seriesTitle, 'Naruto');
+      expect(metadata.seriesNumber, 73);
+    });
+
     test(
       'the name comes from the 461 even when only a 225 is numbered',
       () async {
