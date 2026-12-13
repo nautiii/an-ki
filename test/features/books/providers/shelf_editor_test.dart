@@ -415,6 +415,41 @@ void main() {
       },
     );
 
+    test('a series pull asks its incomplete volumes without waiting', () async {
+      // Vérifiés il y a une heure : aucune relance due d'ici 6 h.
+      final recent = _now.subtract(const Duration(hours: 2));
+      final checked = _now.subtract(const Duration(hours: 1));
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [
+          scanned(number: 7, addedAt: recent, checkedAt: checked),
+          scanned(
+            id: '9782723492539',
+            seriesId: 's2',
+            number: 3,
+            addedAt: recent,
+            checkedAt: checked,
+          ),
+        ],
+      );
+      lookup = RecordingVolumeLookup(found: withCover);
+      final container = makeContainer();
+      await settle(container);
+
+      await editorOf(container).refreshIncomplete();
+      await pumpEventQueue();
+      expect(lookup.lookedUp, isEmpty);
+
+      await editorOf(container).refreshIncomplete(seriesId: 's1');
+      await pumpEventQueue();
+
+      expect(lookup.lookedUp, [_isbn]);
+      expect(
+        shelf.completedVolumes.single.imageUrl,
+        'https://catalogue.bnf.fr/couverture?idArk=x',
+      );
+    });
+
     test('a volume to sort now identified is placed like a scan', () async {
       shelf = RecordingBookshelfRepository(
         series: const [onePiece],
@@ -665,6 +700,40 @@ void main() {
 
       expect(shelf.completedVolumes, isEmpty);
       expect(shelf.volumes, isEmpty);
+    });
+
+    test('a series pull during a background pass waits for it', () async {
+      final recent = _now.subtract(const Duration(hours: 2));
+      shelf = RecordingBookshelfRepository(
+        series: const [onePiece],
+        volumes: [
+          // Dû à la passe de fond : jamais vérifié.
+          scanned(id: '9782723492539', seriesId: 's2', number: 3),
+          // Vérifié il y a une heure : seul le tirage le redemande.
+          scanned(
+            number: 7,
+            addedAt: recent,
+            checkedAt: _now.subtract(const Duration(hours: 1)),
+          ),
+        ],
+      );
+      final answer = Completer<IdentifiedVolume?>();
+      final answers = _GatedLookup(() => answer.future);
+      gated = answers;
+      final container = makeContainer();
+      await settle(container);
+
+      final background = editorOf(container).refreshIncomplete();
+      await pumpEventQueue();
+      expect(answers.calls, 1);
+      final pull = editorOf(container).refreshIncomplete(seriesId: 's1');
+      await pumpEventQueue();
+      expect(answers.calls, 1);
+
+      answer.complete(null);
+      await (background, pull).wait;
+
+      expect(answers.calls, 2);
     });
 
     test('signed out, nothing is asked', () async {

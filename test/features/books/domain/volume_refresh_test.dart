@@ -56,12 +56,19 @@ void main() {
       expect(needsRefresh(incomplete, _added), isTrue);
     });
 
-    test('asked at the scan: due again at 2, 7 and 30 days, then never', () {
+    test('asked at the scan: due at 6 hours, 2, 7 and 30 days, then never', () {
       final checked = _volume(publishedDate: '2026', checkedAt: _added);
       DateTime day(int n) => _added.add(Duration(days: n));
+      final hours = _added.add(const Duration(hours: 6));
 
-      expect(needsRefresh(checked, day(1)), isFalse);
-      expect(needsRefresh(checked, day(2)), isTrue);
+      expect(
+        needsRefresh(checked, hours.subtract(const Duration(minutes: 1))),
+        isFalse,
+      );
+      expect(needsRefresh(checked, hours), isTrue);
+      final after6h = _volume(publishedDate: '2026', checkedAt: hours);
+      expect(needsRefresh(after6h, day(1)), isFalse);
+      expect(needsRefresh(after6h, day(2)), isTrue);
       final after2 = _volume(publishedDate: '2026', checkedAt: day(2));
       expect(needsRefresh(after2, day(6)), isFalse);
       expect(needsRefresh(after2, day(7)), isTrue);
@@ -130,6 +137,65 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('seriesVolumesToRefresh', () {
+    final now = _added.add(const Duration(days: 1));
+
+    test('its incomplete book volumes, ages ignored', () {
+      final volumes = [
+        _volume(id: 'a', imageUrl: null, checkedAt: _added),
+        _volume(id: 'b', checkedAt: _added),
+        _volume(id: 'c', imageUrl: null, seriesId: 'other'),
+        _volume(id: 'd', imageUrl: null, isbn: null),
+        _volume(id: 'e', imageUrl: null, isbn: '3700091033822'),
+        _volume(id: 'f', imageUrl: null, lookup: LookupState.pending),
+      ];
+
+      expect(seriesVolumesToRefresh(volumes, 's', now).map((v) => v.id), ['a']);
+    });
+
+    test('coverless first, then the least recently checked', () {
+      final volumes = [
+        // Date à l'année seulement : incomplets pour de bon.
+        for (var i = 0; i < 3; i++)
+          _volume(
+            id: 'year$i',
+            publishedDate: '2026',
+            addedAt: _added.add(Duration(hours: i)),
+          ),
+        _volume(id: 'old', imageUrl: null, checkedAt: _added),
+        _volume(
+          id: 'older',
+          imageUrl: null,
+          checkedAt: _added.subtract(const Duration(days: 3)),
+        ),
+      ];
+
+      expect(
+        seriesVolumesToRefresh(volumes, 's', now, limit: 3).map((v) => v.id),
+        ['older', 'old', 'year2'],
+      );
+    });
+
+    test('a volume checked minutes ago is left for the next pull', () {
+      final volumes = [
+        _volume(
+          id: 'just',
+          imageUrl: null,
+          checkedAt: now.subtract(const Duration(minutes: 1)),
+        ),
+        _volume(
+          id: 'before',
+          imageUrl: null,
+          checkedAt: now.subtract(recentCheck),
+        ),
+      ];
+
+      expect(seriesVolumesToRefresh(volumes, 's', now).map((v) => v.id), [
+        'before',
+      ]);
     });
   });
 

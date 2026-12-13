@@ -48,8 +48,8 @@ class ShelfEditor extends AsyncNotifier<void> {
   /// des tomes ne les montre pas encore (l'écriture vient de partir).
   final _queued = <String, Volume>{};
 
-  /// Vrai pendant une passe de [refreshIncomplete].
-  bool _refreshing = false;
+  /// La passe de [refreshIncomplete] en cours ; null sinon.
+  Future<void>? _refreshing;
 
   /// Tomes déjà redemandés par cet éditeur, avec leur `coverCheckedAt`
   /// d'alors : tant qu'elle n'a pas bougé (réponse incomplète, écriture
@@ -191,19 +191,30 @@ class ShelfEditor extends AsyncNotifier<void> {
   /// redemande. La première erreur d'un catalogue arrête la passe, sans
   /// rien marquer ; les échecs d'écriture sont tus. Une seule passe à la
   /// fois ; libéré (déconnexion), l'éditeur ne lance rien.
-  Future<void> refreshIncomplete() async {
+  ///
+  /// [seriesId] (« tirer pour actualiser » sur une série) : les tomes
+  /// incomplets de cette série seulement, sans attendre leurs âges
+  /// ([seriesVolumesToRefresh]) ; une passe en cours est attendue d'abord,
+  /// plutôt que de rendre la main sans rien demander.
+  Future<void> refreshIncomplete({String? seriesId}) async {
     if (!ref.mounted) return;
     final uid = ref.read(currentUidProvider);
-    if (uid == null || _refreshing) return;
-    _refreshing = true;
+    if (uid == null) return;
+    for (var running = _refreshing; running != null; running = _refreshing) {
+      if (seriesId == null) return;
+      await running;
+      if (_stale(uid)) return;
+    }
+    final pass = _refreshPass(uid, seriesId);
+    _refreshing = pass;
     try {
-      await _refreshPass(uid);
+      await pass;
     } finally {
-      _refreshing = false;
+      if (identical(_refreshing, pass)) _refreshing = null;
     }
   }
 
-  Future<void> _refreshPass(String uid) async {
+  Future<void> _refreshPass(String uid, String? seriesId) async {
     final List<Volume> volumes;
     try {
       volumes = await ref.read(bookVolumesProvider.future);
@@ -211,14 +222,16 @@ class ShelfEditor extends AsyncNotifier<void> {
       return;
     }
     if (_stale(uid)) return;
-    final due = volumesToRefresh(
-      volumes.where(
-        (volume) =>
-            !_refreshed.containsKey(volume.id) ||
-            _refreshed[volume.id] != volume.coverCheckedAt,
-      ),
-      ref.read(clockProvider)(),
-    );
+    final due = seriesId != null
+        ? seriesVolumesToRefresh(volumes, seriesId, ref.read(clockProvider)())
+        : volumesToRefresh(
+            volumes.where(
+              (volume) =>
+                  !_refreshed.containsKey(volume.id) ||
+                  _refreshed[volume.id] != volume.coverCheckedAt,
+            ),
+            ref.read(clockProvider)(),
+          );
     for (final volume in due) {
       final IdentifiedVolume? found;
       try {

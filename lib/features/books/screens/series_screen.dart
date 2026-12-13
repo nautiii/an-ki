@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:an_ki/core/common/anki_empty_state.dart';
 import 'package:an_ki/core/common/skeleton_box.dart';
 import 'package:an_ki/core/constants/app_assets.dart';
@@ -9,6 +11,7 @@ import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/providers/release_check.dart';
+import 'package:an_ki/features/books/providers/shelf_editor.dart';
 import 'package:an_ki/features/books/providers/shelf_offline.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
 import 'package:an_ki/features/books/providers/shelf_view.dart';
@@ -159,9 +162,20 @@ class _SeriesDetailsState extends ConsumerState<_SeriesDetails> {
       ),
       body: RefreshIndicator(
         edgeOffset: topInset,
-        onRefresh: () => ref
-            .read(releaseCheckProvider.notifier)
-            .checkSeries(entry.series.id),
+        // Le prochain tome ; puis, sans retenir la roue, les tomes de la
+        // série encore sans couverture, date ou place, redemandés sans
+        // attendre leur relance (un à la fois après la BnF : elle refuse les
+        // rafales). Ce qu'ils trouvent arrive par le flux.
+        onRefresh: () async {
+          final id = entry.series.id;
+          await ref.read(releaseCheckProvider.notifier).checkSeries(id);
+          if (!context.mounted) return;
+          unawaited(
+            ref
+                .read(shelfEditorProvider.notifier)
+                .refreshIncomplete(seriesId: id),
+          );
+        },
         child: CustomScrollView(
           // Tirable même quand la page tient dans l'écran.
           physics: const AlwaysScrollableScrollPhysics(),

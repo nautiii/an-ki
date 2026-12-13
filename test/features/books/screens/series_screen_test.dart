@@ -13,6 +13,7 @@ import 'package:an_ki/features/books/domain/shelf_failure.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_offline.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
+import 'package:an_ki/features/books/providers/volume_lookup.dart';
 import 'package:an_ki/features/books/screens/series_screen.dart';
 import 'package:an_ki/features/books/widgets/glass_circle.dart';
 import 'package:an_ki/features/books/widgets/offline_banner.dart';
@@ -377,6 +378,53 @@ void main() {
       expect(bnf.asked, [('One Piece', 5)]);
       expect(find.text('Le tome 5 est paru'), findsOneWidget);
       expect(find.text('selon la BnF · vérifié le 8 nov.'), findsOneWidget);
+    });
+
+    testWidgets('pulling down asks again the volumes without a cover', (
+      tester,
+    ) async {
+      final repository = RecordingBookshelfRepository(
+        series: [
+          const Series(
+            id: 's1',
+            name: 'One Piece',
+            keys: ['one piece'],
+            complete: false,
+          ),
+        ],
+        volumes: [
+          Volume(
+            id: '9782723492539',
+            isbn: '9782723492539',
+            seriesId: 's1',
+            number: 1,
+            title: 'Tome 1',
+            authors: const [],
+            lookup: LookupState.found,
+            publishedDate: '2026-05-20',
+            addedAt: DateTime(2026, 11, 8, 8),
+            coverCheckedAt: DateTime(2026, 11, 8, 8),
+          ),
+        ],
+      );
+      final lookup = RecordingVolumeLookup();
+      await pumpSeries(
+        tester,
+        repository,
+        extra: [
+          clockProvider.overrideWithValue(() => DateTime(2026, 11, 8, 9)),
+          volumeLookupProvider.overrideWithValue(lookup),
+        ],
+      );
+
+      await tester.fling(
+        find.byType(CustomScrollView),
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(lookup.lookedUp, ['9782723492539']);
     });
 
     testWidgets('a date only Google Books knows is shown as its', (
