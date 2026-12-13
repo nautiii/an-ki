@@ -10,7 +10,7 @@ paths:
 
 ## Android (`android/`)
 
-- Toolchain: Gradle 9.3.1, AGP 9.1.1, Kotlin Gradle plugin 2.4.21, google-services 4.5.0 — the
+- Toolchain: Gradle 9.3.1, AGP 9.1.1, Kotlin Gradle plugin 2.4.21, google-services 4.6.0 — the
   newest combination Flutter 3.47.9's tool knows (Gradle at its tested ceiling, AGP and KGP
   within their lines); Java/Kotlin target 17, builds run on
   JDK 21. Keep `android.builtInKotlin=false` and `android.newDsl=false` (written by Flutter's
