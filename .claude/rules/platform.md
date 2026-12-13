@@ -16,8 +16,10 @@ paths:
   JDK 21. Keep `android.builtInKotlin=false` and `android.newDsl=false` (written by Flutter's
   migrator; plugins that apply KGP break on AGP 9 otherwise). Bumping any of them is a toolchain
   upgrade: approval and its own `BUILD` commit.
-- Application id `com.github.nautiii.an_ki`; `minSdk`/`targetSdk` come from Flutter; core library
-  desugaring stays on (flutter_local_notifications needs it).
+- Application id `com.github.nautiii.an_ki`; `minSdk`/`targetSdk` come from Flutter; `compileSdk`
+  is set to 37 by hand, which flutter_local_notifications 23 requires while Flutter still sets 36:
+  back to `flutter.compileSdkVersion` once Flutter reaches 37. Core library desugaring stays on
+  (flutter_local_notifications needs it).
 - `MainActivity` (a `FlutterFragmentActivity`, which `local_auth` needs) hosts three method
   channels: `an_ki/notification_permission` (`canAskAgain`), what flutter_local_notifications
   doesn't expose, read by `NotificationService` (`reminders.md`); `an_ki/phone_contact`

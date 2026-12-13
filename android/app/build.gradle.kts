@@ -9,7 +9,9 @@ plugins {
 
 android {
     namespace = "com.github.nautiii.an_ki"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 exige compileSdk 37 ; Flutter 3.47.9 fixe 36.
+    // Revenir à flutter.compileSdkVersion dès que Flutter passe à 37 ou plus.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

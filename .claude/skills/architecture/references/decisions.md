@@ -516,8 +516,9 @@ privacy policy) for a link the user rebuilds in two taps on a new phone.
 - *The number in Firestore* (multi-device, survives a new phone): third-party data in the cloud.
 - *`url_launcher`* for the dialer and the SMS: a package for two intents, when the channel exists
   anyway for the picker.
-- *The Android 17 contact picker (`ACTION_PICK_CONTACTS`)*: needs compileSdk 37 and a device to
-  test on; the classic picker works without permission on every version.
+- *The Android 17 contact picker (`ACTION_PICK_CONTACTS`)*: only on Android 17 (API 37) phones,
+  so it needs one to test on and the classic picker beside it; the classic picker works without
+  permission on every version.
 
 **How.** Account deletion erases the links of the account (best effort: a broken keystore never
 blocks a deletion); a storage that can't be read is `ContactLinkFailure.storageFailed`, never an

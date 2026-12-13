@@ -166,9 +166,10 @@ version in `AGENTS.md`, `.claude/**/*.md` and `README.md` (019f3ef missed
    those edits belong to this commit. Compare `android/` with the app template
    (`packages/flutter_tools/templates/app/`: the two `build.gradle.kts` and `MainActivity.kt` in
    `android-kotlin.tmpl/`, the rest in `android.tmpl/`) and report drift instead of adopting it.
-   `compileSdk`, `targetSdk`, `minSdk` and `ndkVersion` come from Flutter (`flutter.*` in
+   `targetSdk`, `minSdk` and `ndkVersion` come from Flutter (`flutter.*` in
    `android/app/build.gradle.kts`): a Flutter bump changes them without a diff in `android/`,
-   so it needs that device check.
+   so it needs that device check. `compileSdk` is pinned to 37 by hand (platform rule): once the
+   target Flutter sets 37 or more, give it back to `flutter.compileSdkVersion`.
 5. **Formatter.** A new Dart language version can reformat code and add lints:
    `dart format lib test .claude/skills`. Commit `BUILD` first, then format and commit
    `STYLE: reformat with Dart <x.y> formatter` (`verify-index.sh` refuses an index while
