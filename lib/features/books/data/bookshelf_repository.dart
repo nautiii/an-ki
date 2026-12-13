@@ -67,6 +67,18 @@ class BookshelfRepository {
           .distinct()
           .transform(_translateErrors());
 
+  /// Vrai quand le serveur répond pour [uid] : une série au plus, lue sur le
+  /// serveur. Faux hors ligne ; un autre échec (règles) ne dit rien du
+  /// réseau : vrai.
+  Future<bool> reachesServer(String uid) async {
+    try {
+      await _guard(() => _series(uid).limit(1).get(_server));
+      return true;
+    } on ShelfFailure catch (failure) {
+      return failure != ShelfFailure.offline;
+    }
+  }
+
   /// Séries et tomes de [uid], lus sur le serveur (reprise) : hors
   /// ligne, [ShelfFailure.offline].
   Future<ShelfContents> fetchShelf(String uid) => _guard(() async {

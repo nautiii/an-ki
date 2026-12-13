@@ -539,6 +539,11 @@ class FakeBookshelfRepository extends Fake implements BookshelfRepository {
   @override
   Stream<bool> watchFromCache(String uid) => Stream.value(false);
 
+  /// Jamais lue : le cache n'est jamais seul. Un dépôt qui pilote
+  /// [watchFromCache] et ne dit rien de plus est hors ligne.
+  @override
+  Future<bool> reachesServer(String uid) async => false;
+
   @override
   Future<void> deleteAllUserData(String uid) async {}
 }
@@ -603,6 +608,10 @@ class RecordingBookshelfRepository extends FakeBookshelfRepository {
     yield _offline;
     yield* _fromCache.stream;
   }
+
+  /// Le serveur répond tant que [offline] est faux.
+  @override
+  Future<bool> reachesServer(String uid) async => !_offline;
 
   @override
   Stream<List<Series>> watchSeries(String uid) => _watch(() => series);

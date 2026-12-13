@@ -1030,6 +1030,14 @@ void main() {
     });
   });
 
+  group('reachesServer', () {
+    test('is true when the server answers, shelf empty or not', () async {
+      expect(await repository.reachesServer('u1'), isTrue);
+      await seriesOf('u1').doc('s1').set({'name': 'One Piece'});
+      expect(await repository.reachesServer('u1'), isTrue);
+    });
+  });
+
   group('account', () {
     test('erases the shelf of one user', () async {
       for (var i = 0; i < 520; i++) {
