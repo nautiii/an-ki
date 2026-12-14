@@ -205,7 +205,7 @@ Propose the fixes; apply them only when asked or when they are in scope.
   block the UI on them; read results from the stream.
 - New models use `class const X({required final …})` (Dart 3.13); `final` on a parameter that
   doesn't declare a field is an error.
-- Riverpod 3.4.3 exposes Mutations only from `package:flutter_riverpod/experimental/mutation.dart`: use
+- Riverpod 3.5.0 exposes Mutations only from `package:flutter_riverpod/experimental/mutation.dart`: use
   controllers (decision D3).
 
 More in `references/patterns.md` §15.

@@ -192,7 +192,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Novembre 2026'), findsNothing);
-      expect(container.exists(financeVaultProvider), isFalse);
+      expect(container.read(financeVaultProvider.exists), isFalse);
 
       await tester.tap(find.text('Basculer'));
       await tester.pumpAndSettle();

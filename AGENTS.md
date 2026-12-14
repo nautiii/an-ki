@@ -43,7 +43,7 @@ says « appareil : non vérifié » and why.
 
 ## Stack
 
-Flutter 3.47.9 · Dart 3.13.7 · Material 3 · Riverpod 3.4 (hand-written providers, no codegen) ·
+Flutter 3.47.9 · Dart 3.13.7 · Material 3 · Riverpod 3.5 (hand-written providers, no codegen) ·
 go_router 17 (pinned, decision D9) · Firebase Auth (Google through google_sign_in, email,
 anonymous) and Cloud Firestore (offline persistence on, no Storage) · flutter_local_notifications
 with timezone, replanned daily by workmanager · local_auth with flutter_secure_storage (fingerprint

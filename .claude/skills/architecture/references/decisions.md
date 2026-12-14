@@ -185,7 +185,8 @@ with a correct back stack — including from a cold start — are exactly where 
 
 **How.** go_router 18 depends on the new `material_ui`/`cupertino_ui` packages, so 17.5.0 (the
 last 17.x, same API) is pinned until the Material decoupling migration. The `GoRouter` is built
-once in `appRouterProvider`; Riverpod 3.4 has no `Listenable` adapter, so a `ValueNotifier` fed
+once in `appRouterProvider`; Riverpod 3.4 had no `Listenable` adapter (3.5 exposes
+`provider.listenable`, watch or listen only), so a `ValueNotifier` fed
 by `ref.listen(authAccessProvider)` is its `refreshListenable`, and the pure `accessRedirect`
 decides (then `moduleRedirect`, D13; the activation becoming known also refreshes it). The tabs
 are a `StatefulShellRoute` whose container keeps every running module's branch mounted and

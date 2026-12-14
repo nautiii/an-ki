@@ -7,7 +7,7 @@ paths:
 
 # State code — providers, notifiers, bootstrap
 
-Riverpod 3.4 with hand-written providers. Patterns with code: architecture skill,
+Riverpod 3.5 with hand-written providers. Patterns with code: architecture skill,
 `references/patterns.md` §6–10 and §15; complete reference feature in `assets/example/`.
 
 ## Always
