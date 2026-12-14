@@ -82,6 +82,11 @@ void main() {
     test('leading zeros', () {
       expect(parseVolumeRanges('01-03'), parsed([1, 2, 3]));
     });
+
+    test('a volume 0', () {
+      expect(parseVolumeRanges('0'), parsed([0]));
+      expect(parseVolumeRanges('0-2'), parsed([0, 1, 2]));
+    });
   });
 
   group('parseVolumeRanges rejects', () {
@@ -118,10 +123,8 @@ void main() {
       }
     });
 
-    test('zero, decimals, open ranges and text', () {
+    test('decimals, open ranges and text', () {
       for (final text in [
-        '0',
-        '0-3',
         '1.5',
         '1-',
         '-3',

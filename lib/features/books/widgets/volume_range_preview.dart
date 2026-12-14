@@ -35,6 +35,8 @@ class VolumeRangePreview extends StatelessWidget {
     final already = alreadyOwned.toSet();
     final owned = {...numbers, ...already};
     final last = owned.reduce((a, b) => a > b ? a : b);
+    // Le tome 0, facultatif, n'a un dos que possédé ou ajouté.
+    final first = owned.contains(0) ? 0 : 1;
     final added = numbers.where((n) => !already.contains(n)).length;
     final holes = ShelfWords(
       l10n,
@@ -53,11 +55,11 @@ class VolumeRangePreview extends StatelessWidget {
             height: spineHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: last,
+              itemCount: last - first + 1,
               separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xxs),
               itemBuilder: (context, index) => _MiniSpine(
-                number: index + 1,
-                owned: owned.contains(index + 1),
+                number: first + index,
+                owned: owned.contains(first + index),
               ),
             ),
           ),

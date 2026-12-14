@@ -1,9 +1,19 @@
+/// Plus petit numéro de tome accepté : le tome 0 d'une série (un prologue,
+/// paru avant le 1). Il est facultatif : jamais un trou, jamais le prochain à
+/// acheter.
+const minVolumeNumber = 0;
+
 /// Plus grand numéro de tome accepté. Au-delà, c'est une année (« 2024 »), un
 /// code ou une faute de frappe, et une étagère aurait des milliers de trous.
 const maxVolumeNumber = 1000;
 
+/// Vrai quand [number] est un numéro de tome, de [minVolumeNumber] à
+/// [maxVolumeNumber].
+bool isVolumeNumber(int number) =>
+    number >= minVolumeNumber && number <= maxVolumeNumber;
+
 /// Numéro de tome d'un texte court (`15`, `T. 15`, `Tome 03`, `IV`, `[15]`) ;
-/// null quand ce n'est pas un seul entier entre 1 et [maxVolumeNumber] :
+/// null quand ce n'est pas un seul entier entre 0 et [maxVolumeNumber] :
 /// décimal (`10.5`), intervalle (`3-4`), hors-série, texte.
 int? parseVolumeNumber(String raw) {
   final text = raw.trim().replaceAll(RegExp(r'^[\[(]|[\])]$'), '').trim();
@@ -13,7 +23,7 @@ int? parseVolumeNumber(String raw) {
   final value = digits != null
       ? int.parse(digits)
       : parseRoman(match.group(2)!);
-  if (value == null || value < 1 || value > maxVolumeNumber) return null;
+  if (value == null || !isVolumeNumber(value)) return null;
   return value;
 }
 

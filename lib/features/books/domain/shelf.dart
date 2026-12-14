@@ -10,7 +10,7 @@ class const Shelf({
   /// Une entrée par série, dans l'ordre reçu ; à l'écran de trier.
   required final List<ShelfEntry> entries,
 
-  /// Tomes sans série, sans numéro (ou hors de 1 à `maxVolumeNumber`), ou d'une
+  /// Tomes sans série, sans numéro (ou hors de 0 à `maxVolumeNumber`), ou d'une
   /// série inconnue : le plus récent d'abord.
   required final List<Volume> unclassified,
 }) {
@@ -83,7 +83,7 @@ Shelf shelfOf(List<Series> series, List<Volume> volumes) {
   final unclassified = <Volume>[];
   for (final volume in volumes) {
     final seriesId = volume.seriesId;
-    // Un numéro hors de 1 à [maxVolumeNumber] (document corrompu, saisie
+    // Un numéro hors de 0 à [maxVolumeNumber] (document corrompu, saisie
     // ancienne) ne doit pas créer des milliers de trous : à classer.
     if (seriesId != null && isFiled(volume) && byId.containsKey(seriesId)) {
       grouped.putIfAbsent(seriesId, () => []).add(volume);
@@ -143,14 +143,17 @@ ShelfEntry _entryOf(Series series, List<Volume> numbered) {
   );
 }
 
-/// Vrai quand [volume] se range dans sa série : une série et un numéro de 1
-/// à [maxVolumeNumber]. Sinon l'étagère le montre « à classer ».
+/// Tomes possédés de 1 au dernier : ce que compte « 3 tomes sur 3 ». Le
+/// tome 0, facultatif, n'y entre pas : il n'est pas sous le dernier numéro.
+int ownedThroughLast(ShelfEntry entry) =>
+    entry.owned.where((number) => number >= 1).length;
+
+/// Vrai quand [volume] se range dans sa série : une série et un numéro de 0
+/// à [maxVolumeNumber] ([isVolumeNumber]). Sinon l'étagère le montre « à
+/// classer ».
 bool isFiled(Volume volume) {
   final number = volume.number;
-  return volume.seriesId != null &&
-      number != null &&
-      number >= 1 &&
-      number <= maxVolumeNumber;
+  return volume.seriesId != null && number != null && isVolumeNumber(number);
 }
 
 /// Les séries que le départ des tomes [leaving] (retirés, ou rangés

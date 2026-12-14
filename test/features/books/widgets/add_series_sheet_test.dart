@@ -96,14 +96,14 @@ void main() {
   ) async {
     await openSheet(tester);
     expect(
-      find.text('Des numéros à partir de 1, comme 1-12, 15'),
+      find.text('Des numéros et des plages, comme 1-12, 15'),
       findsNothing,
     );
 
     await tester.enterText(volumesField(), 'abc');
     await tester.pump();
     expect(
-      find.text('Des numéros à partir de 1, comme 1-12, 15'),
+      find.text('Des numéros et des plages, comme 1-12, 15'),
       findsOneWidget,
     );
 

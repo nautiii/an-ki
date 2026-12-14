@@ -13,6 +13,27 @@ void main() {
     expect(find.text('Il vous manque 4, 5'), findsOneWidget);
   });
 
+  testWidgets('a volume 0 gets its spine, from 0 to the last', (tester) async {
+    final spines = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_MiniSpine',
+    );
+
+    await tester.pumpHarness(const VolumeRangePreview(numbers: [0, 1, 2]));
+    expect(find.text('3 tomes'), findsOneWidget);
+    expect(spines, findsNWidgets(3));
+  });
+
+  testWidgets('only a volume 0: one spine', (tester) async {
+    await tester.pumpHarness(const VolumeRangePreview(numbers: [0]));
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == '_MiniSpine',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('no holes, no missing line', (tester) async {
     await tester.pumpHarness(const VolumeRangePreview(numbers: [1]));
 

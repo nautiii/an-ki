@@ -1513,7 +1513,7 @@
   "@classifyNumberLabel": {
     "description": "Feuille de classement : champ du numéro"
   },
-  "classifyNumberError": "Un numéro entre 1 et {max}",
+  "classifyNumberError": "Un numéro entre 0 et {max}",
   "@classifyNumberError": {
     "description": "Feuille de classement : numéro invalide",
     "placeholders": {
@@ -1775,7 +1775,7 @@
   "@rangesEmpty": {
     "description": "Erreur : aucun numéro de tome saisi"
   },
-  "rangesMalformed": "Des numéros à partir de 1, comme 1-12, 15",
+  "rangesMalformed": "Des numéros et des plages, comme 1-12, 15",
   "@rangesMalformed": {
     "description": "Erreur : un morceau n'est ni un numéro ni une plage"
   },

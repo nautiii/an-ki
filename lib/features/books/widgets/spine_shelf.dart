@@ -14,7 +14,8 @@ import 'package:flutter/material.dart';
 
 enum _SpineKind { owned, missing, coming }
 
-/// Le rayon d'une série : un dos par tome, de 1 au dernier possédé, plus le
+/// Le rayon d'une série : un dos par tome, de 1 (de 0 quand le tome 0 est
+/// possédé) au dernier possédé, plus le
 /// prochain s'il est paru ou annoncé. Possédé : un dos plein (un toucher
 /// ouvre le tome) ; manquant : un emplacement bordé avec « + » (un toucher
 /// le marque acheté) ; annoncé : un dos nuage (un toucher saisit la date).
@@ -60,8 +61,10 @@ class SpineShelfState extends State<SpineShelf> {
     final shown =
         status == NextVolumeStatus.announced ||
         status == NextVolumeStatus.released;
+    // Le tome 0, facultatif, n'a un dos que possédé.
+    final first = entry.owned.contains(0) ? 0 : 1;
     return [
-      for (var n = 1; n <= last; n++) n,
+      for (var n = first; n <= last; n++) n,
       if (shown && upcoming != null && upcoming > last) upcoming,
     ];
   }

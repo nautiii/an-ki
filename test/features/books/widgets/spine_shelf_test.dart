@@ -83,6 +83,21 @@ void main() {
     );
   });
 
+  testWidgets('a volume 0 has a spine only when owned', (tester) async {
+    await pumpShelf(tester, _entry([_volume(0), _volume(2)]));
+
+    expect(find.bySemanticsLabel('Tome 0, possédé'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tome 1, manquant'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tome 2, possédé'), findsOneWidget);
+  });
+
+  testWidgets('without a volume 0, the shelf starts at 1', (tester) async {
+    await pumpShelf(tester, _entry([_volume(1), _volume(2)]));
+
+    expect(find.bySemanticsLabel(RegExp('^Tome 0')), findsNothing);
+    expect(find.bySemanticsLabel('Tome 1, possédé'), findsOneWidget);
+  });
+
   testWidgets('a missing spine adds it, an owned one opens it', (tester) async {
     final added = await pumpShelf(tester, _entry([_volume(1), _volume(3)]));
 

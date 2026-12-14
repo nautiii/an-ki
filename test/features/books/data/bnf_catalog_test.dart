@@ -888,8 +888,20 @@ void main() {
       });
 
       expect(await catalog.searchVolume(' "*" ', 3), isEmpty);
-      expect(await catalog.searchVolume('One Piece', 0), isEmpty);
+      expect(await catalog.searchVolume('One Piece', -1), isEmpty);
       expect(calls, 0);
+    });
+
+    test('a volume 0 is searched', () async {
+      late Uri sent;
+      final catalog = catalogReturning((request) {
+        sent = request.url;
+        return xml(fixture('bnf_no_record.xml'));
+      });
+
+      await catalog.searchVolume('Jujutsu Kaisen', 0);
+
+      expect(sent.queryParameters['query'], 'bib.title all "Jujutsu Kaisen 0"');
     });
 
     test('reads every record of a real answer, ISBN or not', () async {

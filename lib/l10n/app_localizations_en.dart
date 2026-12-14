@@ -1538,7 +1538,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String classifyNumberError(int max) {
-    return 'A number between 1 and $max';
+    return 'A number between 0 and $max';
   }
 
   @override
@@ -1723,7 +1723,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rangesEmpty => 'Enter at least one volume';
 
   @override
-  String get rangesMalformed => 'Numbers from 1, like 1-12, 15';
+  String get rangesMalformed => 'Numbers and ranges, like 1-12, 15';
 
   @override
   String get rangesInverted => 'A range goes from low to high: 1-12';

@@ -154,7 +154,7 @@ void main() {
     test('an out-of-range structured number falls back to the title', () {
       expect(
         guessVolume(
-          record('One Piece T3', seriesTitle: 'One Piece', seriesNumber: 0),
+          record('One Piece T3', seriesTitle: 'One Piece', seriesNumber: 5000),
         ),
         const VolumeGuess(
           seriesName: 'One Piece',
@@ -545,7 +545,6 @@ void main() {
 
     test('a subtitle without a number gives nothing', () {
       expect(guessVolume(record('Naruto', subtitle: 'Le retour')), isNull);
-      expect(guessVolume(record('Naruto', subtitle: '0')), isNull);
       expect(guessVolume(record('Naruto', subtitle: '1999')), isNull);
     });
 
@@ -704,12 +703,7 @@ void main() {
     });
 
     test('a number out of range', () {
-      for (final title in [
-        'Série - Tome 0',
-        'Série T2024',
-        'Série - Tome 1001',
-        'Série #0',
-      ]) {
+      for (final title in ['Série T2024', 'Série - Tome 1001', 'Série #1001']) {
         expect(guessVolume(record(title)), isNull, reason: title);
       }
     });
@@ -722,6 +716,28 @@ void main() {
   });
 
   group('limits', () {
+    test('a subtitle « 0 » is the volume 0', () {
+      expect(guessVolume(record('Naruto', subtitle: '0'))?.number, 0);
+    });
+
+    test('a volume 0 is a volume of its series', () {
+      for (final title in ['Jujutsu Kaisen - Tome 0', 'Jujutsu Kaisen #0']) {
+        final guess = guessVolume(record(title));
+        expect(guess?.seriesName, 'Jujutsu Kaisen', reason: title);
+        expect(guess?.number, 0, reason: title);
+      }
+      expect(
+        guessVolume(
+          record(
+            'Jujutsu Kaisen',
+            seriesTitle: 'Jujutsu Kaisen',
+            seriesNumber: 0,
+          ),
+        )?.number,
+        0,
+      );
+    });
+
     test('the largest volume number is accepted', () {
       expect(
         guessVolume(record('Série T1000')),
@@ -791,7 +807,6 @@ void main() {
         'Spirou Numéro 10.5',
         'T1-T3',
         'Tome 1 et 2',
-        'Jujutsu Kaisen - Tome 0',
         'One Piece - Tome 9999',
       ]) {
         expect(isOutsideNumbering(title), isTrue, reason: title);
@@ -807,6 +822,7 @@ void main() {
         'Tome 7. 2e partie',
         'Tome 3 : 1.5 million',
         'Tome 5 - 2 cœurs',
+        'Jujutsu Kaisen - Tome 0',
       ]) {
         expect(isOutsideNumbering(title), isFalse, reason: title);
       }

@@ -135,9 +135,7 @@ class _ClassifySheetState extends ConsumerState<ClassifySheet> {
 
   int? get _parsedNumber {
     final value = int.tryParse(_number.text.trim());
-    return value != null && value >= 1 && value <= maxVolumeNumber
-        ? value
-        : null;
+    return value != null && isVolumeNumber(value) ? value : null;
   }
 
   /// Une série choisie (créer : un nom qui en est un), un numéro valable.

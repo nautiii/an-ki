@@ -32,7 +32,7 @@ enum VolumeRangesProblem {
   /// Rien de saisi.
   empty,
 
-  /// Un morceau n'est pas un numéro ni un intervalle (`abc`, `1-`, `0`).
+  /// Un morceau n'est pas un numéro ni un intervalle (`abc`, `1-`, `-3`).
   malformed,
 
   /// Un intervalle à l'envers (`12-1`).
@@ -72,7 +72,7 @@ VolumeRanges parseVolumeRanges(String input) {
     }
     final from = int.parse(match.group(1)!);
     final to = match.group(2) == null ? from : int.parse(match.group(2)!);
-    if (from < 1 || to < 1) {
+    if (from < minVolumeNumber || to < minVolumeNumber) {
       return const RejectedVolumeRanges(problem: VolumeRangesProblem.malformed);
     }
     if (to < from) {

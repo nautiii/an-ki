@@ -271,14 +271,26 @@ void main() {
 
     await tester.tap(find.text('One Piece'));
     await tester.pump();
-    expect(find.text('Un numéro entre 1 et 1000'), findsNothing);
+    expect(find.text('Un numéro entre 0 et 1000'), findsNothing);
 
     await tester.enterText(field('Numéro du tome'), '1001');
     await tester.pump();
 
-    expect(find.text('Un numéro entre 1 et 1000'), findsOneWidget);
+    expect(find.text('Un numéro entre 0 et 1000'), findsOneWidget);
     expect(save(tester).onPressed, isNull);
     expect(repository.volumes.single.seriesId, isNull);
+  });
+
+  testWidgets('a volume 0 can be filed', (tester) async {
+    await openSheet(tester);
+
+    await tester.tap(find.text('One Piece'));
+    await tester.pump();
+    await tester.enterText(field('Numéro du tome'), '0');
+    await tester.pump();
+
+    expect(find.text('Un numéro entre 0 et 1000'), findsNothing);
+    expect(save(tester).onPressed, isNotNull);
   });
 
   testWidgets('puts the volume in an existing series', (tester) async {

@@ -32,10 +32,15 @@ void main() {
       });
     });
 
+    test('reads a volume 0', () {
+      expect(parseVolumeNumber('0'), 0);
+      expect(parseVolumeNumber('Tome 0'), 0);
+    });
+
     test('rejects what is not one whole volume number', () {
       for (final text in [
         '',
-        '0',
+        '-1',
         '1001',
         '10.5',
         '10,5',

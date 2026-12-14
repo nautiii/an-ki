@@ -131,8 +131,8 @@ void main() {
       expect(entry.nextToBuy, 1);
     });
 
-    test('a number out of 1 to maxVolumeNumber is unclassified', () {
-      for (final number in [0, -1, -3, maxVolumeNumber + 1, 2000000000]) {
+    test('a number out of 0 to maxVolumeNumber is unclassified', () {
+      for (final number in [-1, -3, maxVolumeNumber + 1, 2000000000]) {
         final shelf = shelfOf(
           [series('op')],
           [
@@ -146,6 +146,34 @@ void main() {
         expect(shelf.entries.single.nextToBuy, 3, reason: '$number');
       }
     });
+  });
+
+  test('ownedThroughLast leaves the volume 0 out', () {
+    final entry = shelfOf([
+      series('jk'),
+    ], owning('jk', [0, 1, 2, 3])).entries.single;
+    expect(ownedThroughLast(entry), 3);
+  });
+
+  test('a volume 0 is owned, never a hole nor the next to buy', () {
+    final only = shelfOf([series('jk')], owning('jk', [0])).entries.single;
+    expect(only.owned, [0]);
+    expect(only.holes, isEmpty);
+    expect(only.nextToBuy, 1);
+
+    final withOthers = shelfOf([
+      series('jk'),
+    ], owning('jk', [0, 1, 3])).entries.single;
+    expect(withOthers.owned, [0, 1, 3]);
+    expect(withOthers.holes, [2]);
+    expect(withOthers.nextToBuy, 2);
+
+    // Sans tome 0 : il ne manque pas.
+    final without = shelfOf([
+      series('jk'),
+    ], owning('jk', [1, 2])).entries.single;
+    expect(without.holes, isEmpty);
+    expect(without.nextToBuy, 3);
   });
 
   group('cover', () {

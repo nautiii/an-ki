@@ -170,10 +170,10 @@ void main() {
             addedAt: DateTime(2026, 11, 9),
           ),
           Volume(
-            id: 'zero',
+            id: 'negative',
             seriesId: 's1',
-            number: 0,
-            title: 'Zéro',
+            number: -1,
+            title: 'Négatif',
             authors: const [],
             lookup: LookupState.found,
             addedAt: DateTime(2026, 11, 9),
@@ -200,7 +200,7 @@ void main() {
       expect(shelf.entries, isEmpty);
       expect(shelf.unclassified.map((v) => v.id).toSet(), {
         'none',
-        'zero',
+        'negative',
         'big',
       });
     });

@@ -1557,7 +1557,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String classifyNumberError(int max) {
-    return 'Un numéro entre 1 et $max';
+    return 'Un numéro entre 0 et $max';
   }
 
   @override
@@ -1744,7 +1744,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rangesEmpty => 'Indiquez au moins un tome';
 
   @override
-  String get rangesMalformed => 'Des numéros à partir de 1, comme 1-12, 15';
+  String get rangesMalformed => 'Des numéros et des plages, comme 1-12, 15';
 
   @override
   String get rangesInverted =>

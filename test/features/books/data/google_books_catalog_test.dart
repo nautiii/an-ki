@@ -403,8 +403,20 @@ void main() {
       });
 
       expect(await catalog.searchVolume(' -- ', 3), isEmpty);
-      expect(await catalog.searchVolume('One Piece', 0), isEmpty);
+      expect(await catalog.searchVolume('One Piece', -1), isEmpty);
       expect(calls, 0);
+    });
+
+    test('a volume 0 is searched', () async {
+      Uri? sent;
+      final catalog = catalogReturning((request) {
+        sent = request.url;
+        return json200({'totalItems': 0});
+      });
+
+      await catalog.searchVolume('Jujutsu Kaisen', 0);
+
+      expect(sent?.queryParameters['q'], 'intitle:"Jujutsu Kaisen" 0');
     });
 
     test('keeps the French editions only, as Google gives them', () async {

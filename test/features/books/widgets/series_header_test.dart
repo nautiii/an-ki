@@ -72,6 +72,53 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a volume 0 is not counted against the last one', (tester) async {
+    await tester.pumpHarness(
+      SingleChildScrollView(
+        child: SeriesHeader(entry: _entry([0, 1, 2, 3]), topInset: 0),
+      ),
+    );
+
+    expect(find.text('3 tomes sur 3'), findsOneWidget);
+  });
+
+  testWidgets('only a volume 0: no « 1 tome sur 0 »', (tester) async {
+    await tester.pumpHarness(
+      SingleChildScrollView(
+        child: SeriesHeader(entry: _entry([0]), topInset: 0),
+      ),
+    );
+
+    expect(find.text('0'), findsOneWidget);
+    expect(find.textContaining('sur 0'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TalkBack counts without the volume 0 either', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpHarness(
+      SingleChildScrollView(
+        child: SeriesHeader(entry: _entry([0]), topInset: 0),
+      ),
+    );
+    expect(find.bySemanticsLabel('Blacksad, dernier tome 0'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('TalkBack reads a volume 0 out of the count', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpHarness(
+      SingleChildScrollView(
+        child: SeriesHeader(entry: _entry([0, 1, 2, 3]), topInset: 0),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel('Blacksad, 3 tomes sur 3, dernier tome 3'),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
   testWidgets('an empty series has no big number', (tester) async {
     await tester.pumpHarness(
       SingleChildScrollView(

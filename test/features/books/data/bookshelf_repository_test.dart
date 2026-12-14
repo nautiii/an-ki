@@ -670,14 +670,20 @@ void main() {
       );
       await repository.saveScannedVolume(
         'u1',
+        _volume('negative', seriesId: 's1', number: -1),
+      );
+      await repository.saveScannedVolume(
+        'u1',
         _volume('big', seriesId: 's1', number: 1001),
       );
 
       await repository.deleteSeries('u1', 's1');
 
       expect((await seriesOf('u1').doc('s1').get()).exists, isFalse);
+      // Le tome 0 est un tome de la série : il part avec elle.
       expect((await volumesOf('u1').doc('ok').get()).exists, isFalse);
-      for (final id in ['none', 'zero', 'big']) {
+      expect((await volumesOf('u1').doc('zero').get()).exists, isFalse);
+      for (final id in ['none', 'negative', 'big']) {
         final data = (await volumesOf('u1').doc(id).get()).data()!;
         expect(data.containsKey('seriesId'), isFalse, reason: id);
         expect(data.containsKey('number'), isFalse, reason: id);

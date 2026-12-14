@@ -295,7 +295,7 @@ class BookshelfRepository {
   /// Vrai pour un numéro que l'étagère range dans sa série (`shelfOf`).
   /// Lu comme `_volumeFromDoc` le lit (`3.0` compte pour 3).
   static bool _isShelved(int? number) =>
-      number != null && number >= 1 && number <= maxVolumeNumber;
+      number != null && isVolumeNumber(number);
 
   /// Marque la série [seriesId] terminée ([complete]) ou non.
   Future<void> setSeriesComplete(

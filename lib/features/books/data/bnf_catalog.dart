@@ -75,7 +75,7 @@ class BnfCatalog {
     // Des mots seulement : la valeur entre dans une chaîne CQL entre
     // guillemets, où `"`, `\`, `*`, `?` et `^` ont un sens.
     final words = seriesName.replaceAll(_notWord, ' ').trim();
-    if (words.isEmpty || number < 1) return const [];
+    if (words.isEmpty || number < minVolumeNumber) return const [];
     final url = Uri.https('catalogue.bnf.fr', '/api/SRU', {
       'version': '1.2',
       'operation': 'searchRetrieve',

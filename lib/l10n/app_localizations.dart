@@ -2333,7 +2333,7 @@ abstract class AppLocalizations {
   /// Feuille de classement : numéro invalide
   ///
   /// In fr, this message translates to:
-  /// **'Un numéro entre 1 et {max}'**
+  /// **'Un numéro entre 0 et {max}'**
   String classifyNumberError(int max);
 
   /// Feuille de classement : enregistre la série et le numéro
@@ -2591,7 +2591,7 @@ abstract class AppLocalizations {
   /// Erreur : un morceau n'est ni un numéro ni une plage
   ///
   /// In fr, this message translates to:
-  /// **'Des numéros à partir de 1, comme 1-12, 15'**
+  /// **'Des numéros et des plages, comme 1-12, 15'**
   String get rangesMalformed;
 
   /// Erreur : plage à l'envers (12-1)

@@ -495,7 +495,7 @@ class ShelfEditor extends AsyncNotifier<void> {
   /// [numbers] qu'elle n'a pas, sans ISBN et en attente, aussitôt (hors ligne
   /// compris), puis lance leur recherche par série et numéro
   /// ([completePending]). Renvoie leurs ids, pour « Annuler » ; vide quand il
-  /// n'y a rien à ajouter (série inconnue, numéros déjà là ou hors de 1 à
+  /// n'y a rien à ajouter (série inconnue, numéros déjà là ou hors de 0 à
   /// `maxVolumeNumber`) ou hors session.
   List<String> addNumbers(String seriesId, List<int> numbers) {
     final uid = ref.read(currentUidProvider);
@@ -513,7 +513,7 @@ class ShelfEditor extends AsyncNotifier<void> {
     final now = ref.read(clockProvider)();
     final volumes = [
       for (final number in {...numbers})
-        if (number >= 1 && number <= maxVolumeNumber && !taken.contains(number))
+        if (isVolumeNumber(number) && !taken.contains(number))
           Volume(
             id: repository.newVolumeId(uid),
             seriesId: seriesId,

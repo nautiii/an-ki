@@ -43,7 +43,7 @@ class SeriesHeader extends ConsumerWidget {
     final url = entry.coverUrl;
     final hasImage = url != null && url.isNotEmpty;
     final last = entry.last;
-    final owned = entry.owned.length;
+    final owned = ownedThroughLast(entry);
 
     final backdrop = ClipRect(
       child: Stack(
@@ -115,7 +115,8 @@ class SeriesHeader extends ConsumerWidget {
     final label = [
       entry.series.name,
       if (last != null) ...[
-        l10n.seriesOwnedOf(owned, last),
+        // Le tome 0 seul : pas de « 1 tome sur 0 ».
+        if (last > 0) l10n.seriesOwnedOf(owned, last),
         l10n.a11ySeriesLast(last),
       ] else
         l10n.a11ySeriesEmpty,
@@ -172,14 +173,15 @@ class SeriesHeader extends ConsumerWidget {
                               color: colorScheme.onSurfaceVariant,
                             ),
                           ),
-                          Text(
-                            l10n.seriesOwnedOf(owned, last),
-                            style: textTheme.bodyMedium?.copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                          if (last > 0)
+                            Text(
+                              l10n.seriesOwnedOf(owned, last),
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
                         ],
                       ),
                     ],

@@ -82,7 +82,7 @@ class GoogleBooksCatalog {
   Future<List<BookMetadata>> searchVolume(String seriesName, int number) async {
     // Des mots seulement : la valeur entre entre guillemets dans `intitle:`.
     final words = seriesName.replaceAll(_notWord, ' ').trim();
-    if (words.isEmpty || number < 1) return const [];
+    if (words.isEmpty || number < minVolumeNumber) return const [];
     final url = Uri.https('www.googleapis.com', '/books/v1/volumes', {
       'q': 'intitle:"$words" $number',
       'langRestrict': 'fr',

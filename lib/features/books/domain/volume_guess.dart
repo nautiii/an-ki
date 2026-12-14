@@ -9,7 +9,7 @@ class const VolumeGuess({
   /// partie : ce sont d'autres séries.
   required final String seriesName,
 
-  /// Numéro du tome, entre 1 et [maxVolumeNumber].
+  /// Numéro du tome, entre 0 et [maxVolumeNumber].
   required final int number,
   required final GuessConfidence confidence,
 }) {
@@ -58,7 +58,7 @@ enum GuessConfidence {
 /// 3. « Édition originale » est retirée ; « Perfect Edition », « Deluxe »,
 ///    « Colossale », « Intégrale » restent dans le nom.
 /// 4. Un coffret, un hors-série, plusieurs tomes (« Tomes 1 à 3 »), un décimal
-///    (« Tome 10.5 »), un numéro hors de 1 à [maxVolumeNumber], un nombre sans
+///    (« Tome 10.5 »), un numéro hors de 0 à [maxVolumeNumber], un nombre sans
 ///    repère (« Fahrenheit 451 », « Final Fantasy VII ») : null, le livre reste
 ///    « à classer ».
 /// 5. Un livre que la BnF classe hors de la bande dessinée (`comics` faux :
@@ -90,8 +90,7 @@ VolumeGuess? _guessVolume(BookMetadata record) {
   final structuredNumber = record.seriesNumber;
   if (structuredName != null &&
       structuredNumber != null &&
-      structuredNumber >= 1 &&
-      structuredNumber <= maxVolumeNumber) {
+      isVolumeNumber(structuredNumber)) {
     return VolumeGuess(
       seriesName: structuredName,
       number: structuredNumber,
@@ -139,7 +138,7 @@ VolumeGuess? _guessVolume(BookMetadata record) {
   if (name == null || subtitle == null) return null;
   if (_bareNumber.hasMatch(subtitle)) {
     final number = int.parse(subtitle);
-    if (number < 1 || number > maxVolumeNumber) return null;
+    if (!isVolumeNumber(number)) return null;
     return VolumeGuess(
       seriesName: name,
       number: number,
@@ -220,7 +219,7 @@ _Marked? _findMarked(String text) {
       if (marker == 't' && !rawMarker.endsWith('.')) continue;
     }
     final number = roman ? parseRoman(raw) : int.tryParse(raw);
-    if (number == null || number < 1 || number > maxVolumeNumber) continue;
+    if (number == null || !isVolumeNumber(number)) continue;
     final after = text.substring(match.end);
     return _Marked(
       number: number,
@@ -274,7 +273,7 @@ final _excluded = RegExp(
 
 /// Vrai quand [title] décrit un livre hors de la numérotation d'une série :
 /// un coffret, un hors-série, plusieurs tomes (« Tomes 1 à 3 »), un décimal
-/// (« Tome 10.5 »), un numéro hors de 1 à [maxVolumeNumber] (« Tome 0 »).
+/// (« Tome 10.5 »), un numéro hors de 0 à [maxVolumeNumber] (« Tome 1001 »).
 /// `guessVolume` n'en devine rien ; on ne propose pas non plus d'en faire
 /// une série.
 bool isOutsideNumbering(String title) {
@@ -284,7 +283,7 @@ bool isOutsideNumbering(String title) {
   }
   for (final match in _marker.allMatches(cleaned)) {
     final number = int.tryParse(match.group(2)!);
-    if (number != null && (number < 1 || number > maxVolumeNumber)) {
+    if (number != null && !isVolumeNumber(number)) {
       return true;
     }
   }

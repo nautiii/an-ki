@@ -1353,9 +1353,10 @@ void main() {
         final container = makeContainer();
         await settle(container);
 
-        // « Acheté » : le tome paru ; le 3 est déjà là, 0 et au-delà du maximum n'existent pas.
+        // « Acheté » : le tome paru ; le 3 est déjà là, -1 et au-delà du
+        // maximum n'existent pas.
         final added = editorOf(container)
-            .addNumbers('s1', [4, 3, 4, 0, maxVolumeNumber + 1]);
+            .addNumbers('s1', [4, 3, 4, -1, maxVolumeNumber + 1]);
 
         expect(added, hasLength(1));
         await pumpEventQueue(times: 200);
