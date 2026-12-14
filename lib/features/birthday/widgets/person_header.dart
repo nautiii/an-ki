@@ -5,7 +5,7 @@ import 'package:an_ki/features/birthday/domain/birthday_dates.dart';
 import 'package:an_ki/features/birthday/domain/birthday_wishes.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_hero.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// En-tête de la page d'une personne : la carte du héros de l'accueil (S1),
 /// en plus grand, le nom en titre de la page.

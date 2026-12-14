@@ -1,5 +1,5 @@
 import 'package:an_ki/core/services/device_secure_storage.dart';
-import 'package:flutter/material.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Réglages propres à ce téléphone, hors du compte : ce que l'utilisateur y a

@@ -12,12 +12,13 @@ import 'package:an_ki/features/settings/screens/settings_screen.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/theme_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
 import '../support/fake_providers.dart';
+import '../support/finders.dart';
 import '../support/network_image_mock.dart';
 import '../support/probe_module.dart';
 
@@ -298,7 +299,7 @@ void main() {
       await tester.pumpApp(auth: FakeAuthRepository(user: MockUser()));
       await tester.settleApp();
 
-      await tester.tap(find.byTooltip('Paramètres'));
+      await tester.tap(find.byMaterialTooltip('Paramètres'));
       await tester.settleApp();
       await tester.tap(find.text('Se déconnecter'));
       await tester.settleApp();
@@ -323,7 +324,7 @@ void main() {
       await tester.tap(find.text('Commencer'));
       await tester.settleApp();
 
-      await tester.tap(find.byTooltip('Paramètres'));
+      await tester.tap(find.byMaterialTooltip('Paramètres'));
       await tester.settleApp();
       await tester.scrollUntilVisible(
         find.text('Supprimer mon compte'),

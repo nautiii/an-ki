@@ -240,8 +240,10 @@ flutter test build/ui_snapshots/_src/palette_audit_test.dart
   are `AppBarThemeData`, `InputDecorationThemeData`, `CardThemeData`, `DialogThemeData`;
   `SemanticsService.announce` is deprecated in favour of `sendAnnouncement`.
 - Material 3 Expressive isn't implemented in core Flutter: borrow its principles (springs, shape
-  contrast, emphasized type) and never add an M3E package without approval. Moving from Material
-  to the `material_ui` package is a separate migration, never part of a UI change.
+  contrast, emphasized type) and never add an M3E package without approval. Material comes from
+  the `material_ui` package (decision D9): import `package:material_ui/material_ui.dart`, never
+  `package:flutter/material.dart`; a `material_ui` upgrade is its own change, never part of a UI
+  change.
 - Nested `Scaffold`s show snackbars only in the outermost one: the shell's. That is why the nav
   bar is its `bottomNavigationBar` (`extendBody`): floating snackbars land above it, and tab
   content gets the bar's height in `MediaQuery.paddingOf(context).bottom` — pad scrollables

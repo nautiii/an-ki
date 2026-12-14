@@ -8,7 +8,7 @@ import 'package:an_ki/features/birthday/providers/birthday_editor.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_reminders_picker.dart';
 import 'package:an_ki/features/birthday/widgets/reminder_lead_display.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Les rappels d'une personne sur une ligne : « Comme d'habitude », « Aucun

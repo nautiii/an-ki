@@ -1,5 +1,5 @@
 import 'package:an_ki/features/auth/widgets/auth_form.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/test_harness.dart';
@@ -45,11 +45,11 @@ void main() {
       await pumpField(tester);
 
       expect(obscured(tester), isTrue);
-      await tester.tap(find.byTooltip('Afficher le mot de passe'));
+      await tester.tap(find.byMaterialTooltip('Afficher le mot de passe'));
       await tester.pump();
 
       expect(obscured(tester), isFalse);
-      await tester.tap(find.byTooltip('Masquer le mot de passe'));
+      await tester.tap(find.byMaterialTooltip('Masquer le mot de passe'));
       await tester.pump();
 
       expect(obscured(tester), isTrue);

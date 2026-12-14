@@ -14,13 +14,14 @@ import 'package:an_ki/features/birthday/widgets/add_birthday_sheet.dart';
 import 'package:an_ki/features/books/screens/shelf_screen.dart';
 import 'package:an_ki/features/settings/screens/settings_screen.dart';
 import 'package:an_ki/features/user/providers/user_profile_editor.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fake_mobile_scanner_platform.dart';
 import '../../support/fake_providers.dart';
+import '../../support/finders.dart';
 import '../../support/network_image_mock.dart';
 import '../../support/probe_module.dart';
 
@@ -81,7 +82,7 @@ void main() {
     ) async {
       await mockNetworkImages(() async {
         await pumpSignedIn(tester);
-        final add = find.byTooltip('Ajouter un anniversaire');
+        final add = find.byMaterialTooltip('Ajouter un anniversaire');
         // À droite de la barre, à sa hauteur.
         final bar = tester.getRect(find.byType(BottomBar));
         expect(tester.getRect(add).left, greaterThan(bar.center.dx));
@@ -103,8 +104,8 @@ void main() {
         await tester.tap(barIcon(Icons.auto_stories_outlined));
         await tester.pumpAndSettle();
 
-        expect(find.byTooltip('Ajouter un anniversaire'), findsNothing);
-        await tester.tap(find.byTooltip('Scanner un livre'));
+        expect(find.byMaterialTooltip('Ajouter un anniversaire'), findsNothing);
+        await tester.tap(find.byMaterialTooltip('Scanner un livre'));
         await tester.pumpAndSettle();
         expect(tester.appRouter.state.matchedLocation, AppRoutes.booksScan);
       });
@@ -117,7 +118,7 @@ void main() {
     await mockNetworkImages(() async {
       await pumpSignedIn(tester);
 
-      await tester.tap(find.byTooltip('Ajouter un anniversaire'));
+      await tester.tap(find.byMaterialTooltip('Ajouter un anniversaire'));
       await tester.pumpAndSettle();
       expect(find.byType(BirthdayFormSheet), findsOneWidget);
 
@@ -258,7 +259,9 @@ void main() {
 
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(find.byType(BottomBar), findsNothing);
-        final add = tester.getRect(find.byTooltip('Ajouter un anniversaire'));
+        final add = tester.getRect(
+          find.byMaterialTooltip('Ajouter un anniversaire'),
+        );
         expect(add.right, greaterThan(800 - 100));
         expect(add.bottom, greaterThan(1200 - 100));
         // La place du bouton seul, pas celle d'une barre.
@@ -292,7 +295,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(BottomBar),
-            matching: find.byTooltip('Livres'),
+            matching: find.byMaterialTooltip('Livres'),
           ),
           findsOneWidget,
         );
@@ -343,7 +346,7 @@ void main() {
         await pumpSignedIn(tester);
         await tester.tap(barIcon(Icons.auto_stories_outlined));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Paramètres'));
+        await tester.tap(find.byMaterialTooltip('Paramètres'));
         await tester.pumpAndSettle();
 
         await setBooks(tester, enabled: false);

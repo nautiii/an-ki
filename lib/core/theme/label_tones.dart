@@ -1,5 +1,5 @@
 import 'package:an_ki/core/theme/anki_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Teintes des étiquettes de l'utilisateur (catégories) : chaque graine donne
 /// une paire tonale accessible, en clair comme en sombre (identité §3.4).

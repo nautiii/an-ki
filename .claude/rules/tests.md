@@ -53,6 +53,8 @@ Per-layer patterns: architecture skill, `references/patterns.md` §14. UI checks
   it. Pin async data with `xProvider.overrideWithValue(const AsyncData(…))`. Cover loading, empty,
   data and error; accessibility with `meetsGuideline(androidTapTargetGuideline)`,
   `meetsGuideline(labeledTapTargetGuideline)` and `find.bySemanticsLabel`.
+  Tooltips: `find.byMaterialTooltip` (`test/support/finders.dart`), never `find.byTooltip`, which only
+  knows the framework's Tooltip and misses material_ui's when it is excluded from semantics.
 - The harness disables Riverpod's automatic retry (`retry: (_, _) => null`): a provider in error
   renders its error at once, with no retry timer left pending.
 - `test/architecture/` runs with the suite: a new feature is declared in `featureDependencies`;

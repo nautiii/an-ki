@@ -6,7 +6,7 @@ import 'package:an_ki/features/birthday/widgets/add_mode_switch.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_form_sheet.dart';
 import 'package:an_ki/features/birthday/widgets/quick_add_sheet.dart';
 import 'package:an_ki/features/user/providers/user_profile_editor.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Feuille d'ajout d'un anniversaire, en deux modes que l'utilisateur

@@ -4,7 +4,7 @@ import 'package:an_ki/features/reminders/providers/reminder_preferences_provider
 import 'package:an_ki/features/reminders/widgets/reminder_preferences_tiles.dart';
 import 'package:an_ki/features/reminders/widgets/reminders_tile.dart';
 import 'package:an_ki/features/settings/widgets/settings_section.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

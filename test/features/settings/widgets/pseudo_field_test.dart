@@ -2,7 +2,7 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/settings/widgets/pseudo_field.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
@@ -36,7 +36,7 @@ void main() {
     return users;
   }
 
-  Finder check() => find.byTooltip('Enregistrer le pseudo');
+  Finder check() => find.byMaterialTooltip('Enregistrer le pseudo');
 
   testWidgets('starts from the saved pseudo, without a check', (tester) async {
     await pumpField(tester);

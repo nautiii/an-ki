@@ -5,7 +5,7 @@ import 'package:an_ki/features/ideas/domain/idea.dart';
 import 'package:an_ki/features/ideas/domain/idea_failure.dart';
 import 'package:an_ki/features/ideas/providers/ideas_providers.dart';
 import 'package:an_ki/features/ideas/screens/ideas_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -68,7 +68,7 @@ void main() {
   testWidgets('adds an idea and closes the sheet at once', (tester) async {
     await pumpScreen(tester, ideas: const AsyncData([]));
 
-    await tester.tap(find.byTooltip('Ajouter une idée'));
+    await tester.tap(find.byMaterialTooltip('Ajouter une idée'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Vinyle');
     await tester.pump();
@@ -85,7 +85,7 @@ void main() {
     repository.failure = IdeaFailure.storage;
     await pumpScreen(tester, ideas: const AsyncData([]));
 
-    await tester.tap(find.byTooltip('Ajouter une idée'));
+    await tester.tap(find.byMaterialTooltip('Ajouter une idée'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Vinyle');
     await tester.pump();

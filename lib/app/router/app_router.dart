@@ -24,7 +24,7 @@ import 'package:an_ki/features/birthday/screens/groups_screen.dart';
 import 'package:an_ki/features/birthday/screens/person_screen.dart';
 import 'package:an_ki/features/ideas/widgets/person_ideas_section.dart';
 import 'package:an_ki/features/settings/screens/settings_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

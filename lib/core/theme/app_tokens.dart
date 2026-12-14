@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Espacements AnKi : grille de base 4dp, mise en page sur 8dp.
 ///

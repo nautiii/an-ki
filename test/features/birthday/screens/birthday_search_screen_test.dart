@@ -14,7 +14,7 @@ import 'package:an_ki/features/birthday/widgets/agenda_tile.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_form_sheet.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,10 +83,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(listedNames(tester), ['Hugo']);
 
-    await tester.tap(find.byTooltip('Effacer la recherche'));
+    await tester.tap(find.byMaterialTooltip('Effacer la recherche'));
     await tester.pumpAndSettle();
     expect(listedNames(tester), ['Léa', 'Hugo']);
-    expect(find.byTooltip('Effacer la recherche'), findsNothing);
+    expect(find.byMaterialTooltip('Effacer la recherche'), findsNothing);
   });
 
   testWidgets('highlights the letters found, accents aside', (tester) async {

@@ -4,7 +4,7 @@ import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/shelf_agenda.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// « Paru · pas encore chez vous » : en tête de l'étagère, les tomes sortis
 /// que l'on n'a pas, chacun avec « Acheté » (un toucher, « Annuler »

@@ -12,7 +12,7 @@ import 'package:an_ki/features/birthday/widgets/wish_bubble.dart';
 import 'package:an_ki/features/birthday/widgets/wish_text.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';

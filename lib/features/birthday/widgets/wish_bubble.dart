@@ -8,7 +8,7 @@ import 'package:an_ki/features/birthday/providers/birthday_wisher.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
 import 'package:an_ki/features/birthday/widgets/wish_message_section.dart';
 import 'package:an_ki/features/birthday/widgets/wish_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Le message qu'enverra « Souhaiter », en entier dans une bulle : le

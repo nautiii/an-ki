@@ -10,7 +10,7 @@ import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/widgets/release_date_sheet.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
 import 'package:an_ki/features/books/widgets/volume_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum _SpineKind { owned, missing, coming }
 

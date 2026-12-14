@@ -2,7 +2,7 @@ import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/features/auth/providers/sign_up_names_provider.dart';
 import 'package:an_ki/features/auth/screens/signup_screen.dart';
 import 'package:an_ki/features/auth/widgets/auth_form.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

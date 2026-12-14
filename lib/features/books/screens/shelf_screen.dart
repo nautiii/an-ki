@@ -24,7 +24,7 @@ import 'package:an_ki/features/books/widgets/shelf_undo.dart';
 import 'package:an_ki/features/books/widgets/to_buy_card.dart';
 import 'package:an_ki/features/books/widgets/upcoming_releases.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

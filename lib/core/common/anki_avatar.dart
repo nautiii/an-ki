@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:an_ki/core/theme/anki_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Avatar d'une personne : photo si disponible, sinon initiales sur une teinte
 /// stable dérivée du nom (comme Google Contacts). Décoratif : le nom est lu à côté.

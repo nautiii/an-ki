@@ -4,7 +4,7 @@ import 'package:an_ki/core/common/skeleton_box.dart';
 import 'package:an_ki/core/services/notification_service.dart';
 import 'package:an_ki/features/reminders/providers/reminder_preferences_provider.dart';
 import 'package:an_ki/features/reminders/widgets/reminders_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';

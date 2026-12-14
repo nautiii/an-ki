@@ -21,7 +21,7 @@ import 'package:an_ki/features/books/widgets/offline_banner.dart';
 import 'package:an_ki/features/books/widgets/release_date_sheet.dart';
 import 'package:an_ki/features/books/widgets/series_actions.dart';
 import 'package:an_ki/features/books/widgets/volume_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -542,7 +542,7 @@ void main() {
     );
 
     expect(find.text('Série introuvable'), findsOneWidget);
-    expect(find.byTooltip('Options de la série'), findsNothing);
+    expect(find.byMaterialTooltip('Options de la série'), findsNothing);
 
     await tester.tap(find.text("Retour à l'étagère"));
     await tester.pumpAndSettle();
@@ -620,7 +620,7 @@ void main() {
   ) async {
     final repository = filled();
     await pumpSeries(tester, repository);
-    await tester.tap(find.byTooltip('Options de la série'));
+    await tester.tap(find.byMaterialTooltip('Options de la série'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Renommer'));
     await tester.pumpAndSettle();
@@ -637,7 +637,7 @@ void main() {
   testWidgets('closes when deleted from its own menu', (tester) async {
     await pumpSeries(tester, filled());
 
-    await tester.tap(find.byTooltip('Options de la série'));
+    await tester.tap(find.byMaterialTooltip('Options de la série'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer la série'));
     await tester.pumpAndSettle();

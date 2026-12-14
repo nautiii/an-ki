@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:an_ki/features/books/widgets/cover_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/network_image_mock.dart';

@@ -3,7 +3,7 @@ import 'package:an_ki/app/modules/birthdays_module.dart';
 import 'package:an_ki/app/modules/books_module.dart';
 import 'package:an_ki/app/modules/module_activation.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 

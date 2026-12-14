@@ -4,7 +4,7 @@ import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/reminders/widgets/reminders_off_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/app_harness.dart';
@@ -103,7 +103,7 @@ void main() {
   ) async {
     await pumpCard(tester);
 
-    await tester.tap(find.byTooltip('Masquer'));
+    await tester.tap(find.byMaterialTooltip('Masquer'));
     await tester.pumpAndSettle();
 
     expect(card, findsNothing);

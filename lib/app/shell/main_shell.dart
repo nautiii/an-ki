@@ -7,7 +7,7 @@ import 'package:an_ki/app/shell/shell_branches.dart';
 import 'package:an_ki/core/common/bottom_bar.dart';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/features/user/providers/user_profile_editor.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

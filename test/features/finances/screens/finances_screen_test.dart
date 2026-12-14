@@ -19,7 +19,7 @@ import 'package:an_ki/features/finances/screens/finances_screen.dart';
 import 'package:an_ki/features/finances/widgets/import_result_sheet.dart';
 import 'package:an_ki/features/finances/widgets/operation_sheet.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -145,7 +145,7 @@ void main() {
       expect(find.text('Finances est verrouillé'), findsOneWidget);
       expect(find.text('Novembre 2026'), findsNothing);
       // Rien d'importable ni de déchiffré, verrouillé.
-      expect(find.byTooltip('Importer un relevé'), findsNothing);
+      expect(find.byMaterialTooltip('Importer un relevé'), findsNothing);
 
       biometrics.deviceAuthenticates = true;
       await tester.tap(find.text('Déverrouiller'));
@@ -158,7 +158,7 @@ void main() {
     testWidgets('the lock button closes Finances', (tester) async {
       await pumpScreen(tester);
 
-      await tester.tap(find.byTooltip('Verrouiller'));
+      await tester.tap(find.byMaterialTooltip('Verrouiller'));
       await tester.pumpAndSettle();
 
       expect(find.text('Finances est verrouillé'), findsOneWidget);
@@ -245,12 +245,12 @@ void main() {
     testWidgets('steps to the month before and back', (tester) async {
       await pumpScreen(tester);
 
-      await tester.tap(find.byTooltip('Mois précédent'));
+      await tester.tap(find.byMaterialTooltip('Mois précédent'));
       await tester.pumpAndSettle();
       expect(find.text('Octobre 2026'), findsOneWidget);
       expect(find.text('Cinéma Étoile'), findsNothing);
 
-      await tester.tap(find.byTooltip('Mois suivant'));
+      await tester.tap(find.byMaterialTooltip('Mois suivant'));
       await tester.pumpAndSettle();
       expect(find.text('Novembre 2026'), findsOneWidget);
     });
@@ -265,7 +265,7 @@ void main() {
       expect(find.text('Primeur du coin'), findsNothing);
       expect(find.text('Cinéma Étoile'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Toutes les catégories'));
+      await tester.tap(find.byMaterialTooltip('Toutes les catégories'));
       await tester.pumpAndSettle();
       expect(find.byType(InputChip), findsNothing);
       expect(find.text('Primeur du coin'), findsOneWidget);
@@ -319,7 +319,7 @@ void main() {
       await pumpScreen(tester);
       final gate = picker.gate = Completer<void>();
 
-      await tester.tap(find.byTooltip('Importer un relevé'));
+      await tester.tap(find.byMaterialTooltip('Importer un relevé'));
       await tester.pump();
       // Le sélecteur de fichiers ouvert plus de cinq minutes : Finances se
       // referme avant que le relevé arrive.
@@ -340,7 +340,7 @@ void main() {
       await pumpScreen(tester, screen: const _Tab());
       final gate = picker.gate = Completer<void>();
 
-      await tester.tap(find.byTooltip('Importer un relevé'));
+      await tester.tap(find.byMaterialTooltip('Importer un relevé'));
       await tester.pump();
       await tester.tap(find.text('Basculer'));
       await tester.pump();
@@ -362,7 +362,7 @@ void main() {
       picker.failure = FinanceFailure.unknownFormat;
       await pumpScreen(tester);
 
-      await tester.tap(find.byTooltip('Importer un relevé'));
+      await tester.tap(find.byMaterialTooltip('Importer un relevé'));
       await tester.pumpAndSettle();
 
       expect(

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:an_ki/core/theme/anki_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compte à rebours en orbite (signature S3) : une petite lune fait le tour
 /// d'un cercle fin autour de [child] (un nombre et son unité). L'arc parcouru

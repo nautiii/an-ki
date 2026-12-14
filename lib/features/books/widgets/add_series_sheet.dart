@@ -14,7 +14,7 @@ import 'package:an_ki/features/books/providers/shelf_providers.dart';
 import 'package:an_ki/features/books/widgets/book_sheet_header.dart';
 import 'package:an_ki/features/books/widgets/volume_range_preview.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

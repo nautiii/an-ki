@@ -3,7 +3,7 @@ import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/domain/shelf_agenda.dart';
 import 'package:an_ki/features/books/widgets/upcoming_releases.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/test_harness.dart';

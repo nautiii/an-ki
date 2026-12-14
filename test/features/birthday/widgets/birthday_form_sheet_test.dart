@@ -11,7 +11,7 @@ import 'package:an_ki/features/birthday/providers/birthday_editor.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_form_sheet.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -452,7 +452,7 @@ void main() {
     testWidgets('close button is wired', (tester) async {
       await pumpSheet(tester, RecordingBirthdayRepository());
 
-      await tester.tap(find.byTooltip('Fermer'));
+      await tester.tap(find.byMaterialTooltip('Fermer'));
       await tester.pumpAndSettle();
 
       expect(find.byType(BirthdayFormSheet), findsNothing);
@@ -582,7 +582,7 @@ void main() {
       final repository = RecordingBirthdayRepository();
       await pumpSheet(tester, repository, toEdit: editable());
 
-      await tester.tap(find.byTooltip('Supprimer'));
+      await tester.tap(find.byMaterialTooltip('Supprimer'));
       await tester.pumpAndSettle();
 
       // La feuille se ferme, sans boîte de dialogue ; rien n'est encore effacé.
@@ -625,7 +625,7 @@ void main() {
       tester.getSemantics(find.bySemanticsLabel('Choisir une photo')),
       isSemantics(isButton: true, hasTapAction: true),
     );
-    expect(find.byTooltip('Supprimer'), findsOneWidget);
+    expect(find.byMaterialTooltip('Supprimer'), findsOneWidget);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     semantics.dispose();

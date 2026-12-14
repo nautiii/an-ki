@@ -9,7 +9,7 @@ import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/widgets/release_date_sheet.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Le prochain tome sur la page d'une série, selon ce qu'on en sait :
 /// - annoncé : carte nuage, la date en grand, « dans 9 jours », la source,

@@ -2,7 +2,7 @@ import 'package:an_ki/app/modules/app_module.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/features/finances/providers/finance_data_hooks.dart';
 import 'package:an_ki/features/finances/screens/finances_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 /// Finances : la feature `finances`, éteinte par défaut et réservée aux

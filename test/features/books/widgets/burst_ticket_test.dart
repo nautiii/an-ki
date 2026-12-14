@@ -2,7 +2,7 @@ import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/providers/burst_scan.dart';
 import 'package:an_ki/features/books/widgets/burst_ticket.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/test_harness.dart';
@@ -137,9 +137,9 @@ void main() {
     await pumpTicket(tester, const [_op109, _lost, _op108]);
 
     await tester.tap(
-      find.byTooltip('Retirer les tomes 108 et 109 de One Piece'),
+      find.byMaterialTooltip('Retirer les tomes 108 et 109 de One Piece'),
     );
-    await tester.tap(find.byTooltip('Retirer ${_lost.isbn}'));
+    await tester.tap(find.byMaterialTooltip('Retirer ${_lost.isbn}'));
 
     expect(removed, [
       [_op109, _op108],

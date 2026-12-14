@@ -9,7 +9,7 @@ import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/display_name.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Widget de bootstrap au niveau application, monté une fois l'utilisateur

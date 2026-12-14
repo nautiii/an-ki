@@ -1,5 +1,5 @@
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// En-tête commun des feuilles Livres : un visuel à gauche (couverture, tuile
 /// date, icône), le titre de la feuille et une ligne d'explication. Le titre

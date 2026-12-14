@@ -1,5 +1,5 @@
 import 'package:an_ki/features/auth/widgets/auth_failure_text.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Annonce l'échec [error] d'une opération d'authentification : snackbar sur
 /// le fond d'erreur du thème, texte en `onError` pour rester lisible de jour

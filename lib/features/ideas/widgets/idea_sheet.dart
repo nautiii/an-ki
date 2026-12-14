@@ -7,7 +7,7 @@ import 'package:an_ki/features/ideas/domain/idea.dart';
 import 'package:an_ki/features/ideas/domain/idea_draft.dart';
 import 'package:an_ki/features/ideas/providers/idea_editor.dart';
 import 'package:an_ki/features/ideas/widgets/idea_actions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

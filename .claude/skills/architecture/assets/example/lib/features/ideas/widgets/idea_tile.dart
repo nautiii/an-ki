@@ -1,6 +1,6 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/features/ideas/domain/idea.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Ligne d'une idée. Widget « bête » : données en paramètres, actions en
 /// callbacks, aucun provider lu ici.

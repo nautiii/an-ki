@@ -5,7 +5,7 @@ import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/ideas/domain/idea.dart';
 import 'package:an_ki/features/ideas/widgets/idea_actions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 /// Une idée à offrir : son texte (2 lignes au plus, TalkBack lit tout), le

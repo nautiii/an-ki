@@ -1,7 +1,7 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/ideas/domain/idea_draft.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Le champ d'ajout en ligne, en bas de la liste (B4, C1) : Entrée ajoute et
 /// garde le clavier ouvert pour la suivante ; ✓ fait de même pour qui ne

@@ -4,7 +4,7 @@ import 'package:an_ki/app/modules/app_module.dart';
 import 'package:an_ki/app/modules/module_data_eraser.dart';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

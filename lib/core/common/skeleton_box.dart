@@ -1,5 +1,5 @@
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bloc de squelette qui « respire » pendant un chargement, à la forme du
 /// contenu attendu. Statique si l'utilisateur a coupé les animations.

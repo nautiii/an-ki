@@ -5,7 +5,7 @@ import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
 import 'package:an_ki/features/birthday/widgets/wish_years.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
@@ -66,14 +66,14 @@ void main() {
   testWidgets('only the birthday in progress can be removed', (tester) async {
     await pump(tester, lea(const [2024, 2025]));
 
-    expect(find.byTooltip('Retirer le vœu de 2025'), findsOneWidget);
-    expect(find.byTooltip('Retirer le vœu de 2024'), findsNothing);
+    expect(find.byMaterialTooltip('Retirer le vœu de 2025'), findsOneWidget);
+    expect(find.byMaterialTooltip('Retirer le vœu de 2024'), findsNothing);
   });
 
   testWidgets('removes it, with a way back', (tester) async {
     await pump(tester, lea(const [2025]));
 
-    await tester.tap(find.byTooltip('Retirer le vœu de 2025'));
+    await tester.tap(find.byMaterialTooltip('Retirer le vœu de 2025'));
     await tester.pumpAndSettle();
 
     expect(repository.unwished, [('lea', 2025)]);
@@ -89,7 +89,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await pump(tester, lea(const [2025]));
 
-    await tester.tap(find.byTooltip('Retirer le vœu de 2025'));
+    await tester.tap(find.byMaterialTooltip('Retirer le vœu de 2025'));
     await tester.pump();
 
     expect(

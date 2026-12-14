@@ -15,7 +15,7 @@ import 'package:an_ki/features/birthday/domain/contact_import_preview.dart';
 import 'package:an_ki/features/birthday/providers/contact_import.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_display.dart';
 import 'package:an_ki/features/birthday/widgets/add_birthday_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

@@ -7,7 +7,7 @@ paths:
 
 # Navigation — go_router
 
-go_router 17.5.0, pinned: 18.x needs the `material_ui` split (decision D9). Patterns:
+go_router 18.2.1, on material_ui (decision D9). Patterns:
 architecture skill, `references/patterns.md` §12.
 
 - Paths are constants in `core/routing/app_routes.dart`. The table mapping them to screens is

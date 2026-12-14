@@ -2,7 +2,7 @@ import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/finances/domain/statement_import.dart';
 import 'package:an_ki/features/finances/widgets/finance_guard.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compte rendu d'un import : ce qui est arrivé, ce qui reste à faire, et le
 /// rappel que le fichier reste en clair dans les téléchargements.

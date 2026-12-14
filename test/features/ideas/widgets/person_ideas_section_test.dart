@@ -11,7 +11,7 @@ import 'package:an_ki/features/ideas/domain/idea_failure.dart';
 import 'package:an_ki/features/ideas/providers/ideas_provider.dart';
 import 'package:an_ki/features/ideas/widgets/idea_sheet.dart';
 import 'package:an_ki/features/ideas/widgets/person_ideas_section.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
@@ -122,7 +122,7 @@ void main() {
       ]);
       expect(find.text('etsy.com'), findsOneWidget);
       expect(find.text('Pour Tom'), findsNothing);
-      expect(find.byTooltip('Ouvrir le lien'), findsNWidgets(2));
+      expect(find.byMaterialTooltip('Ouvrir le lien'), findsNWidgets(2));
       expect(find.textContaining('Notez ce qui'), findsNothing);
     });
 
@@ -209,7 +209,7 @@ void main() {
       // La suivante, par ✓.
       await tester.enterText(field, 'Gants');
       await tester.pump();
-      await tester.tap(find.byTooltip('Ajouter'));
+      await tester.tap(find.byMaterialTooltip('Ajouter'));
       await tester.pumpAndSettle();
 
       expect(shownTitles(tester, ['Théière', 'Lampe de chevet', 'Gants']), [
@@ -370,7 +370,7 @@ void main() {
     testWidgets('opens the link, or says it could not', (tester) async {
       await pump(tester);
 
-      await tester.tap(find.byTooltip('Ouvrir le lien'));
+      await tester.tap(find.byMaterialTooltip('Ouvrir le lien'));
       await tester.pumpAndSettle();
       expect(links.opened, ['https://www.etsy.com/l']);
 

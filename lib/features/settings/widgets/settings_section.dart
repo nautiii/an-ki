@@ -1,5 +1,5 @@
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bloc des réglages : son titre, annoncé comme tel par TalkBack, puis ses
 /// lignes dans un même conteneur arrondi, séparées d'un filet. Chaque ligne

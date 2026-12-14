@@ -13,7 +13,7 @@ when"; changing one is a **system** change (brief + approval) and updates this f
 - D6 Typed failures + AsyncValue, no Result type
 - D7 State derives from the session
 - D8 Firestore: SDK cache as source of truth, optimistic writes, per-user paths
-- D9 Navigation: go_router, pinned to 17.x
+- D9 Navigation: go_router 18, on material_ui
 - D10 Executable architecture
 - D11 Scale-out path: packages only on real signals
 - D12 Background replan with workmanager
@@ -170,7 +170,7 @@ by read-before-write checks in repositories (which would duplicate them and dela
 or server-side account cleanup (Cloud Function / "Delete User Data" extension) becomes available
 — then client-side deletion shrinks.
 
-## D9 — Navigation: go_router, pinned to 17.x
+## D9 — Navigation: go_router 18, on material_ui
 
 **Decision.** go_router since M7 (2026-10-11), first planned for the first of B3 (notification
 actions), B4 (a person page addressed by id) or B5 (onboarding redirects), and brought forward
@@ -183,8 +183,19 @@ most apps and is feature-complete (bug fixes only). Notification taps that must 
 with a correct back stack — including from a cold start — are exactly where a Router helps: the
 « Souhaiter » action (B3) and the person page (B4, `/person/:id`) go through it.
 
-**How.** go_router 18 depends on the new `material_ui`/`cupertino_ui` packages, so 17.5.0 (the
-last 17.x, same API) is pinned until the Material decoupling migration. The `GoRouter` is built
+**How.** Material comes from the `material_ui` package and go_router is 18.x, which depends on
+it and on `cupertino_ui` (2026-12-14, before the move to Flutter 3.50, which deprecates
+`package:flutter/material.dart`). The two Materials don't share types: a widget reading the
+framework's `Theme` or `MaterialLocalizations` doesn't see the app's, so nothing imports
+`flutter/material.dart` any more (`test/architecture/` bans it in `lib/` and `test/`, and both
+Materials in `data/`). `material_ui` is
+pinned to 1.0.1, the framework's frozen Material copied as is, so the move changes nothing on
+screen on Android (`cupertino_ui`, transitive at 1.1.8, isn't frozen: check iOS once it builds);
+a later version is an upgrade of its own, checked with the ux-ui snapshots. Flutter
+3.47.9's gen-l10n doesn't know `material_ui` and still generates flutter_localizations'
+delegates, so `app.dart` and the test harnesses list `AppLocalizations.delegate` and
+`GlobalMaterialLocalizations.delegates` from `material_ui` themselves, until Flutter 3.50's
+gen-l10n generates them. The `GoRouter` is built
 once in `appRouterProvider`; Riverpod 3.4 had no `Listenable` adapter (3.5 exposes
 `provider.listenable`, watch or listen only), so a `ValueNotifier` fed
 by `ref.listen(authAccessProvider)` is its `refreshListenable`, and the pure `accessRedirect`
@@ -193,7 +204,8 @@ are a `StatefulShellRoute` whose container keeps every running module's branch m
 cross-fades the current one (as before, honouring disabled animations); go_router_builder is
 out (build_runner).
 
-**Revisit when** the Material decoupling lands (move to go_router 18+).
+**Revisit when** Flutter 3.50 is in (back to `AppLocalizations.localizationsDelegates`), or
+`material_ui` moves past 1.0.1 (check every sheet, dialog and tab on screen).
 
 ## D10 — Executable architecture
 
@@ -279,11 +291,12 @@ knows every feature (D1); a registry there adds a file per module and nothing to
   `accessRedirect`, sends a deep link to an inactive module to the first active root; the
   `refreshListenable` combines access and modules; a deactivated branch is unmounted.
   As built (2026-11-09): the modules part of the `refreshListenable` is « the activation
-  became known » only. go_router 17.5 re-runs a refresh's redirect on the base location of
+  became known » only. go_router 17.5 and 18.2.1 (checked 2026-12-14) re-run a refresh's
+  redirect on the base location of
   the stack (a push keeps the base URI) and a changed result replaces the whole stack, so a
   module turned off from Réglages › Modules, opened above its tab, would close that screen.
   The shell leaves an inactive current branch itself, once it is the page in front. Revisit
-  with go_router 18+.
+  if a go_router release changes how a refresh re-parses the current route.
 - Effects (`reminderSyncProvider` for Anniversaires) are watched by `app/` only while their
   module is active. A disabled module builds nothing and runs nothing.
 - Settings: `SettingsScreen` receives `moduleSections`, a slot `app/` fills with the active

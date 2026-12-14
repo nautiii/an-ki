@@ -14,7 +14,7 @@ import 'package:an_ki/features/books/screens/book_scanner_screen.dart';
 import 'package:an_ki/features/books/widgets/classify_sheet.dart';
 import 'package:an_ki/features/books/widgets/isbn_entry_sheet.dart';
 import 'package:an_ki/features/books/widgets/volume_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -205,7 +205,7 @@ void main() {
       await settle(tester);
 
       await tester.tap(
-        find.byTooltip('Retirer les tomes 108 et 109 de One Piece'),
+        find.byMaterialTooltip('Retirer les tomes 108 et 109 de One Piece'),
       );
       await tester.pump();
 
@@ -496,8 +496,8 @@ void main() {
       await pumpScreen(tester);
       await tester.pump();
 
-      expect(find.byTooltip('Allumer la lampe'), findsOneWidget);
-      await tester.tap(find.byTooltip('Allumer la lampe'));
+      expect(find.byMaterialTooltip('Allumer la lampe'), findsOneWidget);
+      await tester.tap(find.byMaterialTooltip('Allumer la lampe'));
       await tester.pump();
       expect(platform.torchToggles, 1);
     });

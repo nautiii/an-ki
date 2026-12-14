@@ -6,7 +6,7 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/auth/widgets/auth_failure_text.dart';
 import 'package:an_ki/features/auth/widgets/auth_form.dart';
 import 'package:an_ki/features/settings/providers/account_deletion.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// « Supprimer mon compte », seule ligne à la couleur d'erreur : un dialogue

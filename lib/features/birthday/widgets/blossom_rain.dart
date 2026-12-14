@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Pluie de pétales de lotus et de prunier (signature S4) : une seule fois,
 /// [duration] au plus, à poser derrière le contenu. Décorative : ni toucher

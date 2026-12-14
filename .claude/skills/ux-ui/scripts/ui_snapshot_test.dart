@@ -46,7 +46,7 @@ import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -562,7 +562,13 @@ Future<ui.Image> _shoot(
               ? ThemeMode.dark
               : ThemeMode.light,
           locale: scene.locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          // gen-l10n de Flutter 3.47.9 ne connaît pas material_ui : les traductions
+          // Material viennent de material_ui. Revenir à
+          // AppLocalizations.localizationsDelegates avec Flutter 3.50.
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)

@@ -14,7 +14,7 @@ import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
 import 'package:an_ki/features/reminders/domain/reminder_offer.dart';
 import 'package:an_ki/features/reminders/providers/reminder_permission.dart';
 import 'package:an_ki/features/reminders/widgets/reminder_offer_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

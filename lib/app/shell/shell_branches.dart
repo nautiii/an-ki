@@ -1,5 +1,5 @@
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Onglets de la coquille : ceux de [live] restent montés pour garder leur
 /// état, seul [currentIndex] est visible et actif. Une branche absente de

@@ -28,7 +28,7 @@ import 'package:an_ki/features/birthday/widgets/wish_bubble.dart';
 import 'package:an_ki/features/birthday/widgets/wish_message_section.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -398,10 +398,10 @@ void main() {
       );
 
       expect(find.text('Message'), findsOneWidget);
-      expect(find.byTooltip('Appeler'), findsOneWidget);
+      expect(find.byMaterialTooltip('Appeler'), findsOneWidget);
       expect(find.text('Appeler'), findsNothing);
       // La carte est là, sans ses propres boutons.
-      expect(find.byTooltip('Options du contact'), findsOneWidget);
+      expect(find.byMaterialTooltip('Options du contact'), findsOneWidget);
     });
 
     testWidgets('linked, the day after: Message and Appeler once each', (
@@ -435,9 +435,11 @@ void main() {
 
       expect(find.text('Souhaité'), findsOneWidget);
       // Seul le vœu de l'anniversaire en cours s'annule.
-      expect(find.byTooltip('Retirer le vœu de 2025'), findsNothing);
-      await tester.ensureVisible(find.byTooltip('Retirer le vœu de 2026'));
-      await tester.tap(find.byTooltip('Retirer le vœu de 2026'));
+      expect(find.byMaterialTooltip('Retirer le vœu de 2025'), findsNothing);
+      await tester.ensureVisible(
+        find.byMaterialTooltip('Retirer le vœu de 2026'),
+      );
+      await tester.tap(find.byMaterialTooltip('Retirer le vœu de 2026'));
       await tester.pumpAndSettle();
 
       expect(repository.unwished, [('lea', 2026)]);
@@ -461,8 +463,10 @@ void main() {
       );
       await pumpPage(tester, person: lea(day: 12, wishedYears: [2026]));
 
-      await tester.ensureVisible(find.byTooltip('Retirer le vœu de 2026'));
-      await tester.tap(find.byTooltip('Retirer le vœu de 2026'));
+      await tester.ensureVisible(
+        find.byMaterialTooltip('Retirer le vœu de 2026'),
+      );
+      await tester.tap(find.byMaterialTooltip('Retirer le vœu de 2026'));
       await tester.pump();
 
       expect(
@@ -663,7 +667,7 @@ void main() {
   testWidgets('« Modifier » opens the edit sheet', (tester) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byTooltip('Modifier'));
+    await tester.tap(find.byMaterialTooltip('Modifier'));
     await tester.pumpAndSettle();
 
     expect(find.byType(BirthdayFormSheet), findsOneWidget);
@@ -674,9 +678,9 @@ void main() {
   ) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byTooltip('Modifier'));
+    await tester.tap(find.byMaterialTooltip('Modifier'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Supprimer'));
+    await tester.tap(find.byMaterialTooltip('Supprimer'));
     await tester.pumpAndSettle();
 
     expect(find.byType(BirthdayFormSheet), findsNothing);
@@ -692,14 +696,14 @@ void main() {
       await pumpPage(tester, birthdays: const AsyncLoading());
 
       expect(find.byType(SkeletonBox), findsWidgets);
-      expect(find.byTooltip('Modifier'), findsNothing);
+      expect(find.byMaterialTooltip('Modifier'), findsNothing);
     });
 
     testWidgets('a person no longer there', (tester) async {
       await pumpPage(tester, id: 'gone');
 
       expect(find.text('Anniversaire introuvable'), findsOneWidget);
-      expect(find.byTooltip('Modifier'), findsNothing);
+      expect(find.byMaterialTooltip('Modifier'), findsNothing);
 
       await tester.tap(find.text("Retour à l'accueil"));
       await tester.pumpAndSettle();

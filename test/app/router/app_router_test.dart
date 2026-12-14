@@ -32,13 +32,14 @@ import 'package:an_ki/features/settings/screens/settings_screen.dart';
 import 'package:an_ki/features/settings/widgets/guest_backup_card.dart';
 import 'package:an_ki/features/settings/widgets/settings_section.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fake_mobile_scanner_platform.dart';
 import '../../support/fake_providers.dart';
+import '../../support/finders.dart';
 import '../../support/network_image_mock.dart';
 import '../../support/probe_module.dart';
 
@@ -140,7 +141,7 @@ void main() {
               .initialCategoryId,
           isNull,
         );
-        await tester.tap(find.byTooltip('Retour'));
+        await tester.tap(find.byMaterialTooltip('Retour'));
         await tester.pumpAndSettle();
 
         // Ouverte depuis un groupe, la recherche le reçoit.
@@ -152,7 +153,7 @@ void main() {
               .initialCategoryId,
           'fam',
         );
-        await tester.tap(find.byTooltip('Retour'));
+        await tester.tap(find.byMaterialTooltip('Retour'));
         await tester.pumpAndSettle();
         expect(find.byType(ShelfScreen), findsOneWidget);
 
@@ -364,12 +365,12 @@ void main() {
       await tester.settleApp();
       expect(find.byType(SignUpScreen), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Retour'));
+      await tester.tap(find.byMaterialTooltip('Retour'));
       await tester.settleApp();
       expect(find.byType(SignUpScreen), findsNothing);
       expect(find.byType(AuthChoiceScreen), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Retour'));
+      await tester.tap(find.byMaterialTooltip('Retour'));
       await tester.settleApp();
       expect(find.byType(AuthChoiceScreen), findsNothing);
       expect(find.byType(WelcomeScreen), findsOneWidget);

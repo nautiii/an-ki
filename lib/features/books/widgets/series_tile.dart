@@ -6,7 +6,7 @@ import 'package:an_ki/features/books/domain/next_volume_status.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Une série dans la liste de l'étagère (dans un `ShelfGroup`) : couverture,

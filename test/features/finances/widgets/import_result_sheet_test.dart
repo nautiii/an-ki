@@ -1,7 +1,7 @@
 import 'package:an_ki/features/finances/domain/month_id.dart';
 import 'package:an_ki/features/finances/domain/statement_import.dart';
 import 'package:an_ki/features/finances/widgets/import_result_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';

@@ -1,5 +1,5 @@
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// État vide AnKi : illustration, titre, raison d'agir, action principale et
 /// secondaire. Volontairement « dumb » : textes et callbacks viennent de l'écran.

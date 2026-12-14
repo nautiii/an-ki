@@ -11,7 +11,7 @@ import 'package:an_ki/features/books/providers/volume_lookup.dart';
 import 'package:an_ki/features/books/screens/shelf_inbox_screen.dart';
 import 'package:an_ki/features/books/widgets/classify_sheet.dart';
 import 'package:an_ki/features/books/widgets/volume_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -194,7 +194,7 @@ void main() {
     );
     await pumpInbox(tester, repository);
 
-    expect(find.byTooltip('Autre série'), findsNothing);
+    expect(find.byMaterialTooltip('Autre série'), findsNothing);
     expect(
       find.bySemanticsLabel(
         'Tome 13 déjà dans One Piece, choisir où ranger ce tome',
@@ -275,7 +275,7 @@ void main() {
   testWidgets('« Autre série » opens the whole classification', (tester) async {
     await pumpInbox(tester, filled());
 
-    await tester.tap(find.byTooltip('Autre série'));
+    await tester.tap(find.byMaterialTooltip('Autre série'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ClassifySheet), findsOneWidget);

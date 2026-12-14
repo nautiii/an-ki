@@ -1,7 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:an_ki/core/theme/anki_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Un rond de verre dépoli sous un bouton d'icône ([child] : `BackButton`,
 /// `IconButton`, menu) posé sur une image : l'en-tête flouté d'une série.

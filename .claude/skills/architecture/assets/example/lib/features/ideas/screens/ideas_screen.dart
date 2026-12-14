@@ -7,7 +7,7 @@ import 'package:an_ki/features/ideas/providers/ideas_providers.dart';
 import 'package:an_ki/features/ideas/widgets/add_idea_sheet.dart';
 import 'package:an_ki/features/ideas/widgets/idea_failure_text.dart';
 import 'package:an_ki/features/ideas/widgets/idea_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Liste des idées cadeaux : rend l'état des providers, délègue les actions.

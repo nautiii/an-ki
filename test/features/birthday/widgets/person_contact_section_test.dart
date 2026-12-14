@@ -9,7 +9,7 @@ import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/widgets/person_contact_section.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
@@ -127,7 +127,7 @@ void main() {
     links.links['u1'] = {'lea': _link};
     await pump(tester);
 
-    await tester.tap(find.byTooltip('Options du contact'));
+    await tester.tap(find.byMaterialTooltip('Options du contact'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Délier'));
     await tester.pumpAndSettle();
@@ -151,7 +151,7 @@ void main() {
     links.links['u1'] = {'lea': _link};
     await pump(tester);
 
-    await tester.tap(find.byTooltip('Options du contact'));
+    await tester.tap(find.byMaterialTooltip('Options du contact'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Délier'));
     await tester.pumpAndSettle();
@@ -181,7 +181,7 @@ void main() {
     phone.picked = const PickedPhone(number: '0699999999', contactName: '');
     await pump(tester);
 
-    await tester.tap(find.byTooltip('Options du contact'));
+    await tester.tap(find.byMaterialTooltip('Options du contact'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Changer de contact'));
     await tester.pumpAndSettle();
@@ -202,7 +202,7 @@ void main() {
       expect(find.text('Léa M.'), findsOneWidget);
       expect(find.text('Message'), findsNothing);
       expect(find.text('Appeler'), findsNothing);
-      expect(find.byTooltip('Options du contact'), findsOneWidget);
+      expect(find.byMaterialTooltip('Options du contact'), findsOneWidget);
     });
 
     testWidgets('the day after, leaves Message to the late wish', (
@@ -320,7 +320,7 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byTooltip('Options du contact'));
+    await tester.tap(find.byMaterialTooltip('Options du contact'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Délier'));
     await tester.pumpAndSettle();

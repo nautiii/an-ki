@@ -16,7 +16,7 @@ import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/widgets/belated_wish.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -222,7 +222,7 @@ void main() {
   testWidgets('marks yesterday wished, and undoes it', (tester) async {
     await pumpBelated(tester, [bornOn(12, 31)]);
 
-    await tester.tap(find.byTooltip('Déjà souhaité'));
+    await tester.tap(find.byMaterialTooltip('Déjà souhaité'));
     await tester.pump();
 
     expect(repository.wished, [('nina', 2026)]);
@@ -256,7 +256,7 @@ void main() {
         hasTapAction: true,
       ),
     );
-    expect(find.byTooltip('Déjà souhaité'), findsOneWidget);
+    expect(find.byMaterialTooltip('Déjà souhaité'), findsOneWidget);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     semantics.dispose();

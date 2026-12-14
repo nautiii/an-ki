@@ -4,7 +4,7 @@ import 'package:an_ki/features/auth/data/auth_repository.dart';
 import 'package:an_ki/features/auth/domain/biometric_lock.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/auth/screens/auth_choice_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -108,7 +108,7 @@ void main() {
       expect(find.text('Login Route'), findsOneWidget);
 
       // Poussées par-dessus : le retour revient ici.
-      await tester.tap(find.byTooltip('Retour'));
+      await tester.tap(find.byMaterialTooltip('Retour'));
       await tester.pumpAndSettle();
       await tester.tap(find.text("S'inscrire"));
       await tester.pumpAndSettle();

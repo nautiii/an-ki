@@ -3,7 +3,7 @@ import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/label_tones.dart';
 import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/stable_hash.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Rendu d'une [BirthdayCategory] : icône, teinte et libellé traduit.
 extension CategoryDisplay on BirthdayCategory {

@@ -1,6 +1,6 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Titre et message en tête d'un formulaire de connexion ou d'inscription.
 class AuthFormHeader extends StatelessWidget {

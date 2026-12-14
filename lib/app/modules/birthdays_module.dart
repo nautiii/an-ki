@@ -14,7 +14,7 @@ import 'package:an_ki/features/ideas/providers/idea_data_hooks.dart';
 import 'package:an_ki/features/reminders/providers/reminder_sync_provider.dart';
 import 'package:an_ki/features/reminders/widgets/reminders_off_card.dart';
 import 'package:an_ki/features/settings/widgets/guest_backup_card.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 /// Anniversaires : les features `birthday`, `reminders` et `ideas`, toujours

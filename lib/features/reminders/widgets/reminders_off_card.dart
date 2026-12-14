@@ -6,7 +6,7 @@ import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/reminders/providers/reminder_permission.dart';
 import 'package:an_ki/features/reminders/providers/reminders_off_notice.dart';
 import 'package:an_ki/features/reminders/widgets/reminder_access_actions.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

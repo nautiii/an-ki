@@ -6,7 +6,7 @@ import 'package:an_ki/features/books/providers/burst_scan.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Le ticket du scanner : « Cette session », ce qui vient d'entrer, rangé par
 /// série (« One Piece · +2 · tomes 107, 108 »), le plus récent en haut ; les

@@ -13,7 +13,7 @@ import 'package:an_ki/features/birthday/widgets/add_mode_switch.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_photo_button.dart';
 import 'package:an_ki/features/birthday/widgets/group_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';

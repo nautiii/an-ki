@@ -15,7 +15,7 @@ import 'package:an_ki/features/birthday/widgets/birthday_form_sheet.dart';
 import 'package:an_ki/features/birthday/widgets/next_birthday.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,7 +105,7 @@ void main() {
       );
       expect(find.text('Prochain anniversaire'), findsNothing);
       // Rien à chercher dans un carnet vide.
-      expect(find.byTooltip('Rechercher'), findsNothing);
+      expect(find.byMaterialTooltip('Rechercher'), findsNothing);
 
       await tester.tap(
         find.widgetWithText(FilledButton, 'Choisir dans mes contacts'),
@@ -319,9 +319,9 @@ void main() {
 
     // Le « + » a quitté le coin du haut pour le bouton flottant de la
     // coquille (`main_shell_test.dart`).
-    expect(find.byTooltip('Ajouter un anniversaire'), findsNothing);
+    expect(find.byMaterialTooltip('Ajouter un anniversaire'), findsNothing);
 
-    await tester.tap(find.byTooltip('Rechercher'));
+    await tester.tap(find.byMaterialTooltip('Rechercher'));
     await tester.pumpAndSettle();
     expect(find.text('Search route'), findsOneWidget);
   });
@@ -334,7 +334,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Paramètres'));
+    await tester.tap(find.byMaterialTooltip('Paramètres'));
     await tester.pumpAndSettle();
 
     expect(find.text('Settings route'), findsOneWidget);

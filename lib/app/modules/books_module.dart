@@ -8,7 +8,7 @@ import 'package:an_ki/features/books/screens/book_scanner_screen.dart';
 import 'package:an_ki/features/books/screens/series_screen.dart';
 import 'package:an_ki/features/books/screens/shelf_inbox_screen.dart';
 import 'package:an_ki/features/books/screens/shelf_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 /// Livres : la feature `books`, éteint par défaut. Son onglet est l'étagère ;

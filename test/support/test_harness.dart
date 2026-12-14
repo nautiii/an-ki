@@ -1,10 +1,12 @@
 import 'package:an_ki/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'fake_providers.dart';
+
+export 'finders.dart';
 
 /// A harness to wrap widgets for testing with a standard [ProviderScope] and a
 /// router-based [MaterialApp], like the app's: the widget (or [home]) above a
@@ -74,7 +76,13 @@ class _TestHarnessState extends State<TestHarness> {
       retry: widget.retry ?? (_, _) => null,
       overrides: finalOverrides.map((e) => e as dynamic).toList().cast(),
       child: MaterialApp.router(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        // gen-l10n de Flutter 3.47.9 ne connaît pas material_ui : les traductions
+        // Material viennent de material_ui. Revenir à
+        // AppLocalizations.localizationsDelegates avec Flutter 3.50.
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('fr'),
         routerConfig: _router,

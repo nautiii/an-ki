@@ -1,7 +1,7 @@
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/features/auth/domain/auth_failure.dart';
 import 'package:an_ki/features/auth/screens/login_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/auth_overrides.dart';
@@ -418,7 +418,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Le retour standard, nommé pour TalkBack.
-      await tester.tap(find.byTooltip('Retour'));
+      await tester.tap(find.byMaterialTooltip('Retour'));
       await tester.pumpAndSettle();
 
       expect(find.text('open'), findsOneWidget);

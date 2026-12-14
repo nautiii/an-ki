@@ -7,7 +7,7 @@ import 'package:an_ki/features/birthday/domain/birthday_dates.dart';
 import 'package:an_ki/features/birthday/domain/quick_birthday.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_display.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_photo_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Ce qu'AnKi a compris d'une ligne prête : l'avatar (qui choisit une
 /// photo), le nom, « Le 12 mars » ou « Le 17 novembre 1990 · aura 36 ans »,

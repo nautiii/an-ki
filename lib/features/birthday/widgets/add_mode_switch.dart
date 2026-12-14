@@ -1,7 +1,7 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Les deux façons d'ajouter quelqu'un : le formulaire (nom, puis date), ou
 /// une seule ligne (« Léa 12 mars »).

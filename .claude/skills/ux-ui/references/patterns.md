@@ -351,7 +351,7 @@ full moon + « Aujourd'hui 🎉 », the age (S6), and S4 petals once per person 
 | Privacy pickers (photo picker; Android 17 contact picker) | Adopt where they remove a permission without adding steps; keep `READ_CONTACTS` for the pre-checked bulk import, with its Play declaration (§C). |
 | Smart suggestions (Gmail Smart Reply) | Adapt as local templates for wishes (P4): no AI service, no network. |
 | Vertical feeds (Spotify 2022, TikTok) | Skip: a year of dates reads better as an agenda. |
-| Material/Cupertino moving out of core (`material_ui` / `cupertino_ui`, announced with 3.44; in-framework Material still not deprecated in 3.47) | Separate migration task, never inside a UI change. |
+| Material/Cupertino moving out of core (`material_ui` / `cupertino_ui`; in-framework Material deprecated in 3.50) | Done (D9): the app imports `material_ui`; its upgrades are their own change, never inside a UI change. |
 
 ## N. UX laws cheat sheet
 

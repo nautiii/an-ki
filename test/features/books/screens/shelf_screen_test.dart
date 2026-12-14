@@ -22,7 +22,7 @@ import 'package:an_ki/features/books/widgets/offline_banner.dart';
 import 'package:an_ki/features/books/widgets/series_tile.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -152,8 +152,11 @@ void main() {
       await pumpShelf(tester, filled());
 
       // Le bouton flottant de la coquille scanne (`main_shell_test.dart`).
-      expect(find.byTooltip('Scanner un livre'), findsNothing);
-      expect(find.byTooltip('Ajouter une série à la main'), findsOneWidget);
+      expect(find.byMaterialTooltip('Scanner un livre'), findsNothing);
+      expect(
+        find.byMaterialTooltip('Ajouter une série à la main'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the secondary action opens the add series sheet', (
@@ -173,7 +176,7 @@ void main() {
     ) async {
       await pumpShelf(tester, filled());
 
-      await tester.tap(find.byTooltip('Ajouter une série à la main'));
+      await tester.tap(find.byMaterialTooltip('Ajouter une série à la main'));
       await tester.pumpAndSettle();
 
       expect(find.byType(AddSeriesSheet), findsOneWidget);
@@ -214,7 +217,7 @@ void main() {
         routes: {AppRoutes.settings: (_) => const Text('Page réglages')},
       );
 
-      await tester.tap(find.byTooltip('Paramètres'));
+      await tester.tap(find.byMaterialTooltip('Paramètres'));
       await tester.pumpAndSettle();
 
       expect(find.text('Page réglages'), findsOneWidget);
@@ -328,7 +331,7 @@ void main() {
       await tester.tap(find.byType(TextField));
       await tester.pump();
 
-      await tester.tap(find.byTooltip('Paramètres'));
+      await tester.tap(find.byMaterialTooltip('Paramètres'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
@@ -429,12 +432,12 @@ void main() {
       // Pendant la recherche, la carte « À classer » s'efface.
       expect(find.textContaining('À classer'), findsNothing);
 
-      await tester.tap(find.byTooltip('Effacer la recherche'));
+      await tester.tap(find.byMaterialTooltip('Effacer la recherche'));
       await tester.pumpAndSettle();
 
       expect(find.byType(SeriesTile), findsNWidgets(3));
       expect(find.text('À classer (2)'), findsOneWidget);
-      expect(find.byTooltip('Effacer la recherche'), findsNothing);
+      expect(find.byMaterialTooltip('Effacer la recherche'), findsNothing);
     });
 
     testWidgets('says when nothing matches', (tester) async {

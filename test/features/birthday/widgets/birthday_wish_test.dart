@@ -14,7 +14,7 @@ import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
 import 'package:an_ki/features/birthday/widgets/wish_bubble.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
@@ -260,7 +260,7 @@ void main() {
     ) async {
       await pumpActions(tester, today: DateTime(2026, 12, 31));
 
-      await tester.tap(find.byTooltip('Appeler'));
+      await tester.tap(find.byMaterialTooltip('Appeler'));
       await tester.pump();
 
       expect(phone.dialed, ['0611111111']);
@@ -346,7 +346,7 @@ void main() {
       phone.opens = false;
       await pumpActions(tester, today: DateTime(2026, 12, 31));
 
-      await tester.tap(find.byTooltip('Appeler'));
+      await tester.tap(find.byMaterialTooltip('Appeler'));
       await tester.pump();
 
       expect(

@@ -1,5 +1,5 @@
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Icône d'un module dans son conteneur tonal, décorative : le nom suit.
 class ModuleIcon extends StatelessWidget {

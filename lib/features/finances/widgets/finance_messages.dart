@@ -9,7 +9,7 @@ import 'package:an_ki/features/finances/domain/finance_failure.dart';
 import 'package:an_ki/features/finances/providers/finance_lock_controller.dart';
 import 'package:an_ki/features/finances/widgets/finance_failure_text.dart';
 import 'package:an_ki/features/finances/widgets/finance_guard.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Icône d'un message plein écran de Finances.

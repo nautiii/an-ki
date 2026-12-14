@@ -13,7 +13,7 @@ import 'package:an_ki/features/birthday/widgets/belated_wish.dart';
 import 'package:an_ki/features/birthday/widgets/add_birthday_sheet.dart';
 import 'package:an_ki/features/birthday/widgets/home_app_bar.dart';
 import 'package:an_ki/features/birthday/widgets/next_birthday.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 

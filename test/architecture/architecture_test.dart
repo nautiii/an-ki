@@ -114,7 +114,12 @@ final _backendPackages = RegExp(
 
 /// Bibliothèques d'UI Flutter interdites dans `data/`.
 final _flutterUi = RegExp(
-  r'^package:flutter/(material|widgets|cupertino)\.dart$',
+  r'^package:(flutter/(material|widgets|cupertino)\.dart$|material_ui/|cupertino_ui/)',
+);
+
+/// Material et Cupertino du framework, remplacés par material_ui (D9).
+final _frameworkDesign = RegExp(
+  r'^package:flutter/(material|cupertino)\.dart$',
 );
 
 /// Dossiers de `core/` qui relèvent de l'UI (interdits à data/ et providers/).
@@ -255,6 +260,23 @@ void main() {
       reason: _report(added: added, fixed: fixed),
     );
   });
+
+  test('Material comes from material_ui, never from the framework', () {
+    // Décision D9 : le Material du framework n'a pas les types de material_ui ;
+    // un widget qui l'importe lit un Theme sans AppTheme et des traductions
+    // absentes.
+    final offenders = [
+      for (final file in [..._dartSources(), ..._dartFilesUnder('test')])
+        if (_directives(File(file).readAsStringSync())
+            .any(_frameworkDesign.hasMatch))
+          file,
+    ];
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'Importer package:material_ui/material_ui.dart (décision D9).',
+    );
+  });
 }
 
 /// Règle enfreinte par l'import de [target] depuis [source], sinon null.
@@ -386,6 +408,16 @@ List<String> _dartSources() =>
         .map((f) => _segments(f.path).join('/'))
         .where((p) => p.endsWith('.dart') && !p.startsWith('lib/l10n/'))
         .where((p) => !p.endsWith('.g.dart') && !p.endsWith('.freezed.dart'))
+        .toList()
+      ..sort();
+
+/// Tous les fichiers Dart sous [dir].
+List<String> _dartFilesUnder(String dir) =>
+    Directory(dir)
+        .listSync(recursive: true)
+        .whereType<File>()
+        .map((f) => _segments(f.path).join('/'))
+        .where((p) => p.endsWith('.dart'))
         .toList()
       ..sort();
 

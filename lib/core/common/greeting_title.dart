@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Titre de la barre d'app des onglets : « Bonjour, Camille » sur une ligne
 /// quand elle tient ; sinon « Bonjour » au-dessus du prénom, qui garde toute

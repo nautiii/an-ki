@@ -3,7 +3,7 @@ import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/books/domain/volume_ranges.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Ce que « J'ai les tomes 1-12, 15 » va créer, avant « Ajouter » : un petit
 /// rayon de dos (possédés pleins, trous en creux, comme sur la page d'une

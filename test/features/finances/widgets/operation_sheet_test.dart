@@ -9,7 +9,7 @@ import 'package:an_ki/features/finances/domain/month_id.dart';
 import 'package:an_ki/features/finances/providers/finance_editor.dart';
 import 'package:an_ki/features/finances/providers/finance_providers.dart';
 import 'package:an_ki/features/finances/widgets/operation_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -155,7 +155,7 @@ void main() {
     expect(field.enableIMEPersonalizedLearning, isFalse);
 
     await tester.enterText(find.byType(TextField), '  Journaux ');
-    await tester.tap(find.byTooltip('Ajouter la catégorie'));
+    await tester.tap(find.byMaterialTooltip('Ajouter la catégorie'));
     await tester.pumpAndSettle();
     expect(
       tester

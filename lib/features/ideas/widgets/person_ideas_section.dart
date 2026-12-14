@@ -14,7 +14,7 @@ import 'package:an_ki/features/ideas/widgets/idea_failure_text.dart';
 import 'package:an_ki/features/ideas/widgets/idea_inline_field.dart';
 import 'package:an_ki/features/ideas/widgets/idea_sheet.dart';
 import 'package:an_ki/features/ideas/widgets/idea_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

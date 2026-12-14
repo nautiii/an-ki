@@ -4,7 +4,7 @@ import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/books/domain/isbn.dart';
 import 'package:an_ki/features/books/widgets/book_sheet_header.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Feuille « Saisir un ISBN » : le repli quand le code-barres ne se lit pas.
 /// Renvoie l'ISBN-13 normalisé, ou null si elle est fermée sans rien.

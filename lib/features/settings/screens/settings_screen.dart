@@ -11,7 +11,7 @@ import 'package:an_ki/features/settings/widgets/preference_choices.dart';
 import 'package:an_ki/features/settings/widgets/pseudo_field.dart';
 import 'package:an_ki/features/settings/widgets/settings_section.dart';
 import 'package:an_ki/features/user/providers/user_profile_editor.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Réglages en blocs : le profil, les préférences appliquées dès le toucher

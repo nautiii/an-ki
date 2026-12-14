@@ -8,7 +8,7 @@ import 'package:an_ki/features/books/providers/cover_images.dart';
 import 'package:an_ki/features/books/widgets/cover_image.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/series_tile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// En-tête de la page d'une série : sa couverture floutée en fond sous un

@@ -6,7 +6,7 @@ import 'package:an_ki/features/books/widgets/release_date_tile.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
 import 'package:an_ki/features/books/widgets/shelf_group.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const double _cover = 40;
 

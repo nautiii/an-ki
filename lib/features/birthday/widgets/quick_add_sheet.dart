@@ -11,7 +11,7 @@ import 'package:an_ki/features/birthday/widgets/birth_date_field.dart';
 import 'package:an_ki/features/birthday/widgets/add_mode_switch.dart';
 import 'package:an_ki/features/birthday/widgets/group_picker.dart';
 import 'package:an_ki/features/birthday/widgets/quick_add_preview.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

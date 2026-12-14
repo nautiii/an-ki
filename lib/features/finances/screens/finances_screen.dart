@@ -21,7 +21,7 @@ import 'package:an_ki/features/finances/widgets/import_result_sheet.dart';
 import 'package:an_ki/features/finances/widgets/month_overview.dart';
 import 'package:an_ki/features/finances/widgets/operation_list.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

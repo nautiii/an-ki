@@ -6,7 +6,7 @@ import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_view.dart';
 import 'package:an_ki/features/books/widgets/series_actions.dart';
 import 'package:an_ki/features/books/widgets/shelf_undo.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -82,7 +82,7 @@ void main() {
   }
 
   Future<void> openMenu(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Options de la série'));
+    await tester.tap(find.byMaterialTooltip('Options de la série'));
     await tester.pumpAndSettle();
   }
 

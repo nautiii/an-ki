@@ -1,5 +1,5 @@
 import 'package:an_ki/core/theme/anki_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Schémas de couleurs « Nuit & or » (identité §3.1) : une table de rôles par
 /// thème, mesurée sur l'échelle de Coolors : tout texte ≥ 7:1, sauf l'étiquette

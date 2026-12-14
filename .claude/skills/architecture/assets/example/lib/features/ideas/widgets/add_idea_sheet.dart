@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/features/ideas/domain/idea.dart';
 import 'package:an_ki/features/ideas/providers/idea_editor.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Feuille de saisie rapide d'une idée.

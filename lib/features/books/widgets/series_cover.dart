@@ -3,7 +3,7 @@ import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/providers/cover_images.dart';
 import 'package:an_ki/features/books/widgets/cover_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Couverture d'une série ou d'un tome, au format d'un livre (2:3).

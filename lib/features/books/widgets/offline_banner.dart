@@ -1,6 +1,6 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bandeau discret des pages Livres hors ligne : « Hors ligne · dates non
 /// actualisées ». N'empêche jamais la lecture : l'étagère vient du cache.

@@ -1,6 +1,6 @@
 import 'package:an_ki/core/common/bottom_bar.dart';
 import 'package:an_ki/core/theme/anki_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/test_harness.dart';
@@ -57,7 +57,7 @@ void main() {
     /// Le verre de la barre.
     Rect pillRect(WidgetTester tester) => tester.getRect(
       find.ancestor(
-        of: find.byTooltip('Birthdays'),
+        of: find.byMaterialTooltip('Birthdays'),
         matching: find.byType(ClipRSuperellipse),
       ),
     );
@@ -65,7 +65,7 @@ void main() {
     /// La pastille d'une destination.
     Rect itemRect(WidgetTester tester, String label) => tester.getRect(
       find.descendant(
-        of: find.byTooltip(label),
+        of: find.byMaterialTooltip(label),
         matching: find.byType(AnimatedContainer),
       ),
     );
@@ -82,7 +82,7 @@ void main() {
         ),
       );
 
-      final add = tester.getRect(find.byTooltip('Add'));
+      final add = tester.getRect(find.byMaterialTooltip('Add'));
       final pill = pillRect(tester);
       expect(add.left, greaterThan(pill.right));
       expect(pill.left, moreOrLessEquals(24, epsilon: 1));
@@ -91,9 +91,9 @@ void main() {
       expect(add.height, moreOrLessEquals(pill.height, epsilon: 1));
       expect(add.center.dy, moreOrLessEquals(pill.center.dy, epsilon: 1));
 
-      await tester.tap(find.byTooltip('Add'));
+      await tester.tap(find.byMaterialTooltip('Add'));
       expect(pressed, 1);
-      final colors = tester.element(find.byTooltip('Add')).ankiColors;
+      final colors = tester.element(find.byMaterialTooltip('Add')).ankiColors;
       final material = tester.widget<Material>(
         find
             .ancestor(
@@ -140,8 +140,8 @@ void main() {
       expect(find.byIcon(Icons.qr_code_scanner_rounded), findsOneWidget);
       expect(find.text('Birthdays'), findsOneWidget);
       expect(find.text('Scanner'), findsNothing);
-      expect(find.byTooltip('Birthdays'), findsOneWidget);
-      expect(find.byTooltip('Scanner'), findsOneWidget);
+      expect(find.byMaterialTooltip('Birthdays'), findsOneWidget);
+      expect(find.byMaterialTooltip('Scanner'), findsOneWidget);
       expect(
         itemRect(tester, 'Birthdays').width,
         greaterThan(itemRect(tester, 'Scanner').width),
@@ -166,10 +166,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(long), findsNothing);
       expect(find.byIcon(Icons.cake_rounded), findsOneWidget);
-      expect(find.byTooltip(long), findsOneWidget);
+      expect(find.byMaterialTooltip(long), findsOneWidget);
       expect(
-        tester.getRect(find.byTooltip(long)).width,
-        tester.getRect(find.byTooltip('Scanner')).width,
+        tester.getRect(find.byMaterialTooltip(long)).width,
+        tester.getRect(find.byMaterialTooltip('Scanner')).width,
       );
     });
 
@@ -193,7 +193,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(long), findsNothing);
       expect(find.text('Bdays'), findsOneWidget);
-      expect(find.byTooltip(long), findsOneWidget);
+      expect(find.byMaterialTooltip(long), findsOneWidget);
       expect(find.bySemanticsLabel(long), findsOneWidget);
       semantics.dispose();
     });
@@ -224,7 +224,7 @@ void main() {
         await tester.pumpAndSettle();
         final target = to == 0 ? long : 'Scanner';
 
-        await tester.tap(find.byTooltip(target));
+        await tester.tap(find.byMaterialTooltip(target));
         await tester.pump();
         final opening = itemRect(tester, target).width;
         await tester.pumpAndSettle();
@@ -415,7 +415,10 @@ void main() {
       final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
       final pill = pillRect(tester);
       expect(pill.right, moreOrLessEquals(screen.width - 24, epsilon: 1));
-      expect(tester.getRect(find.byTooltip('Add')).right, lessThan(pill.left));
+      expect(
+        tester.getRect(find.byMaterialTooltip('Add')).right,
+        lessThan(pill.left),
+      );
       expect(find.text('Birthdays'), findsOneWidget);
     });
 
