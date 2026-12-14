@@ -713,5 +713,9 @@
   "ideaDeleted": "Idea deleted",
   "ideaLinkUnavailable": "Couldn't open this link",
   "ideasUnavailable": "Ideas unavailable right now",
-  "errorSavingIdea": "The idea couldn't be saved. Check your connection and try again."
+  "errorSavingIdea": "The idea couldn't be saved. Check your connection and try again.",
+  "ideasHeroCount": "{count, plural, one{{count} idea} other{{count} ideas}}",
+  "ideasHeroNone": "A gift idea?",
+  "ideasHeroCountSpoken": "{count, plural, one{{count} gift idea for {name}} other{{count} gift ideas for {name}}}",
+  "ideasHeroNoneSpoken": "Note a gift idea for {name}"
 }

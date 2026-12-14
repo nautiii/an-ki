@@ -47,6 +47,16 @@ class PersonScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final person = ref.watch(birthdayByIdProvider(birthdayId));
+    // Le contact se montre une fois les liaisons lues (quelques ms, sur le
+    // téléphone) : la page attend, pour ne pas sauter sous le doigt, ni
+    // sous une section ouverte d'office (les idées, depuis le héros).
+    final linksRead =
+        !ref.watch(contactLinkSupportedProvider) ||
+        ref.watch(
+          contactLinksProvider.select(
+            (links) => links.hasValue || links.hasError,
+          ),
+        );
     ref.listen(birthdayByIdProvider(birthdayId), (previous, next) {
       final gone = previous?.value != null && next is AsyncData<Birthday?>;
       if (gone && next.value == null && context.canPop()) context.pop();
@@ -64,8 +74,11 @@ class PersonScreen extends ConsumerWidget {
         actionLabel: l10n.retry,
         onAction: () => ref.invalidate(birthdaysProvider),
       ),
-      AsyncValue(hasValue: true, :final value) when value != null =>
+      AsyncValue(hasValue: true, :final value)
+          when value != null && linksRead =>
         _PersonDetails(birthday: value, ideas: ideas),
+      AsyncValue(hasValue: true, :final value) when value != null =>
+        const _LoadingHeader(),
       AsyncValue(hasValue: true) => _Message(
         illustration: Image.asset(AppAssets.moon),
         title: l10n.personMissingTitle,
@@ -108,43 +121,49 @@ class _PersonDetails extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final categories = birthday.categoriesFrom(ref.watch(categoriesProvider));
 
-    return ListView(
+    // Une colonne plutôt qu'une liste paresseuse : la page est courte, et
+    // une section ouverte d'office (les idées, depuis le héros) doit être
+    // construite pour qu'on y déroule.
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.gutter,
         AppSpacing.xs,
         AppSpacing.gutter,
         AppSpacing.xl,
       ),
-      children: [
-        PersonHeader(birthday: birthday, today: today),
-        // Le lendemain, le vœu en retard sous la carte, sur la surface
-        // calme : un oubli se rattrape sans fanfare.
-        if (birthday.isBelated(today)) ...[
-          const SizedBox(height: AppSpacing.md),
-          _BelatedWish(birthday: birthday),
-        ],
-        if (categories.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          _GroupChips(categories: categories),
-        ],
-        const SizedBox(height: AppSpacing.lg),
-        // Appeler ou écrire, une fois la personne reliée à son contact ;
-        // l'écart qui la suit est le sien (rien hors Android).
-        PersonContactSection(birthday: birthday),
-        if (ideas case final ideas?) ideas(birthday),
-        // Le jour du vœu, la bulle montre déjà ce message et la feuille des
-        // autres permet d'écrire le sien : pas deux fois le même texte.
-        if (!birthday.canWish(today) || birthday.isWished(today)) ...[
-          WishMessageSection(birthday: birthday),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        // La tâche la plus rare, sur une ligne : le choix s'ouvre en feuille.
-        PersonRemindersTile(birthday: birthday),
-        if (birthday.wishedYears.isNotEmpty) ...[
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PersonHeader(birthday: birthday, today: today),
+          // Le lendemain, le vœu en retard sous la carte, sur la surface
+          // calme : un oubli se rattrape sans fanfare.
+          if (birthday.isBelated(today)) ...[
+            const SizedBox(height: AppSpacing.md),
+            _BelatedWish(birthday: birthday),
+          ],
+          if (categories.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            _GroupChips(categories: categories),
+          ],
           const SizedBox(height: AppSpacing.lg),
-          WishYears(birthday: birthday, today: today),
+          // Appeler ou écrire, une fois la personne reliée à son contact ;
+          // l'écart qui la suit est le sien (rien hors Android).
+          PersonContactSection(birthday: birthday),
+          if (ideas case final ideas?) ideas(birthday),
+          // Le jour du vœu, la bulle montre déjà ce message et la feuille des
+          // autres permet d'écrire le sien : pas deux fois le même texte.
+          if (!birthday.canWish(today) || birthday.isWished(today)) ...[
+            WishMessageSection(birthday: birthday),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          // La tâche la plus rare, sur une ligne : le choix s'ouvre en feuille.
+          PersonRemindersTile(birthday: birthday),
+          if (birthday.wishedYears.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            WishYears(birthday: birthday, today: today),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

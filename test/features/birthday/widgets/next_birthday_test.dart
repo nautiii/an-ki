@@ -55,9 +55,12 @@ void main() {
     WidgetTester tester, {
     required List<Birthday> birthdays,
     bool isLoading = false,
+    HeroExtra? extra,
   }) async {
     await tester.pumpHarness(
-      const Center(child: SizedBox(width: 312, child: NextBirthdayCard())),
+      Center(
+        child: SizedBox(width: 312, child: NextBirthdayCard(extra: extra)),
+      ),
       overrides: [
         birthdaysProvider.overrideWithValue(
           isLoading ? const AsyncLoading() : AsyncData(birthdays),
@@ -83,6 +86,30 @@ void main() {
 
     expect(find.byType(InkWell), findsNothing);
     expect(find.byType(SkeletonBox), findsNothing);
+  });
+
+  testWidgets('shows what another feature adds, before the day only', (
+    tester,
+  ) async {
+    final asked = <(String, int)>[];
+    Widget? extra(Birthday person, int daysLeft) {
+      asked.add((person.id, daysLeft));
+      return daysLeft == 3 ? Text('Ajout ${person.id}') : null;
+    }
+
+    await mockNetworkImages(() async {
+      await pumpCard(tester, birthdays: [relative(3)], extra: extra);
+      await tester.pumpAndSettle();
+      expect(find.text('Ajout 1'), findsOneWidget);
+      expect(asked, contains(('1', 3)));
+
+      // Le jour J, la carte est aux vœux : le slot n'est pas appelé.
+      asked.clear();
+      await pumpCard(tester, birthdays: [relative(0)], extra: extra);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ajout'), findsNothing);
+      expect(asked, isEmpty);
+    });
   });
 
   testWidgets('shows a skeleton while loading', (tester) async {

@@ -25,9 +25,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// (N) », replié. Posée par `app/` dans le slot de `PersonScreen` ; elle
 /// porte ses propres écarts.
 class PersonIdeasSection extends ConsumerStatefulWidget {
-  const PersonIdeasSection({super.key, required this.person});
+  const PersonIdeasSection({
+    super.key,
+    required this.person,
+    this.reveal = false,
+  });
 
   final Birthday person;
+
+  /// La page s'ouvre déroulée jusqu'à la section (la puce du héros) : son
+  /// titre en haut de l'écran, ou aussi près que la page le permet.
+  final bool reveal;
 
   @override
   ConsumerState<PersonIdeasSection> createState() => _PersonIdeasSectionState();
@@ -43,6 +51,13 @@ class _PersonIdeasSectionState extends ConsumerState<PersonIdeasSection> {
   @override
   void initState() {
     super.initState();
+    if (widget.reveal) {
+      // Sans animation : la page s'ouvre déjà à cet endroit.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(Scrollable.ensureVisible(context));
+      });
+    }
     // Le champ vide qui perd le focus (Retour, un toucher ailleurs)
     // redevient « Ajouter une idée ».
     _focus.addListener(() {

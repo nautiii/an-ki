@@ -384,6 +384,45 @@ void main() {
     });
   });
 
+  group('opened from the hero', () {
+    Future<void> pumpLongPage(WidgetTester tester, {required bool reveal}) =>
+        tester.pumpHarness(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const SizedBox(height: 2000),
+                  PersonIdeasSection(person: _lea, reveal: reveal),
+                  const SizedBox(height: 2000),
+                ],
+              ),
+            ),
+          ),
+          overrides: [
+            currentUidProvider.overrideWithValue('fake-uid'),
+            clockProvider.overrideWithValue(() => _now),
+            ideaRepositoryProvider.overrideWithValue(repository),
+            linkOpenerProvider.overrideWithValue(links),
+          ],
+        );
+
+    testWidgets('the page opens scrolled to the section', (tester) async {
+      await pumpLongPage(tester, reveal: true);
+      await tester.pumpAndSettle();
+
+      final title = find.text('Idées cadeaux');
+      expect(title.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(title).dy, lessThan(100));
+    });
+
+    testWidgets('otherwise the page opens at its top', (tester) async {
+      await pumpLongPage(tester, reveal: false);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Idées cadeaux').hitTestable(), findsNothing);
+    });
+  });
+
   group('states', () {
     testWidgets('loading: skeleton rows, no add row yet', (tester) async {
       final never = StreamController<List<Idea>>();

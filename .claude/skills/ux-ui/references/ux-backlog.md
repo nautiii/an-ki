@@ -17,7 +17,7 @@ review's). Architecture decisions live in `architecture/references/decisions.md`
 
 ## Contents
 - Friction review — what is left of P1–P10
-- Big bets — B10 Finances (lot 1 built), B9 Livres (finishing), B9-ext, B8, B4 (step 1a built)
+- Big bets — B10 Finances (lot 1 built), B9 Livres (finishing), B9-ext, B8, B4 (steps 1a, 1b built)
 - Polish — D17, D28
 - Suggested roadmap
 
@@ -120,7 +120,7 @@ Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
   delay the worker, hence the measure and a wide window.
 - **Cost of what's left**: medium (plan and service changes, the measure).
 
-### B4 — Gift ideas per person (step 1a built)
+### B4 — Gift ideas per person (steps 1a, 1b built)
 - **Reframed** on 2026-12-08 (brief v1, `Docs\AnKi\B4-idees-cadeaux-brief.md`): decoupled from
   Livres (no ISBN, no edge `ideas -> books`), manual first; AnKi suggesting ideas (step 2) and
   finding products, prices and shops (step 3) come later, each with its own system brief.
@@ -131,9 +131,12 @@ Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
   (edit, open the link, mark given / take back, delete with « Annuler »). `user/{uid}/ideas`
   (firebase `schema.md` §14), erased with the person and the account, moved with a guest
   (following the record kept of a duplicate). `url_launcher` 6.3.3.
-- **Next**: 1b « N idées » on the hero from D-7 to D-1 (home slot, page opened on the section);
-  1c the J-7 notification (after B8 step 2); 1d a « to sort » box and sharing into AnKi.
-- **Cost of what's left**: low (1b).
+- **Step 1b, built 2026-12-14**: « 3 idées » (« Une idée de cadeau ? » without one) on the home
+  hero from D-7 to D-1, nothing on the day; one tap opens the person's page scrolled to the
+  section (`AppRoutes.personIdeas`, slot `HomeScreen.heroExtra`).
+- **Next**: 1c the J-7 notification (after B8 step 2); 1d a « to sort » box and sharing into
+  AnKi.
+- **Cost of what's left**: medium (1c rides on B8 step 2).
 
 ## Polish
 
@@ -148,5 +151,5 @@ Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
 2. **B9** phone checks.
 3. **B8** measure on the Honor, then step 2; **D17** with iOS.
 4. **P2** cold start on the phone.
-5. **B9-ext** release reminders once the dates are measured and B8 step 2 is in; **B4** 1b
-   (the hero chip) after 1a is checked on the phone.
+5. **B9-ext** release reminders once the dates are measured and B8 step 2 is in; **B4** 1c with
+   B8 step 2, once 1a and 1b are checked on the phone.

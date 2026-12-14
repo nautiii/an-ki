@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:an_ki/core/common/orbit_countdown.dart';
@@ -95,6 +96,7 @@ void main() {
     RecordingBirthdayRepository? source,
     Map<String, ContactLink> links = const {},
     Widget Function(Birthday person)? ideas,
+    Completer<void>? pendingLinks,
   }) => mockNetworkImages(() async {
     repository = source ?? RecordingBirthdayRepository();
     share = FakeShareService();
@@ -118,7 +120,8 @@ void main() {
         ),
         shareServiceProvider.overrideWithValue(share),
         contactLinkRepositoryProvider.overrideWithValue(
-          FakeContactLinkRepository(links: {'fake-uid': links}),
+          FakeContactLinkRepository(links: {'fake-uid': links})
+            ..pendingFetch = pendingLinks,
         ),
         phoneContactServiceProvider.overrideWithValue(
           FakePhoneContactService(),
@@ -132,7 +135,7 @@ void main() {
       },
     );
     // Le squelette respire sans fin : une frame suffit pendant le chargement.
-    if (birthdays is AsyncLoading) {
+    if (birthdays is AsyncLoading || pendingLinks != null) {
       await tester.pump();
     } else {
       await tester.pumpAndSettle();
@@ -653,6 +656,27 @@ void main() {
             .dy,
       ),
     );
+  });
+
+  testWidgets('waits for the contact links, so nothing jumps above the ideas', (
+    tester,
+  ) async {
+    final pending = Completer<void>();
+    await pumpPage(
+      tester,
+      links: {
+        'lea': const ContactLink(number: '0611111111', contactName: 'Léa'),
+      },
+      ideas: (person) => Text('Idées de ${person.name}'),
+      pendingLinks: pending,
+    );
+    expect(find.text('Idées de Léa'), findsNothing);
+
+    pending.complete();
+    await tester.pumpAndSettle();
+    // La section arrive avec le contact déjà au-dessus d'elle.
+    expect(find.text('Idées de Léa'), findsOneWidget);
+    expect(find.text('Léa'), findsWidgets);
   });
 
   testWidgets('a group opens the search filtered on it', (tester) async {

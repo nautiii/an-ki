@@ -21,7 +21,10 @@ Delete each line once done:
   light vibration each); a pasted link shows its domain and ↗ opens the browser; the sheet:
   edit, « Marquer comme offerte » then « Annuler », delete then « Annuler »; « Déjà offert »
   folded; offline, an idea added shows at once and syncs back; dark and 200 %; deleting the
-  person leaves no idea of theirs in the console.
+  person leaves no idea of theirs in the console. Step 1b (2026-12-14), with someone due in 1 to
+  7 days: « N idées » on the home hero (« Une idée de cadeau ? » without one, nothing on the
+  day), one tap opens their page already scrolled to « Idées cadeaux », also at 200 % and with
+  a contact linked (the page must not jump once the contact shows).
 - Finances, lot 1 (D20, on `main` 2026-12-09, its rules deployed the same day). Seen on the
   emulator on 2026-12-09, on the maintainer's account with the fictitious CSVs, erased
   afterwards: the tab asks by itself, once; the file picker, the report sheet, the month, a

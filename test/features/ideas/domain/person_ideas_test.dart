@@ -16,6 +16,13 @@ Idea _idea(
 );
 
 void main() {
+  test('gift ideas show from seven days before to the day before', () {
+    expect(
+      [for (var days = 0; days <= 8; days++) showsGiftIdeas(days)],
+      [false, true, true, true, true, true, true, true, false],
+    );
+  });
+
   test('open ideas keep the order they were noted in, newest last', () {
     final ideas = [_idea('c', day: 3), _idea('a', day: 1), _idea('b', day: 2)];
 

@@ -22,7 +22,13 @@ import 'package:go_router/go_router.dart';
 /// Une seule surface qui défile sous la barre d'app épinglée et sous la barre
 /// de navigation flottante, dont le padding du bas réserve la place.
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, this.notice, this.guestBackup, this.discovery});
+  const HomeScreen({
+    super.key,
+    this.notice,
+    this.guestBackup,
+    this.discovery,
+    this.heroExtra,
+  });
 
   /// Avis d'une autre feature au-dessus du héros, dès que l'agenda a des
   /// anniversaires (les rappels désactivés) ; `app/router` le fournit, pour
@@ -40,6 +46,10 @@ class HomeScreen extends ConsumerWidget {
   /// modules. Elle dit elle-même si elle a quelque chose à montrer et porte
   /// l'écart qui la précède.
   final Widget? discovery;
+
+  /// Ce qu'une autre feature ajoute au héros avant le jour J (les idées
+  /// cadeaux) ; voir [NextBirthdayCard.extra].
+  final HeroExtra? heroExtra;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -96,7 +106,7 @@ class HomeScreen extends ConsumerWidget {
                 child: Column(
                   children: [
                     ?notice,
-                    const NextBirthdayCard(),
+                    NextBirthdayCard(extra: heroExtra),
                     // Hier encore à souhaiter : sous le héros, qui reste
                     // « qui est le prochain ».
                     const BelatedWishes(),

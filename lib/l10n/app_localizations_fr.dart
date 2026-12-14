@@ -2617,4 +2617,34 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errorSavingIdea =>
       'L\'idée n\'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String ideasHeroCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count idées',
+      one: '$count idée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ideasHeroNone => 'Une idée de cadeau ?';
+
+  @override
+  String ideasHeroCountSpoken(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count idées de cadeau pour $name',
+      one: '$count idée de cadeau pour $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ideasHeroNoneSpoken(String name) {
+    return 'Noter une idée de cadeau pour $name';
+  }
 }

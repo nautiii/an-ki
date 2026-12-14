@@ -182,8 +182,9 @@ settings section, now composed by `app/modules` through `SettingsScreen.moduleSe
 registry) are gone. `settings -> birthday` stays, declared as debt for the guest takeover
 (`migration.md`). `ideas {auth, birthday}` (ux B4, step 1a, 2026-12-10) extends Anniversaires:
 `birthday` ignores it, the person page receives its section through a slot
-(`PersonScreen.ideas`, passed by `app/router`), and a person's deletion reaches its ideas through
-the `core` hook `personDataErasersProvider`.
+(`PersonScreen.ideas`, passed by `app/router`), the home hero its chip through another
+(`HomeScreen.heroExtra`, passed by `app/modules`, step 1b), and a person's deletion reaches its
+ideas through the `core` hook `personDataErasersProvider`.
 
 ### Modules
 

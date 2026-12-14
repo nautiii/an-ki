@@ -141,8 +141,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.personPattern,
         builder: (_, state) => PersonScreen(
           birthdayId: state.pathParameters['id']!,
-          // Les idées cadeaux, sous le contact (B4).
-          ideas: (person) => PersonIdeasSection(person: person),
+          // Les idées cadeaux, sous le contact (B4) ; la puce du héros ouvre
+          // la page déroulée jusqu'à elles.
+          ideas: (person) => PersonIdeasSection(
+            person: person,
+            reveal:
+                state.uri.queryParameters[AppRoutes.personSectionParam] ==
+                AppRoutes.personIdeasSection,
+          ),
         ),
       ),
     ],

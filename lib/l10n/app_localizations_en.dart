@@ -2577,4 +2577,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorSavingIdea =>
       'The idea couldn\'t be saved. Check your connection and try again.';
+
+  @override
+  String ideasHeroCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ideas',
+      one: '$count idea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ideasHeroNone => 'A gift idea?';
+
+  @override
+  String ideasHeroCountSpoken(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gift ideas for $name',
+      one: '$count gift idea for $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ideasHeroNoneSpoken(String name) {
+    return 'Note a gift idea for $name';
+  }
 }

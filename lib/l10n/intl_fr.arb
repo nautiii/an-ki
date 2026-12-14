@@ -2775,5 +2775,31 @@
   "errorSavingIdea": "L'idée n'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.",
   "@errorSavingIdea": {
     "description": "Snackbar : une écriture d'idée a été refusée"
+  },
+  "ideasHeroCount": "{count, plural, one{{count}\u00a0idée} other{{count}\u00a0idées}}",
+  "@ideasHeroCount": {
+    "description": "Puce du héros de l'accueil, de J-7 à J-1 : nombre d'idées cadeaux de la personne",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "ideasHeroNone": "Une idée de cadeau\u00a0?",
+  "@ideasHeroNone": {
+    "description": "Puce du héros de l'accueil, de J-7 à J-1, quand la personne n'a pas d'idée"
+  },
+  "ideasHeroCountSpoken": "{count, plural, one{{count}\u00a0idée de cadeau pour {name}} other{{count}\u00a0idées de cadeau pour {name}}}",
+  "@ideasHeroCountSpoken": {
+    "description": "Puce du héros lue par TalkBack : nombre d'idées et prénom",
+    "placeholders": {
+      "count": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "ideasHeroNoneSpoken": "Noter une idée de cadeau pour {name}",
+  "@ideasHeroNoneSpoken": {
+    "description": "Puce du héros lue par TalkBack quand la personne n'a pas d'idée",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
   }
 }

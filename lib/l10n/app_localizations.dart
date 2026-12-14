@@ -3607,6 +3607,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L\'idée n\'a pas pu être enregistrée. Vérifiez votre connexion et réessayez.'**
   String get errorSavingIdea;
+
+  /// Puce du héros de l'accueil, de J-7 à J-1 : nombre d'idées cadeaux de la personne
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} idée} other{{count} idées}}'**
+  String ideasHeroCount(int count);
+
+  /// Puce du héros de l'accueil, de J-7 à J-1, quand la personne n'a pas d'idée
+  ///
+  /// In fr, this message translates to:
+  /// **'Une idée de cadeau ?'**
+  String get ideasHeroNone;
+
+  /// Puce du héros lue par TalkBack : nombre d'idées et prénom
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, one{{count} idée de cadeau pour {name}} other{{count} idées de cadeau pour {name}}}'**
+  String ideasHeroCountSpoken(int count, String name);
+
+  /// Puce du héros lue par TalkBack quand la personne n'a pas d'idée
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter une idée de cadeau pour {name}'**
+  String ideasHeroNoneSpoken(String name);
 }
 
 class _AppLocalizationsDelegate

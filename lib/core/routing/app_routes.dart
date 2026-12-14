@@ -75,4 +75,15 @@ abstract final class AppRoutes {
 
   static String person(String birthdayId) =>
       '/person/${Uri.encodeComponent(birthdayId)}';
+
+  /// Paramètre de la page d'une personne : la section où l'ouvrir, déroulée
+  /// jusqu'à elle ([personIdeasSection]).
+  static const String personSectionParam = 'section';
+
+  /// Section des idées cadeaux de la page d'une personne.
+  static const String personIdeasSection = 'ideas';
+
+  /// Page d'une personne ouverte sur ses idées cadeaux (la puce du héros).
+  static String personIdeas(String birthdayId) =>
+      '${person(birthdayId)}?$personSectionParam=$personIdeasSection';
 }

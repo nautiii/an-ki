@@ -11,6 +11,7 @@ import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/screens/home_screen.dart';
 import 'package:an_ki/features/birthday/widgets/add_birthday_sheet.dart';
 import 'package:an_ki/features/ideas/providers/idea_data_hooks.dart';
+import 'package:an_ki/features/ideas/widgets/ideas_hero_chip.dart';
 import 'package:an_ki/features/reminders/providers/reminder_sync_provider.dart';
 import 'package:an_ki/features/reminders/widgets/reminders_off_card.dart';
 import 'package:an_ki/features/settings/widgets/guest_backup_card.dart';
@@ -36,9 +37,11 @@ final birthdaysModule = AppModule(
       GoRoute(
         path: AppRoutes.birthdays,
         // Les rappels coupés se disent en haut de l'accueil, la sauvegarde
-        // d'un invité en fin d'agenda, puis la découverte d'un module.
+        // d'un invité en fin d'agenda, puis la découverte d'un module ; les
+        // idées cadeaux sur le héros, la semaine avant (B4).
         builder: (_, _) => HomeScreen(
           notice: const RemindersOffCard(),
+          heroExtra: IdeasHeroChip.forHero,
           guestBackup: (count) => GuestBackupCard(count: count),
           discovery: const ModuleDiscoveryCard(),
         ),

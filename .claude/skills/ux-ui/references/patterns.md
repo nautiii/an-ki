@@ -284,8 +284,11 @@ Built for step 1a of B4 (2026-12-10); ideas are anything, decoupled from Livres.
 - An idea: one tap opens its sheet (edit the text, open the link, mark given / take back,
   delete); the link's ↗ is its own 48 dp target. Marking given and deleting close the sheet and
   offer « Annuler » (§O: never a confirmation).
-- What comes next (B4 step 1b+): « N idées » on the hero from D-7 to D-1, opening the page on the
-  section; suggestions and products are marked as AnKi's, never mixed silently with the user's.
+- On the home hero, from D-7 to D-1 (1b): « 3 idées », or « Une idée de cadeau ? » without one,
+  a 36 dp pill on a 16 % veil of the hero's text colour in a 48 dp target, under the person's
+  identity and apart from its tap; it opens the page scrolled to the section, without
+  animation. Nothing on the day (the hero is for wishing), nothing while the ideas load.
+- Later: suggestions and products are marked as AnKi's, never mixed silently with the user's.
 
 ## L. The birthday moment
 
@@ -379,8 +382,8 @@ common path; every brief that touches a job counts its steps before and after ag
 | Capture one | 1 tap + 1 line + Enter, ≤ 5 s, one-handed | 3 taps + 2 fields, « + » in the top-right corner | thumb-zone button (P7), one-line add (P8), app shortcut (P3) |
 | Capture many | ≤ 4 taps from the empty home to a full agenda | 4 taps: import, allow, import, reminders | contact suggestions (P9) |
 | Undo a mistake | 1 tap, never a confirmation | undo on delete and wish | keep |
-| Note a gift idea | from the person page: 1 tap + 1 line + Enter, ≤ 5 s, one-handed | 2026-12-10 (B4 1a): 1 tap + 1 line + Enter (or ✓); in a burst, 1 line + Enter per idea; + 1 scroll past 3 ideas or at 130 % text | the hero chip (B4 1b), sharing into AnKi (1d) |
-| Find the ideas before the birthday | 1 tap from the hero, D-7 to D-1 | from the agenda 1 tap (+ 1 scroll past 3 ideas); the hero not yet (1b) | the hero chip (B4 1b) |
+| Note a gift idea | from the person page: 1 tap + 1 line + Enter, ≤ 5 s, one-handed | 2026-12-10 (B4 1a): 1 tap + 1 line + Enter (or ✓); in a burst, 1 line + Enter per idea; + 1 scroll past 3 ideas or at 130 % text; 2026-12-14 (1b): the week before, + 1 tap from the hero, no scroll | sharing into AnKi (1d) |
+| Find the ideas before the birthday | 1 tap from the hero, D-7 to D-1 | 2026-12-14 (B4 1b): 1 tap from the hero, the page opened on the section; from the agenda 1 tap (+ 1 scroll past 3 ideas) | the J-7 notification (B4 1c) |
 
 Rules:
 - A step that only confirms is a step to remove: undo instead.

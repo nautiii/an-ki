@@ -49,3 +49,12 @@ PersonIdeas personIdeas(
   });
   return PersonIdeas(open: open, given: given);
 }
+
+/// Jours avant l'anniversaire où les idées se rappellent (le héros de
+/// l'accueil ; plus tard la notification) : de J-7 à J-1.
+const giftIdeasLeadDays = 7;
+
+/// Les idées se montrent [daysLeft] jours avant l'anniversaire : de J-7 à
+/// J-1, jamais le jour J, qui est aux vœux.
+bool showsGiftIdeas(int daysLeft) =>
+    daysLeft >= 1 && daysLeft <= giftIdeasLeadDays;

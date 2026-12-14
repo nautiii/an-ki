@@ -13,6 +13,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+/// Ce qu'une autre feature ajoute au héros d'une personne, [daysLeft] jours
+/// avant son anniversaire (1 au moins) ; null : rien.
+typedef HeroExtra = Widget? Function(Birthday person, int daysLeft);
+
+/// Contrat du slot [NextBirthdayCard.extra].
+abstract final class NextBirthdayExtra {
+  /// Hauteur à rendre quand l'ajout n'a finalement rien à montrer (une
+  /// erreur) : le bas de la carte retrouve alors ses 16 dp habituels.
+  static const double emptyHeight = AppSpacing.xxs;
+}
+
 /// Héros « prochain anniversaire » (signature S1) : la ou les personnes dont
 /// l'anniversaire arrive en premier, empilées quand elles tombent le même jour.
 /// Avant le jour J, l'âge à venir tourne dans son orbite (S3) ; le jour J, la
@@ -21,7 +32,15 @@ import 'package:go_router/go_router.dart';
 /// Squelette pendant le chargement ; rien sans anniversaire, l'accueil
 /// affichant alors son état vide.
 class NextBirthdayCard extends ConsumerWidget {
-  const NextBirthdayCard({super.key});
+  const NextBirthdayCard({super.key, this.extra});
+
+  /// Slot : ce qu'une autre feature ajoute sous l'identité, avant le jour J
+  /// seulement (les idées cadeaux, posées par `app/`), une cible à part du
+  /// toucher de la personne. Le jour J, la carte est aux vœux. Un widget
+  /// rendu change le bas de la carte : s'il n'a rien à montrer après coup,
+  /// il rend [NextBirthdayExtra.emptyHeight] ; s'il attend, la hauteur qu'il
+  /// aura, pour que la carte ne saute pas.
+  final HeroExtra? extra;
 
   /// Hauteur du squelette : celle d'une carte à taille de texte normale.
   static const double skeletonHeight = 104;
@@ -41,7 +60,7 @@ class NextBirthdayCard extends ConsumerWidget {
       children: [
         for (final (index, birthday) in nextBirthdays.indexed) ...[
           if (index > 0) const SizedBox(height: AppSpacing.xs),
-          _HeroCard(birthday: birthday, today: today),
+          _HeroCard(birthday: birthday, today: today, extra: extra),
         ],
       ],
     );
@@ -49,15 +68,18 @@ class NextBirthdayCard extends ConsumerWidget {
 }
 
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.birthday, required this.today});
+  const _HeroCard({required this.birthday, required this.today, this.extra});
 
   final Birthday birthday;
   final DateTime today;
+  final HeroExtra? extra;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.ankiColors;
-    final isToday = birthday.daysUntilNext(today) == 0;
+    final days = birthday.daysUntilNext(today);
+    final isToday = days == 0;
+    final below = isToday ? null : extra?.call(birthday, days);
     // Le vœu fait, les actions s'effacent : la carte se resserre sur la
     // personne, la pastille « ✓ Souhaité » rejoint la phrase.
     final wished = isToday && birthday.isWished(today);
@@ -82,15 +104,23 @@ class _HeroCard extends StatelessWidget {
                 splashColor: onColor.withValues(alpha: 0.12),
                 highlightColor: onColor.withValues(alpha: 0.08),
                 child: Padding(
-                  // Les actions prennent le bas de la carte.
-                  padding: showActions
-                      ? const EdgeInsets.fromLTRB(
-                          AppSpacing.md,
-                          AppSpacing.md,
-                          AppSpacing.md,
-                          AppSpacing.sm,
-                        )
-                      : const EdgeInsets.all(AppSpacing.md),
+                  // Les actions prennent le bas de la carte, ou l'ajout
+                  // d'une autre feature, dans sa propre cible de 48 dp.
+                  padding: switch ((showActions, below)) {
+                    (true, _) => const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                    ),
+                    (false, _?) => const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.xxs,
+                    ),
+                    (false, null) => const EdgeInsets.all(AppSpacing.md),
+                  },
                   child: isToday
                       ? HeroDayIdentity(
                           birthday: birthday,
@@ -116,6 +146,19 @@ class _HeroCard extends StatelessWidget {
                 AppSpacing.md,
               ),
               child: WishActions(birthday: birthday, onColor: onColor),
+            ),
+          if (below != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm,
+                0,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: below,
+              ),
             ),
         ],
       ),
