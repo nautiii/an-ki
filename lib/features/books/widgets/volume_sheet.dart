@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_view.dart';
 import 'package:an_ki/features/books/widgets/classify_sheet.dart';
@@ -223,6 +224,7 @@ class _Header extends StatelessWidget {
           name: coverName,
           imageUrl: imageUrl,
           width: coverWidth,
+          placeholder: coverStatusOf(volume),
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:an_ki/core/common/anki_avatar.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/providers/cover_images.dart';
 import 'package:an_ki/features/books/widgets/cover_image.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +19,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// en dessous les initiales, avec la pliure côté dos et le bandeau du bas dès
 /// 48 dp. Un repli qui reste un livre, jamais un trou ni une icône d'erreur.
 /// Décorative : le nom est lu à côté.
+///
+/// Un tome sans couverture ([placeholder]) montre à la place l'aplat du
+/// livre et ses marques, sans nom : une loupe tant que sa couverture n'a pas
+/// été cherchée jusqu'au bout, une image barrée quand aucune source n'en a.
 class SeriesCover extends ConsumerWidget {
   const SeriesCover({
     super.key,
@@ -25,6 +30,7 @@ class SeriesCover extends ConsumerWidget {
     this.imageUrl,
     this.width = defaultWidth,
     this.onTonal = false,
+    this.placeholder,
   });
 
   final String name;
@@ -34,6 +40,10 @@ class SeriesCover extends ConsumerWidget {
   /// Posée sur un conteneur tonal (`secondaryContainer`) : le repli prend la
   /// toile et l'encre `primary`, sinon il s'y fondrait.
   final bool onTonal;
+
+  /// Le repli d'un tome sans couverture (`coverStatusOf`) ; null : la
+  /// jaquette au nom de la série.
+  final CoverStatus? placeholder;
 
   /// Largeur dans une ligne de l'étagère.
   static const double defaultWidth = 56;
@@ -56,9 +66,26 @@ class SeriesCover extends ConsumerWidget {
             : AppRadii.xs,
       ),
     );
-    final fallback = width >= 72
-        ? _Jacket(name: name, width: width, background: background, ink: ink)
-        : _Initials(name: name, width: width, background: background, ink: ink);
+    final fallback = switch (placeholder) {
+      final status? => _Placeholder(
+        status: status,
+        width: width,
+        background: background,
+        ink: ink,
+      ),
+      null when width >= 72 => _Jacket(
+        name: name,
+        width: width,
+        background: background,
+        ink: ink,
+      ),
+      null => _Initials(
+        name: name,
+        width: width,
+        background: background,
+        ink: ink,
+      ),
+    };
     final url = imageUrl;
 
     return ExcludeSemantics(
@@ -127,6 +154,50 @@ class _BookMarks extends StatelessWidget {
           child: ColoredBox(color: ink.withValues(alpha: 0.75)),
         ),
       ],
+    );
+  }
+}
+
+/// Repli d'un tome sans couverture : l'aplat du livre, ses marques dès
+/// 48 dp, et au centre une loupe (en recherche) ou une image barrée
+/// (introuvable), plus discrète.
+class _Placeholder extends StatelessWidget {
+  const _Placeholder({
+    required this.status,
+    required this.width,
+    required this.background,
+    required this.ink,
+  });
+
+  final CoverStatus status;
+  final double width;
+  final Color background;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Icon(
+      switch (status) {
+        CoverStatus.searching => Icons.image_search_rounded,
+        CoverStatus.missing => Icons.hide_image_rounded,
+      },
+      size: (width * 0.4).clamp(16, 48),
+      color: switch (status) {
+        CoverStatus.searching => ink,
+        CoverStatus.missing => ink.withValues(alpha: 0.6),
+      },
+    );
+    return ColoredBox(
+      color: background,
+      child: width >= 48
+          ? Stack(
+              fit: StackFit.expand,
+              children: [
+                _BookMarks(ink: ink, fold: width * 0.06, band: width * 0.08),
+                Center(child: icon),
+              ],
+            )
+          : Center(child: icon),
     );
   }
 }

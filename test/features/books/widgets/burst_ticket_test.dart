@@ -1,3 +1,4 @@
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/providers/burst_scan.dart';
 import 'package:an_ki/features/books/widgets/burst_ticket.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
@@ -97,6 +98,28 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Introuvable · Classer')).dy),
     );
   });
+
+  for (final (status, icon) in [
+    (CoverStatus.searching, Icons.image_search_rounded),
+    (CoverStatus.missing, Icons.hide_image_rounded),
+  ]) {
+    testWidgets('a series without cover shows its ${status.name} placeholder', (
+      tester,
+    ) async {
+      await pumpTicket(tester, [
+        BurstRow(
+          isbn: _op109.isbn,
+          status: BurstRowStatus.classified,
+          seriesId: 'op',
+          seriesName: 'One Piece',
+          number: 109,
+          coverStatus: status,
+        ),
+      ]);
+
+      expect(find.byIcon(icon), findsOneWidget);
+    });
+  }
 
   testWidgets('a group opens its series, a loose volume its correction', (
     tester,

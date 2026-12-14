@@ -1,5 +1,6 @@
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/series.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_providers.dart';
@@ -151,6 +152,24 @@ void main() {
       );
 
       expect(shownImage(tester), isNull);
+    });
+
+    testWidgets('a cover not searched yet shows the searching placeholder', (
+      tester,
+    ) async {
+      await openSheet(
+        tester,
+        RecordingBookshelfRepository(
+          series: [illustrated],
+          volumes: [_volume(lookup: LookupState.pending)],
+        ),
+      );
+
+      expect(
+        tester.widget<SeriesCover>(find.byType(SeriesCover)).placeholder,
+        CoverStatus.searching,
+      );
+      expect(find.byIcon(Icons.image_search_rounded), findsOneWidget);
     });
 
     testWidgets('an empty cover address counts as none', (tester) async {

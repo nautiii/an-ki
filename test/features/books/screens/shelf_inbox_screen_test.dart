@@ -106,6 +106,19 @@ void main() {
     );
   });
 
+  testWidgets('a pending volume without a cover shows the searching icon', (
+    tester,
+  ) async {
+    await pumpInbox(
+      tester,
+      RecordingBookshelfRepository(
+        volumes: [_volume('new', lookup: LookupState.pending)],
+      ),
+    );
+
+    expect(find.byIcon(Icons.image_search_rounded), findsOneWidget);
+  });
+
   testWidgets('"Classer" opens the classification', (tester) async {
     await pumpInbox(tester, filled());
 

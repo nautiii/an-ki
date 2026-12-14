@@ -1,5 +1,6 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/shelf_agenda.dart';
 import 'package:an_ki/features/books/widgets/release_date_tile.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
@@ -83,6 +84,7 @@ class _ReleaseRow extends StatelessWidget {
       name: name,
       imageUrl: release.coverUrl,
       width: _cover,
+      placeholder: CoverStatus.missing,
     );
     final chevron = Icon(
       Icons.chevron_right_rounded,

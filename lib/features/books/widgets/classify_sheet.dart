@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/series_key.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/domain/shelf_search.dart';
@@ -321,6 +322,7 @@ class _ClassifySheetState extends ConsumerState<ClassifySheet> {
                   leading: SeriesCover(
                     name: widget.volume.title,
                     imageUrl: widget.volume.imageUrl,
+                    placeholder: coverStatusOf(widget.volume),
                   ),
                   title: l10n.classifyTitle,
                   subtitle: words.volumeTitle(widget.volume),

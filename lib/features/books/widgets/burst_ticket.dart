@@ -1,6 +1,7 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/providers/burst_scan.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
@@ -179,6 +180,7 @@ class _SeriesGroup extends StatelessWidget {
                           _CoverWithCheck(
                             name: name,
                             imageUrl: first.coverUrl,
+                            placeholder: first.coverStatus,
                             ring: card,
                           ),
                           const SizedBox(width: AppSpacing.md),
@@ -301,11 +303,15 @@ class _CoverWithCheck extends StatelessWidget {
   const _CoverWithCheck({
     required this.name,
     required this.imageUrl,
+    required this.placeholder,
     required this.ring,
   });
 
   final String name;
   final String? imageUrl;
+
+  /// Le repli sans couverture ; null : la jaquette.
+  final CoverStatus? placeholder;
 
   /// Couleur du fond : un anneau qui détache la pastille de la couverture.
   final Color ring;
@@ -316,7 +322,12 @@ class _CoverWithCheck extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        SeriesCover(name: name, imageUrl: imageUrl, width: 40),
+        SeriesCover(
+          name: name,
+          imageUrl: imageUrl,
+          width: 40,
+          placeholder: placeholder,
+        ),
         PositionedDirectional(
           end: -AppSpacing.xxs,
           bottom: -AppSpacing.xxs,

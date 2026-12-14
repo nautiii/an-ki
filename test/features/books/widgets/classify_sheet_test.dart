@@ -105,6 +105,25 @@ void main() {
     expect(find.textContaining('Créer'), findsNothing);
   });
 
+  testWidgets('a volume with no cover found shows the missing icon', (
+    tester,
+  ) async {
+    await openSheet(
+      tester,
+      volume: Volume(
+        id: 'v1',
+        isbn: '9782344059562',
+        title: '',
+        authors: const [],
+        lookup: LookupState.notFound,
+        coverCheckedAt: DateTime(2026, 11, 10),
+        addedAt: DateTime(2026, 11, 9),
+      ),
+    );
+
+    expect(find.byIcon(Icons.hide_image_rounded), findsOneWidget);
+  });
+
   testWidgets('a series shows its last volume', (tester) async {
     await openSheet(
       tester,

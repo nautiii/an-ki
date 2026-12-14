@@ -109,6 +109,14 @@ void main() {
     );
   });
 
+  testWidgets('a purchase without a cover shows the missing placeholder', (
+    tester,
+  ) async {
+    await pumpCard(tester);
+
+    expect(find.byIcon(Icons.hide_image_rounded), findsWidgets);
+  });
+
   testWidgets('lists each released volume on one line, its number apart', (
     tester,
   ) async {

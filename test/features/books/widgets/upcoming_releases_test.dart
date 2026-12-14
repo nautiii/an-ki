@@ -61,6 +61,14 @@ void main() {
     expect(find.text('3'), findsOneWidget);
   });
 
+  testWidgets('a release without a cover shows the missing placeholder', (
+    tester,
+  ) async {
+    await pumpReleases(tester);
+
+    expect(find.byIcon(Icons.hide_image_rounded), findsWidgets);
+  });
+
   testWidgets('holds at 200 % text', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

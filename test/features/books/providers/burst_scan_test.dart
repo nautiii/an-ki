@@ -6,6 +6,7 @@ import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/domain/book_failure.dart';
 import 'package:an_ki/features/books/domain/book_metadata.dart';
 import 'package:an_ki/features/books/domain/series.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/domain/volume_guess.dart';
@@ -417,6 +418,35 @@ void main() {
       // Pas l'image de la série (le tome 108) : celle du tome scanné.
       expect(shelf.entries.single.coverUrl, 'https://c/108.jpg');
       expect(row.coverUrl, 'https://c/107.jpg');
+    });
+  });
+
+  group('a shelved volume without cover', () {
+    Volume bare({DateTime? checkedAt}) => Volume(
+      id: _isbn,
+      seriesId: 's1',
+      number: 107,
+      isbn: _isbn,
+      title: 'One Piece',
+      authors: const [],
+      lookup: LookupState.found,
+      addedAt: _now,
+      coverCheckedAt: checkedAt,
+    );
+
+    test('never checked to the end: searching', () {
+      final row = burstRowOf(_isbn, shelfOf([_series], [bare()]));
+
+      expect(row.coverStatus, CoverStatus.searching);
+    });
+
+    test('checked: missing', () {
+      final row = burstRowOf(
+        _isbn,
+        shelfOf([_series], [bare(checkedAt: _now)]),
+      );
+
+      expect(row.coverStatus, CoverStatus.missing);
     });
   });
 

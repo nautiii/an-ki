@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/providers/cover_images.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,49 @@ void main() {
 
       expect(find.text('OP'), findsOneWidget);
       expect(find.byType(Image), findsNothing);
+    });
+
+    for (final (status, icon) in [
+      (CoverStatus.searching, Icons.image_search_rounded),
+      (CoverStatus.missing, Icons.hide_image_rounded),
+    ]) {
+      for (final width in [40.0, 120.0]) {
+        testWidgets('a volume without cover shows ${status.name} at $width', (
+          tester,
+        ) async {
+          await tester.pumpHarness(
+            Center(
+              child: SeriesCover(
+                name: 'One Piece',
+                width: width,
+                placeholder: status,
+              ),
+            ),
+          );
+
+          expect(find.byIcon(icon), findsOneWidget);
+          // Ni initiales ni nom de série : c'est un tome qui attend son image.
+          expect(find.text('OP'), findsNothing);
+          expect(find.text('One Piece'), findsNothing);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('with an image, the placeholder is never drawn', (
+      tester,
+    ) async {
+      await mockNetworkImages(() async {
+        await tester.pumpHarness(
+          const SeriesCover(
+            name: 'One Piece',
+            imageUrl: 'https://img/op.jpg',
+            placeholder: CoverStatus.missing,
+          ),
+        );
+      });
+
+      expect(find.byType(Image), findsOneWidget);
     });
 
     testWidgets('an empty image address counts as no image', (tester) async {

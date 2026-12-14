@@ -7,6 +7,7 @@ import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/core/theme/themes.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/placement_suggestion.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/providers/shelf_editor.dart';
@@ -182,7 +183,11 @@ class _InboxTile extends ConsumerWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SeriesCover(name: volume.title, imageUrl: volume.imageUrl),
+            SeriesCover(
+              name: volume.title,
+              imageUrl: volume.imageUrl,
+              placeholder: coverStatusOf(volume),
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(

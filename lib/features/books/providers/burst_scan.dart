@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:an_ki/features/auth/providers/session_providers.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/isbn.dart';
 import 'package:an_ki/features/books/domain/shelf.dart';
 import 'package:an_ki/features/books/domain/volume.dart';
@@ -55,6 +56,10 @@ class const BurstRow({
   /// Sa propre couverture ; null sans elle (la jaquette), jamais celle d'un
   /// autre tome de la série.
   final String? coverUrl,
+
+  /// Son repli sans couverture (`coverStatusOf`) : en recherche ou
+  /// introuvable ; null avec une couverture, ou pour un tome à classer.
+  final CoverStatus? coverStatus,
   final int? number,
 
   /// Titre trouvé (vide tant qu'il est en attente).
@@ -72,6 +77,7 @@ class const BurstRow({
       other.seriesId == seriesId &&
       other.seriesName == seriesName &&
       other.coverUrl == coverUrl &&
+      other.coverStatus == coverStatus &&
       other.number == number &&
       other.title == title &&
       listEquals(other.missingPrevious, missingPrevious);
@@ -83,6 +89,7 @@ class const BurstRow({
     seriesId,
     seriesName,
     coverUrl,
+    coverStatus,
     number,
     title,
     Object.hashAll(missingPrevious),
@@ -247,6 +254,7 @@ BurstRow _burstRowOf(String isbn, Shelf? shelf) {
             seriesId: entry.series.id,
             seriesName: entry.series.name,
             coverUrl: volume.imageUrl,
+            coverStatus: coverStatusOf(volume),
             number: volume.number,
             title: volume.title,
             missingPrevious: missingBefore(entry, volume.number!),

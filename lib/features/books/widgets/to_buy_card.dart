@@ -1,5 +1,6 @@
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
+import 'package:an_ki/features/books/domain/cover_status.dart';
 import 'package:an_ki/features/books/domain/shelf_agenda.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/shelf_display.dart';
@@ -156,6 +157,7 @@ class _ToBuyRow extends StatelessWidget {
       imageUrl: purchase.coverUrl,
       width: 40,
       onTonal: true,
+      placeholder: CoverStatus.missing,
     );
     final style = textTheme.titleMedium?.copyWith(color: on);
     final text = Row(
