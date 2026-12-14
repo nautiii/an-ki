@@ -189,12 +189,32 @@ check_l10n() {
 }
 
 check_format() {
-  local files=() f
+  local files=() f i status=0 dart_bin=dart flutter_bin sdk_dart
   while IFS= read -r f; do
     [ -f "$f" ] && files+=("$f")
   done < <(printf '%s\n' "$changed_paths" | grep -E '\.dart$')
   [ "${#files[@]}" -eq 0 ] && return 0
-  dart format --output=none --set-exit-if-changed "${files[@]}" >"$logs/format.log" 2>&1 && return 0
+  # Binaire Dart du SDK plutôt que le wrapper .bat (~2 s par appel), comme
+  # format-dart.sh.
+  if flutter_bin=$(command -v flutter 2>/dev/null); then
+    sdk_dart="$(dirname "$flutter_bin")/cache/dart-sdk/bin/dart"
+    if [ -x "$sdk_dart" ] || [ -x "$sdk_dart.exe" ]; then
+      dart_bin=$sdk_dart
+    fi
+  fi
+  : >"$logs/format.log"
+  # Par lots de 40 : sous Windows, une ligne de commande de quelques centaines de
+  # chemins dépasse la longueur permise (« La ligne de commande est trop longue »).
+  # Seuls les lots en échec vont au journal, pour que son erreur reste lisible.
+  for ((i = 0; i < ${#files[@]}; i += 40)); do
+    "$dart_bin" format --output=none --set-exit-if-changed "${files[@]:i:40}" \
+      >"$logs/format.batch.log" 2>&1 || {
+      status=1
+      cat "$logs/format.batch.log" >>"$logs/format.log"
+    }
+  done
+  rm -f "$logs/format.batch.log"
+  [ "$status" -eq 0 ] && return 0
   show "$logs/format.log" '^Changed ' | sed 's/^Changed /  - à formater : /'
   return 1
 }
