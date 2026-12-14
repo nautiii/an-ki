@@ -28,6 +28,7 @@ final birthdaysModule = AppModule(
   icon: Icons.cake_outlined,
   selectedIcon: Icons.cake_rounded,
   name: (l10n) => l10n.moduleBirthdays,
+  shortName: (l10n) => l10n.moduleBirthdaysShort,
   description: (l10n) => l10n.moduleBirthdaysDescription,
   rootPath: AppRoutes.birthdays,
   buildBranch: (_) => StatefulShellBranch(

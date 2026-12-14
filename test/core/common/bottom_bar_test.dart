@@ -173,6 +173,128 @@ void main() {
       );
     });
 
+    testWidgets('shows the short label when only it fits, the full name '
+        'still read and in the tooltip', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final long = 'Birthdays ' * 8;
+      await pumpBar(
+        tester,
+        destinations: [
+          BottomBarDestination(
+            icon: Icons.cake_outlined,
+            selectedIcon: Icons.cake_rounded,
+            label: long,
+            shortLabel: 'Bdays',
+          ),
+          destinations.last,
+        ],
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(long), findsNothing);
+      expect(find.text('Bdays'), findsOneWidget);
+      expect(find.byTooltip(long), findsOneWidget);
+      expect(find.bySemanticsLabel(long), findsOneWidget);
+      semantics.dispose();
+    });
+
+    for (final (from, to) in [(1, 0), (0, 1)]) {
+      testWidgets('opens smoothly between a short label and a name '
+          '($from to $to)', (tester) async {
+        final long = 'Birthdays ' * 8;
+        final mixed = [
+          BottomBarDestination(
+            icon: Icons.cake_outlined,
+            selectedIcon: Icons.cake_rounded,
+            label: long,
+            shortLabel: 'Bdays',
+          ),
+          destinations.last,
+        ];
+        var selected = from;
+        await tester.pumpHarness(
+          StatefulBuilder(
+            builder: (context, setState) => BottomBar(
+              destinations: mixed,
+              selectedIndex: selected,
+              onSelected: (index) => setState(() => selected = index),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final target = to == 0 ? long : 'Scanner';
+
+        await tester.tap(find.byTooltip(target));
+        await tester.pump();
+        final opening = itemRect(tester, target).width;
+        await tester.pumpAndSettle();
+
+        expect(opening, lessThan(itemRect(tester, target).width));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('prefers the full name when it fits', (tester) async {
+      await pumpBar(
+        tester,
+        destinations: [
+          const BottomBarDestination(
+            icon: Icons.cake_outlined,
+            selectedIcon: Icons.cake_rounded,
+            label: 'Birthdays',
+            shortLabel: 'Bdays',
+          ),
+          destinations.last,
+        ],
+      );
+
+      expect(find.text('Birthdays'), findsOneWidget);
+      expect(find.text('Bdays'), findsNothing);
+    });
+
+    testWidgets('a short label too long as well leaves the icon alone', (
+      tester,
+    ) async {
+      final long = 'Birthdays ' * 8;
+      await pumpBar(
+        tester,
+        destinations: [
+          BottomBarDestination(
+            icon: Icons.cake_outlined,
+            selectedIcon: Icons.cake_rounded,
+            label: long,
+            shortLabel: long,
+          ),
+          destinations.last,
+        ],
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(long), findsNothing);
+    });
+
+    testWidgets('an unselected destination never shows its short label', (
+      tester,
+    ) async {
+      await pumpBar(
+        tester,
+        selected: 1,
+        destinations: [
+          const BottomBarDestination(
+            icon: Icons.cake_outlined,
+            selectedIcon: Icons.cake_rounded,
+            label: 'Birthdays',
+            shortLabel: 'Bdays',
+          ),
+          destinations.last,
+        ],
+      );
+
+      expect(find.text('Bdays'), findsNothing);
+      expect(find.text('Birthdays'), findsNothing);
+      expect(find.text('Scanner'), findsOneWidget);
+    });
+
     testWidgets('hugs its destinations, centred when no action sits beside '
         'it', (tester) async {
       await pumpBar(tester);

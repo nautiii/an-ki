@@ -58,6 +58,13 @@ void main() {
       expect(find.byType(MainShell), findsOneWidget);
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(tester.appRouter.state.matchedLocation, AppRoutes.birthdays);
+      // Le nom court d'Anniversaires, pour quand son nom ne tient pas.
+      expect(
+        tester.widget<BottomBar>(find.byType(BottomBar)).destinations.first,
+        isA<BottomBarDestination>()
+            .having((d) => d.label, 'label', 'Anniversaires')
+            .having((d) => d.shortLabel, 'shortLabel', 'Anniv.'),
+      );
 
       await tester.tap(barIcon(Icons.auto_stories_outlined));
       await tester.pumpAndSettle();

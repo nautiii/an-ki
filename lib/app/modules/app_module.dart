@@ -32,6 +32,10 @@ class const AppModule({
   /// Nom du module, libellé de son onglet.
   required final String Function(AppLocalizations l10n) name,
 
+  /// Nom court, montré dans l'onglet quand [name] n'y tient pas ; null : le
+  /// nom ou l'icône seule.
+  final String Function(AppLocalizations l10n)? shortName,
+
   /// Ce que le module fait pour l'utilisateur, en une phrase.
   required final String Function(AppLocalizations l10n) description,
 

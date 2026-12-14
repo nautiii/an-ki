@@ -130,6 +130,7 @@
   "toneAmber": "Amber",
   "toneTeal": "Teal",
   "moduleBirthdays": "Birthdays",
+  "moduleBirthdaysShort": "B-days",
   "moduleBooks": "Books",
   "moduleBirthdaysDescription": "Who celebrates what, and when to wish them",
   "moduleBooksDescription": "Your series: the latest volume, the next one and its release date",

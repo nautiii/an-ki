@@ -114,6 +114,9 @@ void main() {
     expect(birthdaysModule.name(l10n), 'Anniversaires');
     expect(booksModule.name(l10n), 'Livres');
     expect(financesModule.name(l10n), 'Finances');
+    // « Anniversaires » ne tient pas toujours dans la barre : son nom court.
+    expect(birthdaysModule.shortName?.call(l10n), 'Anniv.');
+    expect(booksModule.shortName, isNull);
     expect(
       financesModule.description(l10n),
       'Vos dépenses et vos rentrées, mois par mois, chiffrées sur ce '

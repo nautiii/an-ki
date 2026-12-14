@@ -421,6 +421,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moduleBirthdays => 'Birthdays';
 
   @override
+  String get moduleBirthdaysShort => 'B-days';
+
+  @override
   String get moduleBooks => 'Books';
 
   @override

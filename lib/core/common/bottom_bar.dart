@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Destination de la [BottomBar] : icônes au repos et sélectionnée, libellé
-/// (nom de l'onglet actif quand il tient entier, infobulle et nom lu).
+/// (nom de l'onglet actif quand il tient entier, infobulle et nom lu), et un
+/// libellé court facultatif, montré à la place du nom quand lui seul tient.
 class const BottomBarDestination({
   required final IconData icon,
   required final IconData selectedIcon,
   required final String label,
+  final String? shortLabel,
 });
 
 /// Flou du verre des éléments flottants : plus fort que celui des autres
@@ -37,8 +39,9 @@ const double _labelGap = AppSpacing.xs;
 /// Sans état : l'appelant fournit les destinations et l'index sélectionné, et
 /// reçoit l'index choisi dans [onSelected] (jamais l'index déjà sélectionné).
 /// L'onglet actif s'ouvre en pastille tonale bleu nuit avec son nom, les
-/// autres restent des icônes ; si le nom ne tient pas entier, l'onglet actif
-/// garde son icône seule, jamais un nom coupé. Le libellé de chaque
+/// autres restent des icônes ; si le nom ne tient pas entier, son libellé
+/// court le remplace (« Anniv. »), sinon l'onglet actif garde son icône
+/// seule, jamais un nom coupé. Le libellé de chaque
 /// destination est aussi son infobulle et ce que lisent les lecteurs d'écran.
 /// [trailing] (le bouton d'action de l'onglet) se pose au bord de fin, sous
 /// le pouce, et la barre au bord de départ ; sans lui, la barre est centrée.
@@ -84,12 +87,19 @@ class BottomBar extends StatelessWidget {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final showLabel = _labelFits(
-                    context,
-                    maxWidth: constraints.maxWidth,
-                    style: labelStyle,
-                    scaler: labelScaler,
-                  );
+                  // Ce que chaque onglet montrerait sélectionné : selon la
+                  // place seule, pas selon la sélection, pour qu'un
+                  // changement d'onglet anime au lieu de remonter.
+                  final fitted = [
+                    for (final destination in destinations)
+                      _fittingLabel(
+                        context,
+                        destination,
+                        maxWidth: constraints.maxWidth,
+                        style: labelStyle,
+                        scaler: labelScaler,
+                      ),
+                  ];
                   return Align(
                     alignment: trailing == null
                         ? AlignmentDirectional.center
@@ -106,7 +116,10 @@ class BottomBar extends StatelessWidget {
                             _BottomBarItem(
                               destination: destination,
                               isSelected: index == selectedIndex,
-                              showLabel: showLabel,
+                              shownLabel: index == selectedIndex
+                                  ? fitted[index]
+                                  : null,
+                              fittedLabel: fitted[index],
                               labelStyle: labelStyle,
                               labelScaler: labelScaler,
                               onTap: () {
@@ -133,19 +146,41 @@ class BottomBar extends StatelessWidget {
     );
   }
 
-  /// Vrai si le nom de l'onglet actif tient entier dans [maxWidth], à côté
-  /// des icônes des autres onglets.
-  bool _labelFits(
-    BuildContext context, {
+  /// Ce que montrerait [destination] sélectionnée : son nom s'il tient
+  /// entier dans [maxWidth], à côté des icônes des autres onglets, sinon son
+  /// libellé court s'il tient, sinon rien (l'icône seule).
+  String? _fittingLabel(
+    BuildContext context,
+    BottomBarDestination destination, {
     required double maxWidth,
     required TextStyle style,
     required TextScaler scaler,
   }) {
-    if (selectedIndex < 0 || selectedIndex >= destinations.length) {
-      return false;
+    for (final label in [destination.label, ?destination.shortLabel]) {
+      if (_labelFits(
+        context,
+        label,
+        maxWidth: maxWidth,
+        style: style,
+        scaler: scaler,
+      )) {
+        return label;
+      }
     }
+    return null;
+  }
+
+  /// Vrai si [label] tient entier dans [maxWidth], à côté des icônes des
+  /// autres onglets.
+  bool _labelFits(
+    BuildContext context,
+    String label, {
+    required double maxWidth,
+    required TextStyle style,
+    required TextScaler scaler,
+  }) {
     final painter = TextPainter(
-      text: TextSpan(text: destinations[selectedIndex].label, style: style),
+      text: TextSpan(text: label, style: style),
       textDirection: Directionality.of(context),
       textScaler: scaler,
       maxLines: 1,
@@ -309,13 +344,14 @@ class _Pill extends StatelessWidget {
 }
 
 /// Une destination : son icône dans une pastille, sélectionnée en
-/// `secondaryContainer` qui s'ouvre sur son nom quand [showLabel] ; le
+/// `secondaryContainer` qui s'ouvre sur [shownLabel] quand il y en a un ; le
 /// libellé en infobulle et lu.
 class _BottomBarItem extends StatelessWidget {
   const _BottomBarItem({
     required this.destination,
     required this.isSelected,
-    required this.showLabel,
+    required this.shownLabel,
+    required this.fittedLabel,
     required this.labelStyle,
     required this.labelScaler,
     required this.onTap,
@@ -324,8 +360,13 @@ class _BottomBarItem extends StatelessWidget {
   final BottomBarDestination destination;
   final bool isSelected;
 
-  /// Le nom de l'onglet actif tient entier dans la barre.
-  final bool showLabel;
+  /// Le nom montré dans la pastille (onglet actif seulement) ; null : l'icône
+  /// seule.
+  final String? shownLabel;
+
+  /// Ce qu'elle montrerait sélectionnée, selon la place seule : il ne change
+  /// pas avec la sélection.
+  final String? fittedLabel;
 
   /// Le style mesuré par la [BottomBar] : appliqué tel quel, sans hériter
   /// du style par défaut, pour que le nom tienne exactement dans la place
@@ -348,13 +389,13 @@ class _BottomBarItem extends StatelessWidget {
           isSelected ? destination.selectedIcon : destination.icon,
           color: color,
         ),
-        if (isSelected && showLabel) ...[
+        if (shownLabel case final shown?) ...[
           const SizedBox(width: _labelGap),
           DefaultTextStyle(
             style: labelStyle.copyWith(color: color),
             maxLines: 1,
             softWrap: false,
-            child: Text(destination.label, textScaler: labelScaler),
+            child: Text(shown, textScaler: labelScaler),
           ),
         ],
       ],
@@ -398,7 +439,7 @@ class _BottomBarItem extends StatelessWidget {
             child: context.reduceMotion
                 ? content
                 : AnimatedSize(
-                    key: ValueKey(showLabel),
+                    key: ValueKey(fittedLabel),
                     duration: duration,
                     curve: AppMotion.enterCurve,
                     alignment: AlignmentDirectional.centerStart,

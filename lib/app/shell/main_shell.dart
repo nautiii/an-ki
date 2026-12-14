@@ -216,6 +216,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                     icon: tab.module.icon,
                     selectedIcon: tab.module.selectedIcon,
                     label: tab.module.name(l10n),
+                    shortLabel: tab.module.shortName?.call(l10n),
                   ),
               ],
               selectedIndex: tabs.indexWhere((tab) => tab.branch == shown),

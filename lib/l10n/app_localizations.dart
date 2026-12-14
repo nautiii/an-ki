@@ -788,6 +788,12 @@ abstract class AppLocalizations {
   /// **'Anniversaires'**
   String get moduleBirthdays;
 
+  /// Onglet du module Anniversaires quand « Anniversaires » ne tient pas dans la barre
+  ///
+  /// In fr, this message translates to:
+  /// **'Anniv.'**
+  String get moduleBirthdaysShort;
+
   /// Nom du module Livres : son onglet, l'écran des modules
   ///
   /// In fr, this message translates to:

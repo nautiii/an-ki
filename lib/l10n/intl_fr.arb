@@ -376,6 +376,10 @@
   "@moduleBirthdays": {
     "description": "Nom du module Anniversaires : son onglet, l'écran des modules"
   },
+  "moduleBirthdaysShort": "Anniv.",
+  "@moduleBirthdaysShort": {
+    "description": "Onglet du module Anniversaires quand « Anniversaires » ne tient pas dans la barre"
+  },
   "moduleBooks": "Livres",
   "@moduleBooks": {
     "description": "Nom du module Livres : son onglet, l'écran des modules"
