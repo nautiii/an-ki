@@ -1,3 +1,4 @@
+import 'package:an_ki/core/services/screen_awake_service.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/services/contacts_service.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
@@ -15,6 +16,7 @@ import 'package:an_ki/features/books/widgets/isbn_entry_sheet.dart';
 import 'package:an_ki/features/books/widgets/volume_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../support/fake_mobile_scanner_platform.dart';
@@ -64,6 +66,7 @@ void main() {
       WidgetTester tester, {
       RecordingBookshelfRepository? repo,
       VolumeLookup? lookup,
+      ScreenAwakeService? awake,
     }) async {
       await tester.pumpHarness(
         const BookScannerScreen(),
@@ -75,10 +78,70 @@ void main() {
             lookup ?? RecordingVolumeLookup(found: _onePiece),
           ),
           currentUidProvider.overrideWithValue('fake-uid'),
+          screenAwakeServiceProvider.overrideWithValue(
+            awake ?? _RecordingAwake(),
+          ),
         ],
       );
       await tester.pump();
     }
+
+    testWidgets('keeps the screen on while open, then lets it sleep', (
+      tester,
+    ) async {
+      final awake = _RecordingAwake();
+      await pumpScreen(tester, awake: awake);
+
+      expect(awake.calls, [true]);
+
+      await tester.pumpWidget(const SizedBox());
+
+      expect(awake.calls, [true, false]);
+    });
+
+    testWidgets('a scanner closing after a new one opened keeps the screen '
+        'on', (tester) async {
+      final awake = _RecordingAwake();
+      final second = GlobalKey();
+      final first = GlobalKey();
+      var both = true;
+      await tester.pumpHarness(
+        StatefulBuilder(
+          builder: (context, setState) => Column(
+            children: [
+              TextButton(
+                onPressed: () => setState(() => both = false),
+                child: const Text('Fermer'),
+              ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    if (both) BookScannerScreen(key: first),
+                    Offstage(child: BookScannerScreen(key: second)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        overrides: [
+          bookshelfRepositoryProvider.overrideWithValue(
+            RecordingBookshelfRepository(),
+          ),
+          volumeLookupProvider.overrideWithValue(
+            RecordingVolumeLookup(found: _onePiece),
+          ),
+          currentUidProvider.overrideWithValue('fake-uid'),
+          screenAwakeServiceProvider.overrideWithValue(awake),
+        ],
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Fermer'));
+      await tester.pump();
+
+      expect(awake.calls, [true]);
+    });
 
     void detect(WidgetTester tester, String code) {
       final scanner = tester.widget<MobileScanner>(find.byType(MobileScanner));
@@ -312,6 +375,7 @@ void main() {
     });
 
     testWidgets('tapping a series group opens its page', (tester) async {
+      final awake = _RecordingAwake();
       await tester.pumpHarness(
         const BookScannerScreen(),
         overrides: [
@@ -322,6 +386,7 @@ void main() {
             RecordingVolumeLookup(found: _onePiece),
           ),
           currentUidProvider.overrideWithValue('fake-uid'),
+          screenAwakeServiceProvider.overrideWithValue(awake),
         ],
         routes: {AppRoutes.seriesPattern: (_) => const Text('Page série')},
       );
@@ -335,6 +400,13 @@ void main() {
       expect(find.text('Page série'), findsOneWidget);
       // La caméra s'arrête sous la page : rien ne s'ajoute à l'insu.
       expect(platform.stopCalls, 1);
+      // Et l'écran retrouve sa veille.
+      expect(awake.calls, [true, false]);
+
+      GoRouter.of(tester.element(find.text('Page série'))).pop();
+      await tester.pumpAndSettle();
+
+      expect(awake.calls, [true, false, true]);
     });
 
     testWidgets('sheets opened from the scanner are dark too', (tester) async {
@@ -613,4 +685,21 @@ void main() {
       expect(platform.startCalls, greaterThan(startsBefore));
     });
   });
+}
+
+/// Ce que l'écran a demandé à la veille, dans l'ordre.
+class _RecordingAwake implements ScreenAwakeService {
+  final calls = <bool>[];
+
+  final _holders = <Object>{};
+
+  @override
+  Future<void> keepOn(Object holder) async {
+    if (_holders.add(holder) && _holders.length == 1) calls.add(true);
+  }
+
+  @override
+  Future<void> release(Object holder) async {
+    if (_holders.remove(holder) && _holders.isEmpty) calls.add(false);
+  }
 }

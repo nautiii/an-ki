@@ -57,6 +57,22 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Le scanner garde l'écran allumé tant qu'il est ouvert
+        // (ScreenAwakeService) ; Android ne l'applique qu'au premier plan.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SCREEN_AWAKE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setAwake" -> {
+                        if (call.argument<Boolean>("awake") == true) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -84,6 +100,7 @@ class MainActivity : FlutterFragmentActivity() {
     private companion object {
         const val NOTIFICATION_PERMISSION_CHANNEL = "an_ki/notification_permission"
         const val SCREEN_PRIVACY_CHANNEL = "an_ki/screen_privacy"
+        const val SCREEN_AWAKE_CHANNEL = "an_ki/screen_awake"
 
         // Clé interne du plugin (QuickActions.EXTRA_ACTION, quick_actions_android
         // 1.0.34) : à revérifier à chaque montée de version.

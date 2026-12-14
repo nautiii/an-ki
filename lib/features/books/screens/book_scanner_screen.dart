@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:an_ki/core/common/anki_empty_state.dart';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/services/contacts_service.dart';
+import 'package:an_ki/core/services/screen_awake_service.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
@@ -69,14 +70,20 @@ class _BookScannerScreenState extends ConsumerState<BookScannerScreen> {
     },
   );
 
+  /// On scanne une pile sans toucher l'écran : il reste allumé tant que le
+  /// scanner est à l'écran (pas sous la page d'une série).
+  late final ScreenAwakeService _awake = ref.read(screenAwakeServiceProvider);
+
   @override
   void initState() {
     super.initState();
     _lifecycle;
+    unawaited(_awake.keepOn(this));
   }
 
   @override
   void dispose() {
+    unawaited(_awake.release(this));
     _lifecycle.dispose();
     unawaited(controller.dispose());
     super.dispose();
@@ -168,12 +175,16 @@ class _BookScannerScreenState extends ConsumerState<BookScannerScreen> {
   ], message: burstRemovedText(context.l10n, rows));
 
   /// Ouvre la page de la série [seriesId] : la caméra s'arrête dessous (elle
-  /// ajouterait des tomes sans qu'on le voie) et repart au retour.
+  /// ajouterait des tomes sans qu'on le voie) et repart au retour ; l'écran
+  /// retrouve sa veille le temps de la page.
   Future<void> _openSeries(BuildContext context, String seriesId) async {
     await controller.stop();
     if (!context.mounted) return;
+    unawaited(_awake.release(this));
     await context.push(AppRoutes.series(seriesId));
-    if (mounted) await _startCamera();
+    if (!mounted) return;
+    unawaited(_awake.keepOn(this));
+    await _startCamera();
   }
 
   @override
