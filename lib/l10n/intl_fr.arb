@@ -2049,6 +2049,19 @@
   "@shelfReleased": {
     "description": "Étagère, « À acheter » : tome paru dont la date n'est pas connue"
   },
+  "shelfVolumeShort": "· T. {number}",
+  "@shelfVolumeShort": {
+    "description": "Étagère, « À acheter » : numéro du tome paru, après le nom de la série sur la même ligne (le nom peut être coupé, jamais ce texte)",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "shelfToBuyLess": "Réduire",
+  "@shelfToBuyLess": {
+    "description": "Étagère, « À acheter » dépliée : bouton qui revient aux premiers tomes"
+  },
   "shelfBought": "Acheté",
   "@shelfBought": {
     "description": "Étagère, « À acheter » : bouton qui ajoute le tome paru à la série"

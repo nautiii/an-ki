@@ -2894,6 +2894,18 @@ abstract class AppLocalizations {
   /// **'Paru'**
   String get shelfReleased;
 
+  /// Étagère, « À acheter » : numéro du tome paru, après le nom de la série sur la même ligne (le nom peut être coupé, jamais ce texte)
+  ///
+  /// In fr, this message translates to:
+  /// **'· T. {number}'**
+  String shelfVolumeShort(int number);
+
+  /// Étagère, « À acheter » dépliée : bouton qui revient aux premiers tomes
+  ///
+  /// In fr, this message translates to:
+  /// **'Réduire'**
+  String get shelfToBuyLess;
+
   /// Étagère, « À acheter » : bouton qui ajoute le tome paru à la série
   ///
   /// In fr, this message translates to:

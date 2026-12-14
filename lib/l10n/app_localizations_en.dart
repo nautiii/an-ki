@@ -1992,6 +1992,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shelfReleased => 'Out now';
 
   @override
+  String shelfVolumeShort(int number) {
+    return '· Vol. $number';
+  }
+
+  @override
+  String get shelfToBuyLess => 'Show less';
+
+  @override
   String get shelfBought => 'Bought';
 
   @override

@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 /// que l'on n'a pas, chacun avec « Acheté » (un toucher, « Annuler »
 /// ensuite). La seule carte tonale de l'écran : c'est ce qui demande d'agir.
 /// Au-delà de [shown] tomes, « Voir les N autres » déplie le reste : la liste
-/// des séries ne disparaît pas sous la carte.
+/// des séries ne disparaît pas sous la carte ; « Réduire » la replie.
 class ToBuyCard extends StatefulWidget {
   const ToBuyCard({
     super.key,
@@ -39,11 +39,19 @@ class _ToBuyCardState extends State<ToBuyCard> {
   bool _expanded = false;
 
   @override
+  void didUpdateWidget(ToBuyCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Plus rien à replier : la prochaine fois, la carte repart repliée.
+    if (widget.purchases.length <= ToBuyCard.shown) _expanded = false;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final on = colorScheme.onSecondaryContainer;
     final purchases = widget.purchases;
+    final foldable = purchases.length > ToBuyCard.shown;
     final hidden = _expanded ? 0 : purchases.length - ToBuyCard.shown;
     final visible = hidden > 0 ? purchases.take(ToBuyCard.shown) : purchases;
     return Material(
@@ -87,14 +95,21 @@ class _ToBuyCardState extends State<ToBuyCard> {
                 onBought: () => widget.onBought(purchase),
                 onOpen: () => widget.onOpen(purchase),
               ),
-            if (hidden > 0)
+            if (foldable)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    onPressed: () => setState(() => _expanded = true),
-                    child: Text(context.l10n.shelfToBuyMore(hidden)),
+                  child: Semantics(
+                    expanded: _expanded,
+                    child: TextButton(
+                      onPressed: () => setState(() => _expanded = !_expanded),
+                      child: Text(
+                        _expanded
+                            ? context.l10n.shelfToBuyLess
+                            : context.l10n.shelfToBuyMore(hidden),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -105,8 +120,10 @@ class _ToBuyCardState extends State<ToBuyCard> {
   }
 }
 
-/// Un tome paru : couverture, « Blacksad · tome 7 », « Paru le … », et
-/// « Acheté ». Toucher la ligne ouvre la série.
+/// Un tome paru, sur une ligne : couverture, « Blacksad · T. 7 » (le nom
+/// coupé, jamais le numéro) et « Acheté ». La date de parution n'est lue que
+/// par TalkBack : l'en-tête de la carte dit déjà « Paru ». Toucher la ligne
+/// ouvre la série.
 class _ToBuyRow extends StatelessWidget {
   const _ToBuyRow({
     super.key,
@@ -140,11 +157,19 @@ class _ToBuyRow extends StatelessWidget {
       width: 40,
       onTonal: true,
     );
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final style = textTheme.titleMedium?.copyWith(color: on);
+    final text = Row(
       children: [
-        Text(title, style: textTheme.titleMedium?.copyWith(color: on)),
-        Text(line, style: textTheme.bodyMedium?.copyWith(color: on)),
+        Flexible(
+          child: Text(
+            name,
+            style: style,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xxs),
+        Text(l10n.shelfVolumeShort(purchase.number), style: style),
       ],
     );
     // La couverture et le texte ouvrent la série ; « Acheté » est à part.
@@ -169,11 +194,19 @@ class _ToBuyRow extends StatelessWidget {
       ),
     );
     // Tonal, mais sur le conteneur tonal : la pastille prend la toile.
+    // Resserrée (40 dp de haut, marges de 12 et 16) pour laisser le nom
+    // respirer ; la cible tactile reste de 48 dp.
     final button = FilledButton.tonalIcon(
       onPressed: onBought,
       style: FilledButton.styleFrom(
         backgroundColor: colorScheme.surface,
         foregroundColor: colorScheme.primary,
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsetsDirectional.only(
+          start: AppSpacing.sm,
+          end: AppSpacing.md,
+        ),
+        iconSize: 18,
       ),
       icon: const Icon(Icons.check_rounded),
       label: Semantics(

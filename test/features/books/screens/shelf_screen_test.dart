@@ -17,6 +17,7 @@ import 'package:an_ki/features/books/screens/shelf_screen.dart';
 import 'package:an_ki/features/books/widgets/add_series_sheet.dart';
 import 'package:an_ki/features/books/widgets/offline_banner.dart';
 import 'package:an_ki/features/books/widgets/series_tile.dart';
+import 'package:an_ki/features/books/widgets/to_buy_card.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:an_ki/features/user/providers/user_provider.dart';
 import 'package:flutter/material.dart';
@@ -539,7 +540,13 @@ void main() {
       await pumpShelf(tester, withReleased());
 
       expect(find.text('Paru · pas encore chez vous'), findsOneWidget);
-      expect(find.text('Naruto · tome 2'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ToBuyCard),
+          matching: find.text('Naruto'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Prochaines sorties'), findsOneWidget);
       expect(find.text('One Piece · tome 2'), findsOneWidget);
       expect(find.text('dans 25 jours'), findsOneWidget);
