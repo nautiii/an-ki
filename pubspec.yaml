@@ -23,9 +23,10 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  # Material hors du framework (décision D9). 1.0.1 reprend à l'identique le
-  # Material gelé dans le SDK : la migration ne change rien à l'écran.
-  material_ui: 1.0.1
+  # Material hors du framework (décision D9). Chaque montée change l'écran
+  # (voiles, feuilles, transitions) : sa propre modification, captures ux-ui
+  # et appareil à l'appui.
+  material_ui: 1.14.0
   flutter_riverpod: 3.5.0
   go_router: 18.2.1
   firebase_core: 5.2.0

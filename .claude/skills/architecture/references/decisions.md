@@ -188,10 +188,12 @@ it and on `cupertino_ui` (2026-12-14, before the move to Flutter 3.50, which dep
 `package:flutter/material.dart`). The two Materials don't share types: a widget reading the
 framework's `Theme` or `MaterialLocalizations` doesn't see the app's, so nothing imports
 `flutter/material.dart` any more (`test/architecture/` bans it in `lib/` and `test/`, and both
-Materials in `data/`). `material_ui` is
-pinned to 1.0.1, the framework's frozen Material copied as is, so the move changes nothing on
-screen on Android (`cupertino_ui`, transitive at 1.1.8, isn't frozen: check iOS once it builds);
-a later version is an upgrade of its own, checked with the ux-ui snapshots. Flutter
+Materials in `data/`). The move came on
+1.0.1, the framework's frozen Material copied as is, so it changed nothing on screen; 1.14.0
+followed as its own change (2026-12-15): dialog and sheet scrims at `ColorScheme.scrim` 32 %
+instead of black 54 %, kept as the Material 3 default, and a snackbar action below its message
+at large text. Each later version is an upgrade of its own, checked with the ux-ui snapshots
+(`cupertino_ui`, transitive at 1.1.8: check iOS once it builds). Flutter
 3.47.9's gen-l10n doesn't know `material_ui` and still generates flutter_localizations'
 delegates, so `app.dart` and the test harnesses list `AppLocalizations.delegate` and
 `GlobalMaterialLocalizations.delegates` from `material_ui` themselves, until Flutter 3.50's
@@ -205,7 +207,7 @@ cross-fades the current one (as before, honouring disabled animations); go_route
 out (build_runner).
 
 **Revisit when** Flutter 3.50 is in (back to `AppLocalizations.localizationsDelegates`), or
-`material_ui` moves past 1.0.1 (check every sheet, dialog and tab on screen).
+`material_ui` moves again (check every sheet, dialog and tab on screen).
 
 ## D10 — Executable architecture
 

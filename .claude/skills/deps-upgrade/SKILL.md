@@ -49,10 +49,10 @@ waits for their go on the plan (`.claude/rules/platform.md`: approval, its own c
   riverpod_lint is pinned in `analysis_options.yaml`, outside the pubspec. `pubspec.lock` is tracked and travels with the
   pubspec.
 - **Deliberate pins.** A package the inventory marks « épinglé dans decisions.md » is held back
-  on purpose — material_ui stays 1.0.1 (decision D9: a later version is its own change, checked
-  with the ux-ui snapshots), material_color_utilities follows the SDK's pin (decision D19). Read
-  the decision before planning it; for any major, grep the rules and pubspec comments for the
-  package too.
+  on purpose — material_color_utilities follows the SDK's pin (decision D19). Read the decision
+  before planning it; for any major, grep the rules and pubspec comments for the package too.
+  material_ui isn't held back: it moves in a commit of its own (decision D9: it changes the
+  screen, checked with the ux-ui snapshots and on a device).
 - **Android: the newest combination Flutter's tool knows,** not the newest release. The ceilings
   are constants in `packages/flutter_tools/lib/src/android/gradle_utils.dart`:
   `maxKnownAndSupportedGradleVersion` is what Flutter's CI tests, and Gradle stops at that exact
