@@ -25,8 +25,11 @@ const double _floatingBlur = 24;
 /// Marge du verre autour des onglets.
 const double _glassPadding = AppSpacing.xs;
 
-/// Marge horizontale d'un onglet autour de son icône (et de son nom).
-const double _itemPadding = AppSpacing.md;
+/// Marge horizontale d'un onglet autour de son icône (et de son nom) : une
+/// pastille d'icône de 48, la cible minimale. Plus large, trois onglets et le
+/// bouton d'action ne laissent qu'environ 42 dp au nom sur un téléphone de
+/// 366 dp : ni « Finances » ni « Anniv. » à coup sûr.
+const double _itemPadding = AppSpacing.sm;
 
 /// Écart entre deux onglets.
 const double _itemGap = AppSpacing.xxs;
@@ -415,7 +418,7 @@ class _BottomBarItem extends StatelessWidget {
           child: AnimatedContainer(
             duration: duration,
             curve: AppMotion.standard,
-            // Icône de 24 : une pastille de 56 × 48, plus le nom à l'éclosion,
+            // Icône de 24 : une pastille de 48 × 48, plus le nom à l'éclosion,
             // toujours haute de 48 tant que le nom (jusqu'à 130 %) y tient :
             // la barre garde la hauteur de son action, quel que soit l'onglet.
             constraints: const BoxConstraints(

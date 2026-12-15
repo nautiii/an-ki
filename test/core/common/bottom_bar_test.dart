@@ -371,13 +371,13 @@ void main() {
         textScaler: MediaQuery.textScalerOf(context),
       )..layout();
       addTearDown(painter.dispose);
-      // Le verre (8 + 8), deux onglets (56 + 56) et leur écart (4), le nom
+      // Le verre (8 + 8), deux onglets (48 + 48) et leur écart (4), le nom
       // et son écart (8).
-      final pill = 16 + 2 * 56 + 4 + 8 + painter.width;
+      final pill = 16 + 2 * 48 + 4 + 8 + painter.width;
       // Les marges (24 + 24), l'écart (12) et l'action (64), le nom arrondi
       // au pixel supérieur comme le fait la barre.
       final screen =
-          16 + 2 * 56 + 4 + 8 + painter.width.ceilToDouble() + 2 * 24 + 12 + 64;
+          16 + 2 * 48 + 4 + 8 + painter.width.ceilToDouble() + 2 * 24 + 12 + 64;
 
       tester.view.physicalSize = Size(screen, 1200);
       await tester.pumpAndSettle();
