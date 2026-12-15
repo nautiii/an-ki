@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:an_ki/core/services/network_status_service.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/providers/shelf_offline.dart';
@@ -41,12 +42,16 @@ void main() {
   ProviderContainer makeContainer(
     BookshelfRepository repository, {
     String? uid = 'u1',
+    Stream<bool>? device,
   }) {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
       overrides: [
         bookshelfRepositoryProvider.overrideWithValue(repository),
         currentUidProvider.overrideWithValue(uid),
+        networkStatusServiceProvider.overrideWithValue(
+          FakeNetworkStatusService(device),
+        ),
       ],
     );
     container.listen(shelfOfflineProvider, (_, _) {});
@@ -144,6 +149,9 @@ void main() {
       overrides: [
         bookshelfRepositoryProvider.overrideWithValue(repository),
         currentUidProvider.overrideWith((ref) => ref.watch(uid)),
+        networkStatusServiceProvider.overrideWithValue(
+          FakeNetworkStatusService(),
+        ),
       ],
     );
     container.listen(shelfOfflineProvider, (_, _) {});
@@ -220,6 +228,9 @@ void main() {
       overrides: [
         bookshelfRepositoryProvider.overrideWithValue(repository),
         currentUidProvider.overrideWith((ref) => ref.watch(uid)),
+        networkStatusServiceProvider.overrideWithValue(
+          FakeNetworkStatusService(),
+        ),
       ],
     );
     container.listen(shelfOfflineProvider, (_, _) {});
@@ -276,6 +287,132 @@ void main() {
     await tester.pump(grace * 2);
 
     expect(container.read(shelfOfflineProvider), isFalse);
+  });
+
+  group('with the phone network state (Android)', () {
+    const settle = ShelfOffline.settle;
+
+    /// L'état du téléphone, poussé par le test.
+    late StreamController<bool> network;
+
+    setUp(() => network = StreamController<bool>.broadcast());
+    tearDown(() => network.close());
+
+    testWidgets('offline after the settle delay, back at once online', (
+      tester,
+    ) async {
+      final repository = _CacheFeed();
+      addTearDown(repository.feed.close);
+      final container = makeContainer(repository, device: network.stream);
+      await tester.pump();
+      network.add(true);
+      await tester.pump();
+
+      network.add(false);
+      await tester.pump(settle - const Duration(milliseconds: 100));
+      expect(container.read(shelfOfflineProvider), isFalse);
+
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(container.read(shelfOfflineProvider), isTrue);
+
+      network.add(true);
+      await tester.pump();
+      expect(container.read(shelfOfflineProvider), isFalse);
+      // Jamais de lecture sur le serveur : le téléphone sait.
+      expect(repository.probes, 0);
+    });
+
+    testWidgets('offline when it starts listening: the banner at once', (
+      tester,
+    ) async {
+      final container = makeContainer(
+        RecordingBookshelfRepository(),
+        device: network.stream,
+      );
+      await tester.pump();
+
+      network.add(false);
+      await tester.pump();
+
+      expect(container.read(shelfOfflineProvider), isTrue);
+    });
+
+    testWidgets('a short loss (Wi-Fi to mobile data) shows nothing', (
+      tester,
+    ) async {
+      final container = makeContainer(
+        RecordingBookshelfRepository(),
+        device: network.stream,
+      );
+      await tester.pump();
+      network.add(true);
+      await tester.pump();
+
+      network.add(false);
+      await tester.pump(const Duration(seconds: 1));
+      network.add(true);
+      await tester.pump(settle * 2);
+
+      expect(container.read(shelfOfflineProvider), isFalse);
+    });
+
+    testWidgets('ignores the shelf cache: online stays online', (tester) async {
+      final repository = RecordingBookshelfRepository()..offline = true;
+      final container = makeContainer(repository, device: network.stream);
+      await tester.pump();
+
+      network.add(true);
+      await tester.pump(ShelfOffline.grace * 3);
+
+      expect(container.read(shelfOfflineProvider), isFalse);
+    });
+
+    testWidgets('a failing state shows no banner', (tester) async {
+      final container = makeContainer(
+        RecordingBookshelfRepository(),
+        device: network.stream,
+      );
+      await tester.pump();
+      network.add(false);
+      await tester.pump(settle * 2);
+      expect(container.read(shelfOfflineProvider), isTrue);
+
+      network.addError(StateError('canal'));
+      await tester.pump();
+
+      expect(container.read(shelfOfflineProvider), isFalse);
+    });
+
+    testWidgets('out of session, false without listening', (tester) async {
+      final container = makeContainer(
+        RecordingBookshelfRepository(),
+        uid: null,
+        device: network.stream,
+      );
+      await tester.pump();
+
+      expect(network.hasListener, isFalse);
+      expect(container.read(shelfOfflineProvider), isFalse);
+    });
+
+    testWidgets('a pending banner is dropped with the provider', (
+      tester,
+    ) async {
+      final container = makeContainer(
+        RecordingBookshelfRepository(),
+        device: network.stream,
+      );
+      await tester.pump();
+      network.add(true);
+      await tester.pump();
+      network.add(false);
+      await tester.pump();
+
+      container.dispose();
+      await tester.pump(settle * 2);
+
+      expect(network.hasListener, isFalse);
+    });
   });
 }
 

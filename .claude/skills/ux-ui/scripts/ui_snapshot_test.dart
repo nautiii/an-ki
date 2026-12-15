@@ -28,6 +28,7 @@ import 'dart:ui' as ui;
 import 'package:an_ki/app/router/app_router.dart';
 import 'package:an_ki/core/providers/http_client_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
+import 'package:an_ki/core/services/network_status_service.dart';
 import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/auth/domain/biometric_lock.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
@@ -303,7 +304,8 @@ List<Birthday> sampleBirthdays() {
 /// et ses choix de modules ([modules] : `{'books': true}` pour la barre et
 /// l'onglet Livres ; sans choix, Anniversaires seul, sans barre). L'étagère :
 /// [series] et [volumes] (vide par défaut, `sampleShelf()` pour l'exemple),
-/// [offline] pour le bandeau hors ligne (attendre 3 s dans `act`).
+/// [offline] pour le bandeau hors ligne (le téléphone sans Internet : tout de
+/// suite).
 List<Override> sampleOverrides({
   List<Birthday>? birthdays,
   bool isLoading = false,
@@ -351,6 +353,12 @@ List<Override> sampleOverrides({
         series: series ?? const [],
         volumes: volumes ?? const [],
       )..offline = offline,
+    ),
+    // Le téléphone, comme Android le dit : chaque écoute reçoit son état.
+    networkStatusServiceProvider.overrideWithValue(
+      FakeNetworkStatusService(
+        Stream<bool>.multi((listener) => listener.add(!offline)),
+      ),
     ),
   ];
 }

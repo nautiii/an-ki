@@ -13,6 +13,9 @@ class MainActivity : FlutterFragmentActivity() {
     /** Numéro choisi pour une personne, appel et SMS (`PhoneContactService`). */
     private var phoneContact: PhoneContactChannel? = null
 
+    /** Accès à Internet validé par Android, pour le bandeau hors ligne (`NetworkStatusService`). */
+    private var networkStatus: NetworkStatusChannel? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // quick_actions rend le raccourci du lanceur qui a ouvert l'app tant
         // que son extra reste sur l'intent : recréée, ou rouverte depuis les
@@ -29,6 +32,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         phoneContact = PhoneContactChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        networkStatus = NetworkStatusChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         // flutter_local_notifications ne dit pas si Android peut encore
         // afficher sa boîte de permission après un refus : sans elle, seuls
         // les réglages de l'app accordent les notifications
@@ -61,6 +65,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         phoneContact?.dispose()
         phoneContact = null
+        networkStatus?.dispose()
+        networkStatus = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

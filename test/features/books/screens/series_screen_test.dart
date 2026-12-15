@@ -1,6 +1,7 @@
 import 'package:an_ki/core/common/skeleton_box.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
+import 'package:an_ki/core/services/network_status_service.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
@@ -85,6 +86,9 @@ void main() {
         bookshelfRepositoryProvider.overrideWithValue(repository),
         currentUidProvider.overrideWithValue('fake-uid'),
         todayProvider.overrideWithValue(DateTime(2026, 11, 8)),
+        networkStatusServiceProvider.overrideWithValue(
+          FakeNetworkStatusService(),
+        ),
         // Aucun catalogue réel : « tirer pour actualiser » les interroge.
         bnfCatalogProvider.overrideWithValue(bnf ?? RecordingBnfCatalog()),
         googleBooksCatalogProvider.overrideWithValue(
@@ -553,6 +557,9 @@ void main() {
         bookshelfRepositoryProvider.overrideWithValue(filled()),
         currentUidProvider.overrideWithValue('fake-uid'),
         shelfProvider.overrideWithValue(const AsyncLoading()),
+        networkStatusServiceProvider.overrideWithValue(
+          FakeNetworkStatusService(),
+        ),
       ],
     );
     await tester.pump();
@@ -650,6 +657,10 @@ void main() {
         bookshelfRepositoryProvider.overrideWithValue(repository),
         currentUidProvider.overrideWithValue('fake-uid'),
         todayProvider.overrideWithValue(DateTime(2026, 11, 8)),
+        // Sans état du téléphone : le cache de l'étagère décide.
+        networkStatusServiceProvider.overrideWithValue(
+          FakeNetworkStatusService(),
+        ),
       ],
     );
     await tester.pump();

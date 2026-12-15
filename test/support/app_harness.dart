@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:an_ki/core/services/network_status_service.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
 import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/features/ideas/data/idea_repository.dart';
@@ -232,6 +233,9 @@ extension AppTesterExt on WidgetTester {
           financeKeyStoreProvider.overrideWithValue(FakeFinanceKeyStore()),
           ideaRepositoryProvider.overrideWithValue(RecordingIdeaRepository()),
           linkOpenerProvider.overrideWithValue(FakeLinkOpener()),
+          networkStatusServiceProvider.overrideWithValue(
+            FakeNetworkStatusService(),
+          ),
           reminderPreferencesRepositoryProvider.overrideWithValue(
             RecordingReminderPreferencesRepository(),
           ),

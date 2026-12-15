@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:an_ki/core/common/skeleton_box.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
+import 'package:an_ki/core/services/network_status_service.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/books/data/anilist_catalog.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
@@ -72,8 +75,15 @@ void main() {
     checkedAt: DateTime(2026, 11, 8),
   );
 
-  List<Object> overrides(BookshelfRepository repository) => [
+  List<Object> overrides(
+    BookshelfRepository repository, {
+    Stream<bool>? phone,
+  }) => [
     bookshelfRepositoryProvider.overrideWithValue(repository),
+    // Sans état du téléphone par défaut : le cache de l'étagère décide.
+    networkStatusServiceProvider.overrideWithValue(
+      FakeNetworkStatusService(phone),
+    ),
     currentUidProvider.overrideWithValue('fake-uid'),
     todayProvider.overrideWithValue(DateTime(2026, 11, 8)),
     userProfileProvider.overrideWithValue(const AsyncData(_profile)),
@@ -453,6 +463,31 @@ void main() {
       expect(find.byType(OfflineBanner), findsOneWidget);
 
       repository.offline = false;
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(OfflineBanner), findsNothing);
+    });
+
+    testWidgets('on Android, follows the phone without asking the server', (
+      tester,
+    ) async {
+      final phone = StreamController<bool>.broadcast();
+      addTearDown(phone.close);
+      final repository = filled();
+      await tester.pumpHarness(
+        const ShelfScreen(),
+        overrides: overrides(repository, phone: phone.stream),
+      );
+      await tester.pump();
+      phone.add(true);
+      await tester.pump();
+
+      phone.add(false);
+      await tester.pump(ShelfOffline.settle);
+      await tester.pump();
+      expect(find.byType(OfflineBanner), findsOneWidget);
+
+      phone.add(true);
       await tester.pump();
       await tester.pump();
       expect(find.byType(OfflineBanner), findsNothing);

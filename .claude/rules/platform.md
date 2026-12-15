@@ -20,14 +20,18 @@ paths:
   is set to 37 by hand, which flutter_local_notifications 23 requires while Flutter still sets 36:
   back to `flutter.compileSdkVersion` once Flutter reaches 37. Core library desugaring stays on
   (flutter_local_notifications needs it).
-- `MainActivity` (a `FlutterFragmentActivity`, which `local_auth` needs) hosts three method
+- `MainActivity` (a `FlutterFragmentActivity`, which `local_auth` needs) hosts four platform
   channels: `an_ki/notification_permission` (`canAskAgain`), what flutter_local_notifications
   doesn't expose, read by `NotificationService` (`reminders.md`); `an_ki/phone_contact`
   (`PhoneContactChannel.kt`: `pickPhone`, `dial`, `sendSms`, results through `onActivityResult`),
   read by `PhoneContactService`, because no plugin returns a picked number without
   `READ_CONTACTS` (decision D16); and `an_ki/screen_awake` (`setAwake`: `FLAG_KEEP_SCREEN_ON`),
   read by `ScreenAwakeService`, which counts its holders, for the scanner: the dozen lines beat
-  a wakelock package (maintainer's choice, 2026-12-14; iOS has no native side yet). Native code
+  a wakelock package (maintainer's choice, 2026-12-14; iOS has no native side yet); and the event
+  channel `an_ki/network_status` (`NetworkStatusChannel.kt`: the default network's validated
+  Internet access, pushed on each change), read by `NetworkStatusService` for the Books offline
+  banner instead of a billed Firestore probe (maintainer's choice, 2026-12-15; iOS keeps the
+  cache-and-probe fallback). Native code
   stays that small: a plugin API that exists wins over a new channel.
 - `app/google-services.json` is tracked on purpose (client config, not a secret). A new signing
   key needs its SHA-1 registered in the Firebase console by the maintainer, or Google Sign-In

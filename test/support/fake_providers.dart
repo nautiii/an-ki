@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:an_ki/core/services/biometric_service.dart';
 import 'package:an_ki/core/services/contacts_service.dart';
 import 'package:an_ki/core/services/device_settings.dart';
+import 'package:an_ki/core/services/network_status_service.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
 import 'package:an_ki/features/auth/data/auth_repository.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
@@ -1334,6 +1335,7 @@ List<Object> get defaultTestOverrides => [
   shareServiceProvider.overrideWithValue(FakeShareService()),
   contactLinkRepositoryProvider.overrideWithValue(FakeContactLinkRepository()),
   phoneContactServiceProvider.overrideWithValue(FakePhoneContactService()),
+  networkStatusServiceProvider.overrideWithValue(FakeNetworkStatusService()),
   // Pas de cache ni de réseau : chaque couverture garde son repli.
   coverLoaderProvider.overrideWithValue((_) async => null),
   financeRepositoryProvider.overrideWithValue(FakeFinanceRepository()),
@@ -1745,6 +1747,17 @@ class FakeContactLinkRepository extends Fake implements ContactLinkRepository {
     if (failure case final error?) throw error;
     links.remove(uid);
   }
+}
+
+/// L'état du réseau du téléphone : [online] tel quel ; null (par défaut),
+/// pas d'état, comme hors Android.
+class FakeNetworkStatusService extends Fake implements NetworkStatusService {
+  FakeNetworkStatusService([this.online]);
+
+  final Stream<bool>? online;
+
+  @override
+  Stream<bool>? watchOnline() => online;
 }
 
 /// Sélecteur, composeur et SMS simulés : [picked] au sélecteur (null =
