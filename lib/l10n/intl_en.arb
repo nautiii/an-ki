@@ -520,7 +520,6 @@
   "shelfToBuyTitle": "Out now · not on your shelf yet",
   "shelfVolumeOf": "{series} · volume {number}",
   "shelfReleased": "Out now",
-  "shelfVolumeShort": "· Vol. {number}",
   "shelfToBuyLess": "Show less",
   "shelfBought": "Bought",
   "a11yShelfBought": "Mark {series} volume {number} as bought",

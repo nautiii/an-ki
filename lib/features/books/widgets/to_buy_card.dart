@@ -121,10 +121,8 @@ class _ToBuyCardState extends State<ToBuyCard> {
   }
 }
 
-/// Un tome paru, sur une ligne : couverture, « Blacksad · T. 7 » (le nom
-/// coupé, jamais le numéro) et « Acheté ». La date de parution n'est lue que
-/// par TalkBack : l'en-tête de la carte dit déjà « Paru ». Toucher la ligne
-/// ouvre la série.
+/// Un tome paru : couverture, « Blacksad · tome 7 », « Paru le … », et
+/// « Acheté ». Toucher la ligne ouvre la série.
 class _ToBuyRow extends StatelessWidget {
   const _ToBuyRow({
     super.key,
@@ -159,19 +157,11 @@ class _ToBuyRow extends StatelessWidget {
       onTonal: true,
       placeholder: CoverStatus.missing,
     );
-    final style = textTheme.titleMedium?.copyWith(color: on);
-    final text = Row(
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Flexible(
-          child: Text(
-            name,
-            style: style,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xxs),
-        Text(l10n.shelfVolumeShort(purchase.number), style: style),
+        Text(title, style: textTheme.titleMedium?.copyWith(color: on)),
+        Text(line, style: textTheme.bodyMedium?.copyWith(color: on)),
       ],
     );
     // La couverture et le texte ouvrent la série ; « Acheté » est à part.
@@ -196,19 +186,11 @@ class _ToBuyRow extends StatelessWidget {
       ),
     );
     // Tonal, mais sur le conteneur tonal : la pastille prend la toile.
-    // Resserrée (40 dp de haut, marges de 12 et 16) pour laisser le nom
-    // respirer ; la cible tactile reste de 48 dp.
     final button = FilledButton.tonalIcon(
       onPressed: onBought,
       style: FilledButton.styleFrom(
         backgroundColor: colorScheme.surface,
         foregroundColor: colorScheme.primary,
-        minimumSize: const Size(0, 40),
-        padding: const EdgeInsetsDirectional.only(
-          start: AppSpacing.sm,
-          end: AppSpacing.md,
-        ),
-        iconSize: 18,
       ),
       icon: const Icon(Icons.check_rounded),
       label: Semantics(

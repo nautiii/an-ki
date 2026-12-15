@@ -6,15 +6,11 @@ import 'package:an_ki/features/books/domain/volume.dart';
 import 'package:an_ki/features/books/widgets/series_cover.dart';
 import 'package:an_ki/features/books/widgets/to_buy_card.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/test_harness.dart';
 
 final _today = DateTime(2026, 11, 24);
-
-/// Le numéro, après le nom : « · T. 7 » (espaces insécables).
-final _number = '·${String.fromCharCode(0xA0)}T.${String.fromCharCode(0xA0)}7';
 
 ShelfPurchase _purchase(String id, String name, {ReleaseDate? date}) {
   final series = Series(
@@ -117,52 +113,16 @@ void main() {
     expect(find.byIcon(Icons.hide_image_rounded), findsWidgets);
   });
 
-  testWidgets('lists each released volume on one line, its number apart', (
+  testWidgets('lists each released volume with when it came out', (
     tester,
   ) async {
     await pumpCard(tester);
 
     expect(find.text('Paru · pas encore chez vous'), findsOneWidget);
-    expect(find.text('Blacksad'), findsOneWidget);
-    expect(find.text('Spy x Family'), findsOneWidget);
-    expect(find.text(_number), findsNWidgets(2));
-    // « Paru » est dit par l'en-tête : plus de ligne de date.
-    expect(find.text('Paru le 3 novembre'), findsNothing);
-    expect(find.text('Paru'), findsNothing);
-    expect(
-      tester.getCenter(find.text('Blacksad')).dy,
-      tester.getCenter(find.text(_number).first).dy,
-    );
-  });
-
-  testWidgets('a long name is cut, never the number', (tester) async {
-    await tester.pumpHarness(
-      Center(
-        child: SizedBox(
-          width: 400,
-          child: ToBuyCard(
-            purchases: [
-              _purchase('l', 'Le Voyage extraordinaire des héros oubliés'),
-            ],
-            today: _today,
-            onBought: (_) {},
-            onOpen: (_) {},
-          ),
-        ),
-      ),
-    );
-
-    final name = tester.renderObject<RenderParagraph>(
-      find.text('Le Voyage extraordinaire des héros oubliés'),
-    );
-    expect(name.didExceedMaxLines, isTrue);
-    final number = tester.renderObject<RenderParagraph>(find.text(_number));
-    expect(number.size.width, number.getMaxIntrinsicWidth(double.infinity));
-    expect(
-      tester.getRect(find.text(_number)).right,
-      lessThanOrEqualTo(tester.getRect(find.text('Acheté')).left),
-    );
-    expect(tester.takeException(), isNull);
+    expect(find.text('Blacksad · tome 7'), findsOneWidget);
+    expect(find.text('Paru le 3 novembre'), findsOneWidget);
+    expect(find.text('Spy x Family · tome 7'), findsOneWidget);
+    expect(find.text('Paru'), findsOneWidget);
   });
 
   testWidgets('« Acheté » marks that volume, the row opens its series', (
@@ -171,7 +131,7 @@ void main() {
     final (bought, opened) = await pumpCard(tester);
 
     await tester.tap(find.text('Acheté').last);
-    await tester.tap(find.text('Blacksad'));
+    await tester.tap(find.text('Blacksad · tome 7'));
 
     expect(bought, [spy]);
     expect(opened, [blacksad]);
@@ -210,20 +170,20 @@ void main() {
     );
 
     expect(find.text('Acheté'), findsNWidgets(3));
-    expect(find.text('Série E'), findsNothing);
+    expect(find.text('Série E · tome 7'), findsNothing);
 
     await tester.tap(find.text('Voir les 2 autres tomes'));
     await tester.pump();
 
     expect(find.text('Acheté'), findsNWidgets(5));
-    expect(find.text('Série E'), findsOneWidget);
+    expect(find.text('Série E · tome 7'), findsOneWidget);
     expect(find.text('Voir les 2 autres tomes'), findsNothing);
 
     await tester.tap(find.text('Réduire'));
     await tester.pump();
 
     expect(find.text('Acheté'), findsNWidgets(3));
-    expect(find.text('Série E'), findsNothing);
+    expect(find.text('Série E · tome 7'), findsNothing);
     expect(find.text('Voir les 2 autres tomes'), findsOneWidget);
   });
 
@@ -287,7 +247,7 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    final text = tester.getBottomLeft(find.text('Blacksad'));
+    final text = tester.getBottomLeft(find.text('Blacksad · tome 7'));
     expect(
       tester.getTopLeft(find.text('Acheté').first).dy,
       greaterThan(text.dy),
@@ -299,7 +259,7 @@ void main() {
   ) async {
     await pumpCard(tester, width: 280);
 
-    final text = tester.getBottomLeft(find.text('Blacksad'));
+    final text = tester.getBottomLeft(find.text('Blacksad · tome 7'));
     final button = tester.getTopLeft(find.text('Acheté').first);
     expect(button.dy, greaterThan(text.dy));
     expect(tester.takeException(), isNull);

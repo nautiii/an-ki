@@ -2034,11 +2034,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shelfReleased => 'Paru';
 
   @override
-  String shelfVolumeShort(int number) {
-    return '· T. $number';
-  }
-
-  @override
   String get shelfToBuyLess => 'Réduire';
 
   @override
