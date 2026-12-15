@@ -125,10 +125,12 @@ shown by color alone: icon, label and placement carry it.
 | **Blossom** | gold → `AnKiColors.blossom` | The day's small marks | J-0 cake and orbit in agenda rows |
 | **Mint** | leaf `#70D8B8` → `AnKiColors.success` | Done, « souhaité ✓ » | Success states, the wished check |
 
-Avatars without a photo take one of `AnKiColors.avatarSeeds` (night, periwinkle `#8C9CC8`, leaf,
-moon, cloud) by their name. Never paste these hex values into widgets: accents are derived as
-tonal pairs (`TonalColors.of(seed, brightness)`) and exposed through `colorScheme` or the
-`AnKiColors` ThemeExtension (flutter-recipes.md §2). Derived pairs keep ≥ 8:1 in both themes.
+Avatars without a photo all take the night blue (`AnKiColors.avatarSeed` = `nightSeed`): one tone
+for everyone, never mint (it would read « souhaité ») nor gold. `ColorScheme.fromSeed` keeps only
+a seed's hue, so night, periwinkle, moon and cloud seeds came out the same blue anyway. Never
+paste these hex values into widgets: accents are derived as tonal pairs
+(`TonalColors.of(seed, brightness)`) and exposed through `colorScheme` or the `AnKiColors`
+ThemeExtension (flutter-recipes.md §2). Derived pairs keep ≥ 8:1 in both themes.
 
 ### 3.3 Color in use — night and gold
 
@@ -342,8 +344,9 @@ Haptics confirm, they never inform alone.
 - Illustration style = the existing assets: flat pastel, rounded, no outlines, 2–3 tone shading,
   kawaii but restrained, in the icon's family (lotus, plum blossom, cloud, moon, mint leaves). New
   art must match or not exist. Max one illustration per screen.
-- Avatars: photo if any; otherwise **initials** on a tonal container derived from the name
-  (deterministic, like Google Contacts) — more human and recognizable than a generic person icon.
+- Avatars: photo if any; otherwise **initials** on the night blue tonal container, the same for
+  everyone — more human and recognizable than a generic person icon; the name, the initials and
+  the ring of groups tell people apart.
 
 ## 11. Voice & microcopy
 

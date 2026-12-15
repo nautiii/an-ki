@@ -1,4 +1,5 @@
 import 'package:an_ki/core/common/anki_avatar.dart';
+import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,20 +25,26 @@ void main() {
     expect(find.byIcon(Icons.person_rounded), findsOneWidget);
   });
 
-  testWidgets('the same name always gets the same tone', (tester) async {
+  testWidgets('every person gets the night blue tone', (tester) async {
     await tester.pumpHarness(
       const Column(
         children: [
           AnKiAvatar(name: 'Léa Martin'),
-          AnKiAvatar(name: 'Léa Martin'),
+          AnKiAvatar(name: 'Paul Durand'),
+          AnKiAvatar(name: ''),
         ],
       ),
     );
 
-    final avatars = tester
-        .widgetList<CircleAvatar>(find.byType(CircleAvatar))
-        .toList();
-    expect(avatars.first.backgroundColor, avatars.last.backgroundColor);
+    final tones = TonalColors.of(
+      AnKiColors.avatarSeed,
+      Theme.of(tester.element(find.byType(Column))).brightness,
+    );
+    final avatars = tester.widgetList<CircleAvatar>(find.byType(CircleAvatar));
+    expect(
+      avatars.map((avatar) => avatar.backgroundColor),
+      everyElement(tones.container),
+    );
   });
 
   group('ring', () {

@@ -31,7 +31,7 @@ import them from `package:an_ki/core/...`, extend them there, never fork them pe
 | `lib/core/common/orbit_countdown.dart` | `OrbitCountdown(daysLeft:, child:)` — signature S3 (home hero, agenda rows, person header); `diameter`, `maxTextScale`, `extentOf(context)` for layout maths |
 | `lib/core/common/anki_empty_state.dart` | `AnKiEmptyState` — illustration, title, message, primary/secondary CTA |
 | `lib/core/common/skeleton_box.dart` | `SkeletonBox` — pulsing placeholder, static under reduce-motion |
-| `lib/core/common/anki_avatar.dart` | `AnKiAvatar(name:, image:)` — photo or initials on a stable tonal color |
+| `lib/core/common/anki_avatar.dart` | `AnKiAvatar(name:, image:)` — photo or initials on the night blue tonal color |
 | `lib/core/common/bottom_bar.dart` | `BottomBar` (signature S5), the shell `Scaffold`'s `bottomNavigationBar` (`extendBody`): lists pad by `MediaQuery.paddingOf(context).bottom`, snackbars float above it |
 
 `anki_colors_test.dart` locks the identity's promise: every brand text/background pair stays

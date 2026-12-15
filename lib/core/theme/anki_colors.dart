@@ -151,15 +151,11 @@ class AnKiColors extends ThemeExtension<AnKiColors> {
   /// Lavande de la lune (la mascotte) : accents calmes, motif lunaire.
   static const Color moonSeed = Color(0xFFD0D0F8);
 
-  /// Graines des avatars sans photo, tirées des illustrations : nuit,
-  /// pervenche, feuille, lune, nuage. Une par personne, stable selon son nom.
-  static const List<Color> avatarSeeds = [
-    Color(0xFF073165),
-    Color(0xFF8C9CC8),
-    mintSeed,
-    moonSeed,
-    Color(0xFFC0D8F8),
-  ];
+  /// Graine des avatars sans photo : le bleu nuit, celui de la personne,
+  /// le même pour tous. La menthe (« souhaité ») et l'or (l'action) gardent
+  /// leur sens ; les personnes se distinguent par leurs initiales, leur nom
+  /// et l'anneau de leurs groupes.
+  static const Color avatarSeed = nightSeed;
 
   static const Color _heroEnd = Color(0xFF111F3B);
   static const Color _onHero = Color(0xFFE1E8FF);

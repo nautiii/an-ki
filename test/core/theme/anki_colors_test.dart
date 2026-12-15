@@ -122,17 +122,19 @@ void main() {
     }
   });
 
-  test('avatar initials keep 8:1 on every seed, in both themes', () {
-    expect(AnKiColors.avatarSeeds, hasLength(5));
+  test('avatars take the night blue, never the mint of « souhaité »', () {
+    expect(AnKiColors.avatarSeed, AnKiColors.nightSeed);
+    expect(AnKiColors.avatarSeed, isNot(AnKiColors.mintSeed));
+  });
+
+  test('avatar initials keep 8:1 on their tone, in both themes', () {
     for (final brightness in Brightness.values) {
-      for (final seed in AnKiColors.avatarSeeds) {
-        final tones = TonalColors.of(seed, brightness);
-        expect(
-          _contrast(tones.onContainer, tones.container),
-          greaterThanOrEqualTo(8),
-          reason: '$seed $brightness',
-        );
-      }
+      final tones = TonalColors.of(AnKiColors.avatarSeed, brightness);
+      expect(
+        _contrast(tones.onContainer, tones.container),
+        greaterThanOrEqualTo(8),
+        reason: '$brightness',
+      );
     }
   });
 
@@ -363,7 +365,6 @@ void main() {
 
   test('no brand seed is grey enough to lose its hue', () {
     for (final seed in [
-      ...AnKiColors.avatarSeeds,
       AnKiColors.nightSeed,
       AnKiColors.cloudSeed,
       AnKiColors.gold,

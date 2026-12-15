@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:an_ki/core/theme/anki_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Avatar d'une personne : photo si disponible, sinon initiales sur une teinte
-/// stable dérivée du nom (comme Google Contacts). Décoratif : le nom est lu à côté.
+/// Avatar d'une personne : photo si disponible, sinon initiales sur le bleu
+/// nuit, le même pour tous. Décoratif : le nom est lu à côté.
 ///
 /// Avec [ringColors], un anneau fin l'entoure : une part égale par couleur,
 /// fondue dans la suivante (les catégories d'une personne, par exemple).
@@ -74,13 +74,8 @@ class AnKiAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Hash déterministe : String.hashCode n'est pas garanti stable entre versions.
-    final hash = name.codeUnits.fold<int>(
-      0,
-      (h, c) => (h * 31 + c) & 0x7fffffff,
-    );
     final tones = TonalColors.of(
-      AnKiColors.avatarSeeds[hash % AnKiColors.avatarSeeds.length],
+      AnKiColors.avatarSeed,
       Theme.of(context).brightness,
     );
     final initials = initialsOf(name);
