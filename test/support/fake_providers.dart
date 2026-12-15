@@ -5,7 +5,6 @@ import 'package:an_ki/core/services/biometric_service.dart';
 import 'package:an_ki/core/services/contacts_service.dart';
 import 'package:an_ki/core/services/device_settings.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
-import 'package:an_ki/core/services/screen_privacy_service.dart';
 import 'package:an_ki/features/auth/data/auth_repository.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/category_repository.dart';
@@ -1340,7 +1339,6 @@ List<Object> get defaultTestOverrides => [
   financeRepositoryProvider.overrideWithValue(FakeFinanceRepository()),
   financeKeyStoreProvider.overrideWithValue(FakeFinanceKeyStore()),
   statementFilePickerProvider.overrideWithValue(FakeStatementFilePicker()),
-  screenPrivacyServiceProvider.overrideWithValue(FakeScreenPrivacyService()),
   ideaRepositoryProvider.overrideWithValue(RecordingIdeaRepository()),
   linkOpenerProvider.overrideWithValue(FakeLinkOpener()),
 ];

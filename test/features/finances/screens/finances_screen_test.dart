@@ -4,7 +4,6 @@ import 'dart:convert';
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
 import 'package:an_ki/core/services/biometric_service.dart';
-import 'package:an_ki/core/services/screen_privacy_service.dart';
 import 'package:an_ki/features/auth/data/auth_repository.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
@@ -79,7 +78,6 @@ void main() {
   late RecordingFinanceRepository repository;
   late FakeFinanceKeyStore keys;
   late FakeStatementFilePicker picker;
-  late FakeScreenPrivacyService privacy;
 
   Future<void> pumpScreen(
     WidgetTester tester, {
@@ -95,7 +93,6 @@ void main() {
         financeRepositoryProvider.overrideWithValue(repository),
         financeKeyStoreProvider.overrideWithValue(keys),
         statementFilePickerProvider.overrideWithValue(picker),
-        screenPrivacyServiceProvider.overrideWithValue(privacy),
         clockProvider.overrideWithValue(() => DateTime(2026, 11, 29, 10)),
         todayProvider.overrideWithValue(DateTime(2026, 11, 29)),
       ],
@@ -129,7 +126,6 @@ void main() {
     picker = FakeStatementFilePicker(
       bytes: utf8.encode(fictitiousEnglishStatement),
     );
-    privacy = FakeScreenPrivacyService();
   });
 
   group('lock', () {
@@ -181,12 +177,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Finances est verrouillé'), findsOneWidget);
-    });
-
-    testWidgets('protects the screen while it shows', (tester) async {
-      await pumpScreen(tester);
-
-      expect(privacy.secured, isTrue);
     });
 
     testWidgets('another tab drops the month and its decrypted data', (

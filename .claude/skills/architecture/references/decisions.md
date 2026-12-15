@@ -715,10 +715,9 @@ operations (24 × 50 KB) in 1.6 s, ChaCha20-Poly1305 in 60 ms (AOT, measured 202
   closed or hidden says only « Relevé importé », with no figure. The price: back on the tab,
   the month reloads from the top behind a short skeleton (the chosen month and filter stay), an
   exception to `navigation.md`'s « a tab keeps its scroll and state » to keep, not fix.
-  `FLAG_SECURE` while visible (channel `an_ki/screen_privacy` in `MainActivity`), lifted only
-  in a debug build run with `--dart-define=FINANCE_ALLOW_CAPTURE=true` for device-runner, on
-  fictitious data; a veil covers Finances and its sheets while the app loses the focus (app
-  switcher).
+  A veil covers Finances and its sheets while the app loses the focus (app switcher). No
+  `FLAG_SECURE`: removed on 2026-12-15 at the maintainer's request (screenshots of Finances
+  allowed; it blacked out device-runner's captures of the whole app).
 - Account deletion erases its documents and this phone's key (module eraser).
 
 **Limits.** The two CSV layouts known on 2026-11-29 (English headers, and the French ones of

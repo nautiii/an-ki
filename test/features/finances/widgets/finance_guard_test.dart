@@ -1,6 +1,5 @@
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/services/biometric_service.dart';
-import 'package:an_ki/core/services/screen_privacy_service.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/finances/domain/finance_lock.dart';
 import 'package:an_ki/features/finances/providers/finance_lock_controller.dart';
@@ -11,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
-import '../../../support/finance_fakes.dart';
 import '../../../support/test_harness.dart';
 
 /// La garde autour d'un contenu, montrée ou cachée comme un onglet.
@@ -55,7 +53,6 @@ class _SheetOpener extends StatelessWidget {
 
 void main() {
   late FakeBiometricService biometrics;
-  late FakeScreenPrivacyService privacy;
   late DateTime now;
 
   Future<void> pumpGuard(
@@ -67,7 +64,6 @@ void main() {
       overrides: [
         currentUidProvider.overrideWith((ref) => ref.watch(_uid)),
         biometricServiceProvider.overrideWithValue(biometrics),
-        screenPrivacyServiceProvider.overrideWithValue(privacy),
         clockProvider.overrideWithValue(() => now),
       ],
     );
@@ -84,31 +80,7 @@ void main() {
 
   setUp(() {
     biometrics = FakeBiometricService();
-    privacy = FakeScreenPrivacyService();
     now = DateTime(2026, 11, 29, 10);
-  });
-
-  testWidgets('protects the window while the tab shows, frees it hidden', (
-    tester,
-  ) async {
-    await pumpGuard(tester);
-    expect(privacy.calls, [true]);
-
-    await tester.tap(find.text('Basculer'));
-    await tester.pump();
-    expect(privacy.calls, [true, false]);
-
-    await tester.tap(find.text('Basculer'));
-    await tester.pump();
-    expect(privacy.secured, isTrue);
-  });
-
-  testWidgets('frees the window when it leaves', (tester) async {
-    await pumpGuard(tester);
-
-    await tester.pumpWidget(const SizedBox());
-
-    expect(privacy.calls.last, isFalse);
   });
 
   testWidgets('asks to unlock once per visit', (tester) async {

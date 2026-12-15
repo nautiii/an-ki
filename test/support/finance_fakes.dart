@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:an_ki/core/services/screen_privacy_service.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
 import 'package:an_ki/features/finances/data/finance_repository.dart';
 import 'package:an_ki/features/finances/data/statement_file_picker.dart';
@@ -254,14 +253,3 @@ class FakeStatementFilePicker extends Fake implements StatementFilePicker {
 Object get unlockedFinanceLock => financeLockProvider.overrideWithBuild(
   (ref, notifier) => const FinanceLock(deviceSecure: true, unlocked: true),
 );
-
-/// Protection de l'écran : relève chaque demande, dans l'ordre.
-class FakeScreenPrivacyService extends Fake implements ScreenPrivacyService {
-  final calls = <bool>[];
-
-  /// La fenêtre est protégée.
-  bool get secured => calls.isNotEmpty && calls.last;
-
-  @override
-  Future<void> setSecure(bool secure) async => calls.add(secure);
-}

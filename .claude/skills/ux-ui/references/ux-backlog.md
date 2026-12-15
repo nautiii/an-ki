@@ -54,7 +54,7 @@ reads better as an agenda; a chatbot; streaks or guilt copy; moving familiar nav
   two taps (« toujours pour ce libellé »).
 - **Lot 1 (built, on `main` and checked on the emulator 2026-12-09)**: CSV import from the
   BoursoBank app, month view (summary card in lotus, bars per category, operations by day),
-  category sheet, own lock, `FLAG_SECURE`. Left: the phone session with a real export
+  category sheet, own lock. Left: the phone session with a real export
   (`migration.md` §1). Snapshots of its states not taken yet: light · dark · 200 % · 360×640
   first.
 - **Next, in order**: lot 2, a monthly budget proposed from the median of the last three months

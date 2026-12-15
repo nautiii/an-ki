@@ -28,8 +28,7 @@ Delete each line once done:
   category filter, an operation moved; « Verrouiller »; 6 minutes in the background or on
   another tab ask again and close an open sheet; a short trip to another tab keeps the month
   and the filter (the skeleton too brief to see); dark and 200 %; no figure or label in the
-  logs; without the define, `FLAG_SECURE` on Finances only, a black capture and a black
-  thumbnail in the recent apps; « Effacer les données Finances… » empties it (its snackbar not
+  logs; « Effacer les données Finances… » empties it (its snackbar not
   seen). Left, on the maintainer's phone with a real export from the BoursoBank app: the file
   imports (French 2026 layout), the categories look right, no label keeps card, IBAN or account
   digits (« Opération sans libellé » when nothing else was left, never seen yet), a second

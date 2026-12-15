@@ -1,28 +1,19 @@
 import 'dart:async';
 
 import 'package:an_ki/core/extensions/localization_extension.dart';
-import 'package:an_ki/core/services/screen_privacy_service.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/finances/domain/finance_lock.dart';
 import 'package:an_ki/features/finances/providers/finance_lock_controller.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Lancé avec `--dart-define=FINANCE_ALLOW_CAPTURE=true`, un build de debug
-/// laisse capturer Finances : les captures de device-runner, sur des
-/// données fictives (décision D20). Un build de release protège toujours.
-const financeAllowsCapture =
-    kDebugMode && bool.fromEnvironment('FINANCE_ALLOW_CAPTURE');
-
 /// Garde de Finances, autour de son écran. Tant que Finances est à l'écran
-/// (son onglet affiché, l'app au premier plan) : la fenêtre refuse captures,
-/// enregistrement et aperçu des apps récentes ([ScreenPrivacyService]), et
-/// le verrou s'ouvre par une invite, demandée d'elle-même une fois par
-/// visite. Hors de l'écran, l'heure du départ est notée : au retour, le
-/// verrou se referme après [relockAfter]. Quand l'app perd le premier plan
-/// (sélecteur d'apps), un voile cache le contenu.
+/// (son onglet affiché, l'app au premier plan), le verrou s'ouvre par une
+/// invite, demandée d'elle-même une fois par visite. Hors de l'écran,
+/// l'heure du départ est notée : au retour, le verrou se referme après
+/// [relockAfter]. Quand l'app perd le premier plan (sélecteur d'apps), un
+/// voile cache le contenu.
 class FinanceGuard extends ConsumerStatefulWidget {
   const FinanceGuard({super.key, required this.child});
 
@@ -33,9 +24,6 @@ class FinanceGuard extends ConsumerStatefulWidget {
 }
 
 class _FinanceGuardState extends ConsumerState<FinanceGuard> {
-  late final ScreenPrivacyService _privacy = ref.read(
-    screenPrivacyServiceProvider,
-  );
   late final AppLifecycleListener _lifecycle;
 
   /// L'onglet de Finances est affiché.
@@ -43,9 +31,6 @@ class _FinanceGuardState extends ConsumerState<FinanceGuard> {
 
   /// L'app est au premier plan.
   bool _foreground = true;
-
-  /// La fenêtre est protégée.
-  bool _secured = false;
 
   /// L'invite a déjà été proposée pendant cette visite.
   bool _prompted = false;
@@ -79,7 +64,6 @@ class _FinanceGuardState extends ConsumerState<FinanceGuard> {
     _visible = visible ?? _visible;
     _foreground = foreground ?? _foreground;
     final present = _present;
-    _secure(_visible && !financeAllowsCapture);
     if (present == wasPresent) return;
     // Une invite par visite : l'onglet qui revient en propose une ; l'app qui
     // revient au premier plan, seulement si le verrou s'est refermé entre-temps.
@@ -107,12 +91,6 @@ class _FinanceGuardState extends ConsumerState<FinanceGuard> {
     }
   }
 
-  void _secure(bool secure) {
-    if (secure == _secured) return;
-    _secured = secure;
-    unawaited(_privacy.setSecure(secure));
-  }
-
   /// Propose l'invite une fois par visite, si Finances est verrouillé.
   void _promptOnce() {
     if (!mounted || !_present || _prompted) return;
@@ -125,7 +103,6 @@ class _FinanceGuardState extends ConsumerState<FinanceGuard> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    if (_secured) unawaited(_privacy.setSecure(false));
     super.dispose();
   }
 
