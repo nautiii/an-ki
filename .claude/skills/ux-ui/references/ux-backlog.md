@@ -15,9 +15,12 @@ Ids (B, D, P) are this backlog's; elsewhere cite them as « ux D17 » (P1–P10 
 review's). Architecture decisions live in `architecture/references/decisions.md`, cited
 « decision D9 ».
 
+Last trimmed 2026-12-14: everything shipped is out; what a shipped item still owes on a phone
+is in `migration.md` §1, not repeated here.
+
 ## Contents
 - Friction review — what is left of P1–P10
-- Big bets — B10 Finances (lot 1 built), B9 Livres (finishing), B9-ext, B8, B4 (steps 1a, 1b built)
+- Big bets — B10 Finances (lots 2–4), B9 Livres (leftovers), B9-ext, B8, B4 (1c, 1d, steps 2–3)
 - Polish — D17, D28
 - Suggested roadmap
 
@@ -28,17 +31,14 @@ review's). Architecture decisions live in `architecture/references/decisions.md`
 Method and references: the key flows counted against the friction budgets (patterns §O) and set
 against current practice (Nielsen Norman Group, Google's Material 3 Expressive research, widget
 quality tiers, Smart Reply, the Android 17 contact picker). Approved by the maintainer on
-2026-11-15. Shipped since: P2 (plum cold start), P3 (app shortcuts), P4 + P6 (suggested and late
-wishes), P5 (contact link, decision D16), P7 + P8 (quick add), P10 (person page), the error red,
-the release icon build.
+2026-11-15.
 
 | Id | Job | Left to do |
 |----|-----|------------|
 | P1 | See who's next | Home-screen widget (next birthdays, J-0 « Souhaiter »): needs its brief — `home_widget`, native Glance code |
-| P2 | See who's next | Cold start **4.1 s** (median of 5, profile build, emulator), over the < 2 s promise: measure on the phone, then profile the start |
+| P2 | See who's next | Cold start **4.1 s** (median of 5, profile build, emulator), over the < 2 s budget: measure on the phone, then profile the start |
 | P5 | Wish | « Autre app » in « Autres messages » and on the day-after card (a linked person gets those wishes by SMS only); a « Message » action on the J-0 notification; the Android 17 picker once the app targets API 37; WhatsApp (`wa.me`, E.164 numbers) |
 | P9 | Capture | A suggestion when a phone contact gains a birthday — later, once access is granted |
-| — | All | Error vs primary by night still close: `#FFB5A0` vs `#FFB2BC`, ΔE 4.1 — option: dark error at tone 75 (`#FFA086`, ΔE 6.9), decide after a device check |
 | — | Capture | Android 17 contact picker for a single add: check that a birthday can be requested; Play declaration for `READ_CONTACTS` (the bulk import justifies it) |
 
 Rejected: a vertical feed (Spotify, TikTok) or a bento dashboard for the home — a year of dates
@@ -48,15 +48,11 @@ reads better as an agenda; a chatbot; streaks or guilt copy; moving familiar nav
 
 ## Big bets
 
-### B10 — Finances module (decision D20, approved 2026-11-29, lot 1 built)
+### B10 — Finances module (decision D20)
 - **Job**: see where the month stands (spent, income, balance, categories) in under 2 s after the
   unlock; import the month's statement in under a minute, export included; fix a category in
   two taps (« toujours pour ce libellé »).
-- **Lot 1 (built, on `main` and checked on the emulator 2026-12-09)**: CSV import from the
-  BoursoBank app, month view (summary card in lotus, bars per category, operations by day),
-  category sheet, own lock. Left: the phone session with a real export
-  (`migration.md` §1). Snapshots of its states not taken yet: light · dark · 200 % · 360×640
-  first.
+- **Left of lot 1**: snapshots of its states (light · dark · 200 % · 360×640), never taken.
 - **Next, in order**: lot 2, a monthly budget proposed from the median of the last three months
   per category, « reste à dépenser » on the summary; lot 3, 12-month trends and recurring costs;
   « Partager vers AnKi » from the BoursoBank app (an intent filter for `text/csv`: one step
@@ -66,17 +62,8 @@ reads better as an agenda; a chatbot; streaks or guilt copy; moving familiar nav
   them, marked by a word in the label; one counts twice once booked (D20 Limits). The fix comes
   next, once that word is known.
 
-### B9 — Livres module (approved 2026-11-08, built)
-Built 2026-11-09 to 2026-11-15 (modules, shelf, series page, burst scan, release dates,
-discovery card, earlier volumes; decisions D13–D15), its rules deployed. Redesigned
-2026-11-24 → 25 (8d67a6d → f7ab712): the shelf leads with « À acheter » and « Prochaines
-sorties »; blurred cover header and spines on the series page; an always-dark scanner with a
-« Cette session » ticket; one-tap « À classer »; the sheets share a header and the shelf's
-look (volume, release date, ISBN), « Classer » searches or creates the series, « Ajouter une
-série » previews its spines; an owned number is never filed in one tap; a series leaves with
-its last volume. Left:
-- The one phone session in `migration.md` §1 (« Livres redesign and its sheets »), which also
-  covers the real barcode never seen on the emulator.
+### B9 — Livres module (decisions D13–D15, D18)
+Left, all low priority:
 - A scan during the « Annuler » of a series' last volume files into that hidden series, whose
   ticket row hides until the write (low: a 5 s window).
 - A second copy scanned into an owned number isn't named on the ticket (« ✓ One Piece · tome
@@ -84,7 +71,7 @@ its last volume. Left:
 - A wrong AniList image (another work) can't be removed: since 2026-12-08 a rename keeps a found
   image (D15), where it used to ask again. A « Retirer l'image » in the series menu would mark it
   not found. Priority: low (no wrong image seen in use yet).
-- **Out of the lot**: Birthdays that can be turned off, a « Plus » tab, a disk cache for covers,
+- **Not planned**: Birthdays that can be turned off, a « Plus » tab,
   summaries, a wishlist, prices, loans, sharing, export; a privacy policy before any publication.
 
 ### B9-ext — Release reminders (after Livres)
@@ -98,7 +85,8 @@ its last volume. Left:
 - **Cost**: medium (the combined notification plan in `app/`, the Books planning rule, tests).
 
 ### B8 — The age in reminders (brief 2026-10-25; workmanager approved 2026-11-01)
-Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
+Step 1's daily background replan exists (workmanager, Android, `reminders.md`); what decides
+step 2 is its proof:
 - **Left, step 1**:
   - Not proven on a device: a run offline with the app's process dead (the emulator can't show
     it: earlier clock moves left a future « FORCE STOP » exit record).
@@ -120,23 +108,19 @@ Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
   delay the worker, hence the measure and a wide window.
 - **Cost of what's left**: medium (plan and service changes, the measure).
 
-### B4 — Gift ideas per person (steps 1a, 1b built)
-- **Reframed** on 2026-12-08 (brief v1, `Docs\AnKi\B4-idees-cadeaux-brief.md`): decoupled from
-  Livres (no ISBN, no edge `ideas -> books`), manual first; AnKi suggesting ideas (step 2) and
-  finding products, prices and shops (step 3) come later, each with its own system brief.
-- **Step 1a, built 2026-12-10**: feature `ideas` in the
-  Anniversaires module (decision D13). « Idées cadeaux » on the person page, after the contact:
-  ideas in the order noted, « Ajouter une idée » that becomes an inline field (C1: the new idea
-  appears just above the field, which stays open), « Déjà offert (N) » folded, the idea sheet
-  (edit, open the link, mark given / take back, delete with « Annuler »). `user/{uid}/ideas`
-  (firebase `schema.md` §14), erased with the person and the account, moved with a guest
-  (following the record kept of a duplicate). `url_launcher` 6.3.3.
-- **Step 1b, built 2026-12-14**: « 3 idées » (« Une idée de cadeau ? » without one) on the home
-  hero from D-7 to D-1, nothing on the day; one tap opens the person's page scrolled to the
-  section (`AppRoutes.personIdeas`, slot `HomeScreen.heroExtra`).
-- **Next**: 1c the J-7 notification (after B8 step 2); 1d a « to sort » box and sharing into
-  AnKi.
-- **Cost of what's left**: medium (1c rides on B8 step 2).
+### B4 — Gift ideas per person (brief v1, `Docs\AnKi\B4-idees-cadeaux-brief.md`)
+Decoupled from Livres (no ISBN, no edge `ideas -> books`), manual first. Left, in order:
+- **1c**: « 2 idées pour Léa » in the J-7 reminder; it rides on B8 step 2 (the one-shots carry
+  the text), with the D-7 window of `showsGiftIdeas`.
+- **1d**: a « à trier » box (`personId` absent, already allowed by the schema) fed by
+  « Partager vers AnKi » from another app; the entry point is still to design.
+- **Step 2**: AnKi suggests ideas from the ones noted and those already given, on demand only;
+  Claude API behind a Firebase Cloud Function (key server-side, Auth + App Check + a quota per
+  account, Blaze plan and a budget alert first) — its own system brief, the maintainer's
+  explicit approval.
+- **Step 3**: concrete products with price and shop for an idea (web search through the same
+  function), shown as AnKi's, never mixed with the user's ideas — same conditions.
+- **Cost**: low (1d), medium (1c, with B8), high (steps 2 and 3: backend, billing).
 
 ## Polish
 
@@ -147,9 +131,10 @@ Step 1 is in (workmanager, daily background replan on Android, `reminders.md`).
 
 ## Suggested roadmap
 
-1. **P1** widget brief; **P5** follow-ups (« Autre app » everywhere first).
-2. **B9** phone checks.
-3. **B8** measure on the Honor, then step 2; **D17** with iOS.
+1. The phone checks owed in `migration.md` §1 (Livres, Finances with a real export, gift ideas
+   1a and 1b), then merge B4 1b (`feat/ideas-hero-chip`) into `main`.
+2. **P1** widget brief; **P5** follow-ups (« Autre app » everywhere first).
+3. **B8** measure on the Honor, then step 2 with **B4** 1c; **D17** with iOS.
 4. **P2** cold start on the phone.
-5. **B9-ext** release reminders once the dates are measured and B8 step 2 is in; **B4** 1c with
-   B8 step 2, once 1a and 1b are checked on the phone.
+5. **B10** lot 2; **B9-ext** release reminders once the dates are measured and B8 step 2 is in.
+6. **B4** 1d, then the step 2 system brief when the maintainer wants it.
