@@ -132,7 +132,7 @@ Decoupled from Livres (no ISBN, no edge `ideas -> books`), manual first. Left, i
 ## Suggested roadmap
 
 1. The phone checks owed in `migration.md` §1 (Livres, Finances with a real export, gift ideas
-   1a and 1b), then merge B4 1b (`feat/ideas-hero-chip`) into `main`.
+   1a and 1b).
 2. **P1** widget brief; **P5** follow-ups (« Autre app » everywhere first).
 3. **B8** measure on the Honor, then step 2 with **B4** 1c; **D17** with iOS.
 4. **P2** cold start on the phone.
