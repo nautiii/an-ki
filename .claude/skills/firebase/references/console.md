@@ -64,8 +64,8 @@ firebase deploy --only firestore:indexes --project an-ki-9b02b
 ## 4. Register a signing key (Google Sign-In)
 
 When: a new PC's debug keystore, the future release key, or Google sign-in failing at once with
-a configuration error. Pending on 2026-10-25 for the current PC's debug key
-(`migration.md` §1, guest backup).
+a configuration error. Pending on 2026-10-25 for the current PC's debug key (firebase
+backlog F2).
 
 ```powershell
 keytool -list -v -keystore "$HOME\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android

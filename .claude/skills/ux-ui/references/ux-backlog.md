@@ -131,10 +131,8 @@ Decoupled from Livres (no ISBN, no edge `ideas -> books`), manual first. Left, i
 
 ## Suggested roadmap
 
-1. The phone checks owed in `migration.md` §1 (Livres, Finances with a real export, gift ideas
-   1a and 1b).
-2. **P1** widget brief; **P5** follow-ups (« Autre app » everywhere first).
-3. **B8** measure on the Honor, then step 2 with **B4** 1c; **D17** with iOS.
-4. **P2** cold start on the phone.
-5. **B10** lot 2; **B9-ext** release reminders once the dates are measured and B8 step 2 is in.
-6. **B4** 1d, then the step 2 system brief when the maintainer wants it.
+1. **P1** widget brief; **P5** follow-ups (« Autre app » everywhere first).
+2. **B8** measure on the Honor, then step 2 with **B4** 1c; **D17** with iOS.
+3. **P2** cold start on the phone.
+4. **B10** lot 2; **B9-ext** release reminders once the dates are measured and B8 step 2 is in.
+5. **B4** 1d, then the step 2 system brief when the maintainer wants it.

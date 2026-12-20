@@ -187,9 +187,6 @@ The biometric lock needs a screen lock and an enrolled finger on the device: the
 them once (Settings › Sécurité): agents don't change the lock screen. On the emulator, each
 « touch the sensor » step and AnKi's own prompt accept `adb -s emulator-5554 emu finger touch 1`
 (the enrolled finger); `emu finger touch 2` is an unknown finger, for the failure path.
-The auth checks owed (fingerprint prompt language 785b2b1, never the app without a Firebase
-session c6bbf9e, account deletion with the fingerprint on a660627, a cancelled Google sign-in
-staying silent 14988fb) are listed in `.claude/skills/architecture/references/migration.md` §1.
 
 ## 10. Camera
 
