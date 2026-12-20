@@ -15,13 +15,13 @@ what you discover.
 ## 1. Not verified outside the tests
 
 Delete each line once done:
-- Gift ideas, step 1a (ux B4, 65d2f78, 2026-12-10; its rules deployed by the maintainer). On the
-  phone, with a real account, once the rules are live: on a person's page, « Ajouter une idée »
-  then three ideas in a row (the field stays open, the keyboard never hides the new one, one
-  light vibration each); a pasted link shows its domain and ↗ opens the browser; the sheet:
-  edit, « Marquer comme offerte » then « Annuler », delete then « Annuler »; « Déjà offert »
-  folded; offline, an idea added shows at once and syncs back; dark and 200 %; deleting the
-  person leaves no idea of theirs in the console. Step 1b (2026-12-14), with someone due in 1 to
+- Gift ideas, step 1a (ux B4, 65d2f78, 2026-12-10; its rules deployed by the maintainer). Seen
+  on the emulator on 2026-12-20 (a « ZZ Test » person, erased afterwards): three ideas in a row
+  with the field open, a link's domain and ↗ opening the browser, edit, « Marquer comme
+  offerte » then « Annuler », delete then « Annuler », « Déjà offert » folded, an idea added in
+  airplane mode shown at once, dark and 200 %. Left, on the phone: the keyboard never hides the
+  new idea (the emulator showed no soft keyboard), one light vibration each, an offline idea
+  syncing back, deleting the person leaving no idea of theirs in the console. Step 1b (2026-12-14), with someone due in 1 to
   7 days: « N idées » on the home hero (« Une idée de cadeau ? » without one, nothing on the
   day), one tap opens their page already scrolled to « Idées cadeaux », also at 200 % and with
   a contact linked (the page must not jump once the contact shows).
@@ -64,13 +64,20 @@ Delete each line once done:
   7. TalkBack on the volume sheet (series and title read as one heading) and on « Classer »;
      200 % text on the sheets.
   Existing empty series (from before 36f7865) are deleted by hand from their page.
-- Contact link (P5, 2026-11-23, branch `claude/contact-link-348cd9`), on the maintainer's
-  phone: the system picker opens with no permission asked (even with contacts refused),
-  « Message » opens the SMS app with the number and the wish ready (Google Messages and the
-  phone's own app), « Appeler » the dialer without calling; the J-0 notification « Souhaiter »
-  of a linked person opens the SMS; the link survives an app restart and is gone after
-  « Délier », after deleting the person and after deleting the account; a guest that opens its
-  Google account keeps its links.
+  Seen on the emulator on 2026-12-20 (a « ZZ Test » series, erased afterwards): in 6, « 1-12,
+  15 » with « Série terminée » shows the spines, « 13 tomes », « Il vous manque 13, 14 »; in 3,
+  the series page header and spine shelf, a spine opening the volume sheet (title, actions as a
+  list, 200 % without overflow), rename, delete. Not seen there: the date and ISBN rows and the
+  date sheet (no metadata without a real Google Books key), adding volumes by an existing
+  series' name, « Annuler » after deleting a series.
+- Contact link (P5, 2026-11-23, branch `claude/contact-link-348cd9`). Seen on the emulator on
+  2026-12-20: the system picker opens with no permission asked (contacts refused), the person
+  page's « Message » opens Google Messages on the number with an empty field (by design,
+  61669e0: the wish is prefilled only through « Souhaiter »), « Appeler » the dialer without
+  calling, the link survives a force-stop, « Délier » removes it. Left, on the maintainer's
+  phone: « Souhaiter » of a linked person (J-0 notification and in the app) opens the SMS with
+  the wish ready, in Google Messages and the phone's own app; the link gone after deleting the
+  person and after deleting the account; a guest that opens its Google account keeps its links.
 - Modules the user turns on (B9 step 4, 2026-11-09), on the maintainer's phone with their real
   account: an existing profile (no `modules` field) opens on Anniversaires alone, no bar, its
   reminders still scheduled; Réglages › Modules turns Livres on (the bar and the « Livres » tab
@@ -142,9 +149,11 @@ Delete each line once done:
   `user/{guestUid}` nor its `categories`. Offline before the tap: « Pas de connexion… », still a
   guest. A Google address whose `email_verified` is false (non-Gmail Workspace?) would be refused
   by the rules: check one if you can.
-- Private groups and the rules deployed on 2026-11-04 (pinned owner, older shared groups no longer readable), on a device: the four
-  predefined groups and the copied private groups shown and ticked on their birthdays, a group
-  created in the birthday form lands in `user/{uid}/categories`; account deletion checks (identity confirmed first, a66f754).
+- Private groups and the rules deployed on 2026-11-04 (pinned owner, older shared groups no longer readable), seen on the
+  emulator on 2026-12-20: the four predefined groups and the private ones in the birthday form,
+  a group created there ticked and shown on the person, then renamed, recoloured and deleted
+  from « Groupes » (the person loses it). Left: that group in `user/{uid}/categories` in the
+  console; account deletion checks (identity confirmed first, a66f754).
 - M2–M6 and M9 on the emulator (`device-runner`), all behind the maintainer: sign-in (email and
   sign-up land on the app, not on the form; Google, where a cancel stays silent; anonymous), a
   restored session locked behind the fingerprint without the app flashing first, unlock, a
