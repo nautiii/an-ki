@@ -98,7 +98,7 @@ id — one switch per account. How it works: `schema.md` §3.
 - `birthday/{id}` → `user/{uid}/birthdays/{id}`, same ids; owner by path, the `uid` field and
   filter go; the date becomes `day`, `month` and an optional `year`, read from the old timestamp
   in the device's timezone.
-- **Rules** (0463352): the new path opened before release N; deploy pending (`backlog.md` F12).
+- **Rules** (0463352): the new path opened before release N; deployed 2026-12-21.
 - **Release N**: a profile marker (`migrations: ['m10']`) switches an account's reads and writes
   to the new path; the copy (`copyLegacyBirthdays`, never overwriting a document already moved)
   runs at session start, online, then records the marker right behind the copy, switching

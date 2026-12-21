@@ -16,7 +16,7 @@ what you discover.
 
 Record a new one as a line (what, where, on which device); delete it once done.
 
-- M10 release N (2026-12-21), on the phone, after the rules deploy (firebase `backlog.md` F12):
+- M10 release N (2026-12-21; rules deployed the same day), on the phone:
   install the APK, open each account online once — its list intact, then a birthday added,
   edited, wished and deleted, a group deleted, reminders still there; the console shows
   `user/{uid}/birthdays` filled and `migrations: ['m10']` on the profile.
