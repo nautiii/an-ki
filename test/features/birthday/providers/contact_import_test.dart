@@ -12,6 +12,8 @@ import 'package:an_ki/features/birthday/domain/contact_import_failure.dart';
 import 'package:an_ki/features/birthday/providers/birthday_additions.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/contact_import.dart';
+import 'package:an_ki/features/user/data/user_repository.dart';
+import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,11 +49,15 @@ void main() {
     FakeContactsService contacts, {
     String? uid = 'u1',
     List<Birthday> existing = const [],
+    UserProfile? profile,
   }) {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
       overrides: [
         birthdayRepositoryProvider.overrideWithValue(repo),
+        userRepositoryProvider.overrideWithValue(
+          RecordingUserRepository(stored: profile),
+        ),
         contactsServiceProvider.overrideWithValue(contacts),
         currentUidProvider.overrideWithValue(uid),
         birthdaysProvider.overrideWithValue(AsyncData(existing)),
@@ -62,6 +68,8 @@ void main() {
     // L'écran écoute l'aperçu et les cochés, qui gardent le reste en vie.
     container.listen(contactImportPreviewProvider, (_, _) {});
     container.listen(contactImportTickedProvider, (_, _) {});
+    // La liste l'écoute : sans elle, le chemin des écritures n'arrive pas.
+    container.listen(legacyBirthdaysProvider, (_, _) {});
     return container;
   }
 
@@ -107,6 +115,7 @@ void main() {
         retry: (_, _) => null,
         overrides: [
           birthdayRepositoryProvider.overrideWithValue(live),
+          userRepositoryProvider.overrideWithValue(RecordingUserRepository()),
           contactsServiceProvider.overrideWithValue(
             FakeContactsService(contacts: const [_lea]),
           ),
@@ -115,6 +124,10 @@ void main() {
         ],
       );
       container.listen(contactImportPreviewProvider, (_, _) {});
+      container.listen(birthdaysProvider, (_, _) {});
+      // Le flux n'est abonné qu'une fois le chemin connu.
+      await container.read(legacyBirthdaysProvider.future);
+      await pumpEventQueue();
       live.birthdays.add(const []);
       await container.read(contactImportProvider.notifier).load();
       expect(names(container.read(contactImportPreviewProvider).value!.fresh), [
@@ -276,7 +289,45 @@ void main() {
       final added = notifier.add(container.read(contactImportTickedProvider));
 
       expect(added, 2);
+      await pumpEventQueue();
       expect(names(repo.created), ['Hugo Bernard', 'Léa Martin']);
+    });
+
+    for (final (label, migrations, legacy) in [
+      ('writes to the old path while the profile lacks m10', <String>{}, true),
+      ('writes to the new path once the profile has m10', {'m10'}, false),
+    ]) {
+      test(label, () async {
+        final container = makeContainer(
+          FakeContactsService(contacts: const [_lea]),
+          profile: UserProfile(
+            id: 'u1',
+            name: '',
+            surname: '',
+            migrations: migrations,
+          ),
+        );
+        final notifier = container.read(contactImportProvider.notifier);
+        await notifier.load();
+
+        notifier.add(container.read(contactImportTickedProvider));
+        await pumpEventQueue();
+
+        expect(repo.writtenLegacy, [legacy]);
+      });
+    }
+
+    test('writes to the old path for an account without a profile', () async {
+      final container = makeContainer(
+        FakeContactsService(contacts: const [_lea]),
+      );
+      final notifier = container.read(contactImportProvider.notifier);
+      await notifier.load();
+
+      notifier.add(container.read(contactImportTickedProvider));
+      await pumpEventQueue();
+
+      expect(repo.writtenLegacy, [true]);
     });
 
     test('counts an import the server refuses, without failing', () async {
@@ -348,7 +399,8 @@ class _LiveBirthdayRepository extends RecordingBirthdayRepository {
   final birthdays = StreamController<List<Birthday>>.broadcast();
 
   @override
-  Stream<List<Birthday>> watchBirthdays(String uid) => birthdays.stream;
+  Stream<List<Birthday>> watchBirthdays(String uid, {bool legacy = false}) =>
+      birthdays.stream;
 
   Future<void> close() => birthdays.close();
 }

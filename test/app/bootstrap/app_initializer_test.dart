@@ -7,9 +7,13 @@ import 'package:an_ki/features/auth/providers/guest_links.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/auth/providers/sign_up_names_provider.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
+import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
+import 'package:an_ki/core/providers/firebase_providers.dart';
 import 'package:an_ki/features/settings/providers/account_deletion.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart' as fam;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +47,30 @@ class _PendingUserRepository extends FakeUserRepository {
   Future<void> close() => profile.close();
 }
 
+/// Migration M10 qui note les comptes qu'on lui demande de passer, sans
+/// rien copier ; [fails] la fait échouer.
+class _CountingMigration extends BirthdayMigration {
+  _CountingMigration({this.fails = false, this.migrates = true})
+    : super(
+        birthdays: FakeBirthdayRepository(),
+        users: FakeUserRepository(),
+        passes: BirthdayMigrationPasses(),
+      );
+
+  final bool fails;
+
+  /// Ce que rend chaque passage : faux sans profil où noter le marqueur.
+  final bool migrates;
+  final runs = <String>[];
+
+  @override
+  Future<bool> run(String uid) async {
+    runs.add(uid);
+    if (fails) throw Exception('offline');
+    return migrates;
+  }
+}
+
 const _profile = UserProfile(
   id: 'u1',
   name: 'Camille',
@@ -58,6 +86,8 @@ void main() {
     bool anonymous = false,
     SignUpNames? typedNames,
     Completer<void>? accountDeletion,
+    BirthdayMigration? migration,
+    FakeFirebaseFirestore? firestore,
   }) => tester.pumpHarness(
     const AppInitializer(child: _Child()),
     overrides: [
@@ -72,7 +102,15 @@ void main() {
       ),
       biometricServiceProvider.overrideWithValue(FakeBiometricService()),
       userRepositoryProvider.overrideWithValue(users),
-      birthdayRepositoryProvider.overrideWithValue(FakeBirthdayRepository()),
+      if (firestore != null) ...[
+        firestoreProvider.overrideWithValue(firestore),
+        birthdayRepositoryProvider.overrideWithValue(
+          BirthdayRepository(firestore: firestore),
+        ),
+      ] else
+        birthdayRepositoryProvider.overrideWithValue(FakeBirthdayRepository()),
+      if (migration != null)
+        birthdayMigrationProvider.overrideWithValue(migration),
       if (typedNames != null)
         signUpNamesProvider.overrideWithBuild((ref, notifier) => typedNames),
       // Suppression du compte en cours, jusqu'à ce que le test la termine.
@@ -218,6 +256,120 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(users.created, hasLength(2));
+  });
+
+  group('M10 birthdays migration', () {
+    const unmarked = UserProfile(id: 'u1', name: 'Camille', surname: 'Durand');
+    const marked = UserProfile(
+      id: 'u1',
+      name: 'Camille',
+      surname: 'Durand',
+      migrations: {'m10'},
+    );
+
+    testWidgets('moves the old birthdays and notes it for an unmarked '
+        'profile', (tester) async {
+      final firestore = FakeFirebaseFirestore();
+      await firestore.collection('birthday').doc('b1').set({
+        'uid': 'u1',
+        'name': 'Léa',
+        'surname': '',
+        'date': Timestamp.fromDate(DateTime(1990, 3, 12)),
+        'yearKnown': true,
+      });
+      final users = RecordingUserRepository(stored: unmarked);
+
+      await pumpInitializer(tester, users: users, firestore: firestore);
+      await tester.pumpAndSettle();
+
+      expect(users.recordedMigrations, ['m10']);
+      final copy = await firestore
+          .collection('user')
+          .doc('u1')
+          .collection('birthdays')
+          .doc('b1')
+          .get();
+      expect(copy.data()?['name'], 'Léa');
+    });
+
+    testWidgets('runs once for an unmarked profile', (tester) async {
+      final migration = _CountingMigration();
+      final users = RecordingUserRepository(stored: unmarked);
+
+      await pumpInitializer(tester, users: users, migration: migration);
+      await tester.pumpAndSettle();
+
+      expect(migration.runs, ['u1']);
+      expect(find.text('Child ready'), findsOneWidget);
+    });
+
+    testWidgets('runs nothing for a marked profile', (tester) async {
+      final migration = _CountingMigration();
+      final users = RecordingUserRepository(stored: marked);
+
+      await pumpInitializer(tester, users: users, migration: migration);
+      await tester.pumpAndSettle();
+
+      expect(migration.runs, isEmpty);
+    });
+
+    testWidgets('does not run again on a later profile emission of the '
+        'session', (tester) async {
+      // Elle ne note rien : le profil reste sans marque à chaque émission.
+      final migration = _CountingMigration();
+      final users = RecordingUserRepository(stored: unmarked);
+      await pumpInitializer(tester, users: users, migration: migration);
+      await tester.pumpAndSettle();
+
+      await users.updateNames('u1', name: 'Cam', surname: 'Durand');
+      await tester.pumpAndSettle();
+
+      expect(migration.runs, ['u1']);
+    });
+
+    testWidgets('runs a second time, once, when the pass found no profile '
+        'to note it on', (tester) async {
+      final migration = _CountingMigration(migrates: false);
+      final users = RecordingUserRepository(stored: unmarked);
+
+      await pumpInitializer(tester, users: users, migration: migration);
+      await tester.pumpAndSettle();
+
+      expect(migration.runs, ['u1', 'u1']);
+    });
+
+    testWidgets('a failed run is only logged', (tester) async {
+      final migration = _CountingMigration(fails: true);
+      final users = RecordingUserRepository(stored: unmarked);
+
+      await pumpInitializer(tester, users: users, migration: migration);
+      await tester.pumpAndSettle();
+
+      expect(migration.runs, ['u1']);
+      expect(find.text('Child ready'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('waits while the account deletion is in progress', (
+      tester,
+    ) async {
+      final migration = _CountingMigration();
+      final deletion = Completer<void>();
+      addTearDown(() {
+        if (!deletion.isCompleted) deletion.complete();
+      });
+      final users = RecordingUserRepository(stored: unmarked);
+
+      await pumpInitializer(
+        tester,
+        users: users,
+        migration: migration,
+        accountDeletion: deletion,
+      );
+      await tester.pumpAndSettle();
+
+      expect(migration.runs, isEmpty);
+    });
   });
 
   group('a guest linked to Google', () {

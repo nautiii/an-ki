@@ -32,9 +32,12 @@ class _FailingTakeOver extends BirthdayRepository {
   @override
   Future<void> takeOver(
     String uid, {
+    required String guestUid,
+    required List<Birthday> guestBirthdays,
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
     Map<String, BirthdayFill> fills = const {},
+    bool guestLegacy = false,
   }) async {
     await gate;
     throw FirebaseException(
@@ -53,8 +56,11 @@ class _UnmarkableBirthdays extends BirthdayRepository {
   final Exception error;
 
   @override
-  Future<List<Birthday>> markForTransfer(String uid, String email) async =>
-      throw error;
+  Future<List<Birthday>> markForTransfer(
+    String uid,
+    String email, {
+    bool legacy = false,
+  }) async => throw error;
 }
 
 void main() {
@@ -236,8 +242,19 @@ void main() {
       find.text('1 anniversaire ajouté à ce compte · 1 y était déjà'),
       findsOneWidget,
     );
-    final tom = await firestore.collection('birthday').doc('b1').get();
-    expect(tom.data()?['uid'], FakeAuthRepository.googleUid);
+    // Tom est au nouveau chemin du compte, sans `uid`, et plus chez l'invité.
+    final tom = await firestore
+        .collection('user')
+        .doc(FakeAuthRepository.googleUid)
+        .collection('birthdays')
+        .doc('b1')
+        .get();
+    expect(tom.data()?['name'], 'Tom');
+    expect(tom.data()?.containsKey('uid'), isFalse);
+    expect(
+      (await firestore.collection('birthday').doc('b1').get()).exists,
+      isFalse,
+    );
   });
 
   testWidgets('a picker closed for another account drops the offer to open '

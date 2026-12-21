@@ -98,7 +98,9 @@ Future<void> replanInBackground(ProviderContainer container) async {
   final preferences = await container
       .read(reminderPreferencesProvider.future)
       .onError((_, _) => const ReminderPreferences());
-  // Profil illisible : la langue du téléphone, comme sans choix enregistré.
+  // Profil devenu illisible depuis : la langue du téléphone, comme sans choix
+  // enregistré. Illisible d'emblée, il a déjà arrêté la lecture des
+  // anniversaires, dont il dit le chemin (M10).
   await container.read(userProfileProvider.future).onError((_, _) => null);
   // Textes dans la langue de l'app ([localizedNotificationStrings]).
   final strings = container.read(notificationStringsProvider);

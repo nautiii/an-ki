@@ -4,6 +4,7 @@ import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/category_repository.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_category.dart';
+import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/category_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +18,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// un échec.
 class CategoryEditor extends AsyncNotifier<void> {
   @override
-  FutureOr<void> build() {}
+  FutureOr<void> build() {
+    // Écouté pour que ses écritures le trouvent résolu : Riverpod met en
+    // pause un provider que personne n'écoute, et le profil dont il dépend
+    // n'émettrait jamais.
+    ref.listen(legacyBirthdaysProvider, (_, _) {});
+  }
 
   /// Crée un groupe privé et rend son id tout de suite : la feuille le coche
   /// sans attendre le serveur. Hors session, rien n'est créé (null).
@@ -69,8 +75,17 @@ class CategoryEditor extends AsyncNotifier<void> {
         if (birthday.categories.contains(groupId)) birthday.id,
     ];
     final categories = ref.read(categoryRepositoryProvider);
+    // Pendant le passage du compte (M10), attend son issue.
+    final legacy = ref
+        .read(birthdayMigrationPassesProvider)
+        .legacyFor(uid, ref.read(legacyBirthdaysProvider.future));
     await _write(
-      () => categories.deleteCategory(uid, groupId, carriers: carriers),
+      () async => categories.deleteCategory(
+        uid,
+        groupId,
+        carriers: carriers,
+        legacyBirthdays: await legacy,
+      ),
     );
   }
 

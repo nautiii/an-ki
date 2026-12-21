@@ -44,6 +44,7 @@ void main() {
       ),
       overrides: [
         currentUidProvider.overrideWith((ref) => ref.watch(_session)),
+        migratedBirthdays,
         birthdayRepositoryProvider.overrideWithValue(birthdays),
       ],
     );

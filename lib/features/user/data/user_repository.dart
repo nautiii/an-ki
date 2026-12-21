@@ -87,6 +87,33 @@ class UserRepository {
   Future<void> setQuickAddPreferred(String uid, {required bool quickAdd}) =>
       _users.doc(uid).update({'quickAdd': quickAdd});
 
+  /// Profil de [uid] lu sur le serveur ; null s'il n'existe pas. Hors ligne,
+  /// échoue : le cache pourrait ne pas connaître une migration déjà faite
+  /// sur un autre appareil.
+  Future<UserProfile?> fetchUser(String uid) async {
+    final doc = await _users
+        .doc(uid)
+        .get(const GetOptions(source: Source.server));
+    return doc.exists ? _userFromDoc(doc) : null;
+  }
+
+  /// Note sur le profil de [uid] la migration de données [migration], faite :
+  /// son seul champ, par `arrayUnion` (deux appareils qui la finissent
+  /// ensemble ne s'écrasent pas). Vrai à l'accusé du serveur, faux si le
+  /// profil n'existe pas ; appliqué au cache aussitôt, après les écritures
+  /// déjà envoyées.
+  Future<bool> recordMigration(String uid, String migration) async {
+    try {
+      await _users.doc(uid).update({
+        'migrations': FieldValue.arrayUnion([migration]),
+      });
+      return true;
+    } on FirebaseException catch (error) {
+      if (error.code == 'not-found') return false;
+      rethrow;
+    }
+  }
+
   /// Marque le profil de [uid], un invité, pour le compte Google [email] qui
   /// l'effacera une fois ses données reprises, et renvoie ce profil (ses
   /// modules suivent l'invité) ; null s'il n'existe pas. Lu sur le serveur ;
@@ -125,6 +152,12 @@ UserProfile _userFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     moduleChoices: _moduleChoicesFrom(data['modules']),
     // Absent (profils d'avant l'ajout en une ligne) : le formulaire.
     quickAddPreferred: data['quickAdd'] == true,
+    // Absent (profils d'avant M10) : aucune migration faite.
+    migrations: {
+      if (data['migrations'] case final List<dynamic> ids)
+        for (final id in ids)
+          if (id is String) id,
+    },
   );
 }
 

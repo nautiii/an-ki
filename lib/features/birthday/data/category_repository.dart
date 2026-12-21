@@ -55,13 +55,18 @@ class CategoryRepository {
   /// essai passe une fois le cache à jour). Au-delà de 499 anniversaires, les
   /// autres lots partent en parallèle, sans atomicité avec le premier : un
   /// échec partiel laisse le groupe, ou son id sur une partie des
-  /// anniversaires (ignoré à l'affichage).
+  /// anniversaires (ignoré à l'affichage). Les anniversaires sont sous
+  /// `user/{uid}/birthdays`, ou encore dans l'ancienne collection `birthday`
+  /// tant que le compte n'est pas passé ([legacyBirthdays], M10).
   Future<void> deleteCategory(
     String uid,
     String categoryId, {
     Iterable<String> carriers = const [],
+    bool legacyBirthdays = false,
   }) {
-    final birthdays = _db.collection('birthday');
+    final birthdays = legacyBirthdays
+        ? _db.collection('birthday')
+        : _db.collection('user').doc(uid).collection('birthdays');
     return _db.writeInBatches<void Function(WriteBatch)>([
       (batch) => batch.delete(_own(uid).doc(categoryId)),
       for (final birthdayId in carriers)

@@ -11,6 +11,7 @@ import 'package:an_ki/features/reminders/data/reminder_preferences_repository.da
 import 'package:an_ki/features/reminders/domain/reminder_preferences.dart';
 import 'package:an_ki/features/reminders/providers/reminder_preferences_provider.dart';
 import 'package:an_ki/features/reminders/providers/reminder_sync_provider.dart';
+import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
 import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/widgets.dart' show Locale;
@@ -231,6 +232,8 @@ void main() {
           birthdayRepositoryProvider.overrideWithValue(
             RecordingBirthdayRepository(initial: [lea]),
           ),
+          // Le profil dit où lire les anniversaires (M10).
+          userRepositoryProvider.overrideWithValue(RecordingUserRepository()),
           reminderPreferencesRepositoryProvider.overrideWithValue(preferences),
           clockProvider.overrideWithValue(() => DateTime(2026, 3, 1, 9)),
         ],

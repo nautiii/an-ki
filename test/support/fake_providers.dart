@@ -17,6 +17,7 @@ import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/domain/birthday_draft.dart';
 import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
+import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/books/data/anilist_catalog.dart';
 import 'package:an_ki/features/books/data/bnf_catalog.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
@@ -44,6 +45,7 @@ import 'package:an_ki/features/reminders/domain/reminder_preferences.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -107,11 +109,17 @@ class FakeUserRepository extends Fake implements UserRepository {
 
   @override
   Future<void> deleteUser(String uid) async {}
+
+  @override
+  Future<UserProfile?> fetchUser(String uid) async => null;
+
+  @override
+  Future<bool> recordMigration(String uid, String migration) async => false;
 }
 
 /// [user] après une mise à jour partielle, comme Firestore fusionne les
-/// champs écrits : un argument null laisse le champ tel quel, et [modules]
-/// s'ajoute aux choix déjà enregistrés.
+/// champs écrits : un argument null laisse le champ tel quel, [modules]
+/// s'ajoute aux choix déjà enregistrés et [migrations] à celles déjà faites.
 UserProfile _merged(
   UserProfile user, {
   String? name,
@@ -121,6 +129,7 @@ UserProfile _merged(
   String? locale,
   Map<String, bool> modules = const {},
   bool? quickAddPreferred,
+  Set<String> migrations = const {},
 }) => UserProfile(
   id: user.id,
   name: name ?? user.name,
@@ -131,6 +140,7 @@ UserProfile _merged(
   biometricToken: user.biometricToken,
   moduleChoices: {...user.moduleChoices, ...modules},
   quickAddPreferred: quickAddPreferred ?? user.quickAddPreferred,
+  migrations: {...user.migrations, ...migrations},
 );
 
 /// Dépôt de profils en mémoire : [watchUser] reflète chaque écriture, comme
@@ -234,6 +244,30 @@ class RecordingUserRepository extends FakeUserRepository {
     _emit(null);
   }
 
+  /// Lectures serveur du profil, par uid, dans l'ordre.
+  final fetchedUids = <String>[];
+
+  @override
+  Future<UserProfile?> fetchUser(String uid) async {
+    fetchedUids.add(uid);
+    return _stored;
+  }
+
+  /// Migrations notées, dans l'ordre.
+  final recordedMigrations = <String>[];
+
+  @override
+  Future<bool> recordMigration(String uid, String migration) async {
+    _maybeFail();
+    final stored = _stored;
+    if (stored == null) return false;
+    recordedMigrations.add(migration);
+    final user = _merged(stored, migrations: {migration});
+    updated.add(user);
+    _emit(user);
+    return true;
+  }
+
   void _emit(UserProfile? user) {
     _stored = user;
     _changes.add(user);
@@ -244,9 +278,16 @@ class RecordingUserRepository extends FakeUserRepository {
   }
 }
 
+/// Anniversaires du compte au nouveau chemin (M10), sans profil à lire : pour
+/// un test qui lit ou écrit des anniversaires sans parler du profil.
+final migratedBirthdays = legacyBirthdaysProvider.overrideWithValue(
+  const AsyncData(false),
+);
+
 class FakeBirthdayRepository extends Fake implements BirthdayRepository {
   @override
-  Stream<List<Birthday>> watchBirthdays(String uid) => Stream.value([]);
+  Stream<List<Birthday>> watchBirthdays(String uid, {bool legacy = false}) =>
+      Stream.value([]);
 
   var _nextId = 0;
 
@@ -258,36 +299,63 @@ class FakeBirthdayRepository extends Fake implements BirthdayRepository {
   Future<void> createBirthday(
     String uid,
     String birthdayId,
-    BirthdayDraft draft,
-  ) async {}
+    BirthdayDraft draft, {
+    bool legacy = false,
+  }) async {}
 
   @override
-  Future<void> createBirthdays(String uid, List<BirthdayDraft> drafts) async {}
+  Future<void> createBirthdays(
+    String uid,
+    List<BirthdayDraft> drafts, {
+    bool legacy = false,
+  }) async {}
 
   @override
   Future<void> updateReminders(
+    String uid,
     String birthdayId,
-    Set<ReminderLead>? reminders,
-  ) async {}
+    Set<ReminderLead>? reminders, {
+    bool legacy = false,
+  }) async {}
 
   @override
-  Future<void> updateWishMessage(String birthdayId, String? message) async {}
+  Future<void> updateWishMessage(
+    String uid,
+    String birthdayId,
+    String? message, {
+    bool legacy = false,
+  }) async {}
 
   @override
   Future<void> updateBirthday(
     String uid,
     String birthdayId,
-    BirthdayDraft draft,
-  ) async {}
+    BirthdayDraft draft, {
+    bool legacy = false,
+  }) async {}
 
   @override
-  Future<void> deleteBirthday(String birthdayId) async {}
+  Future<void> deleteBirthday(
+    String uid,
+    String birthdayId, {
+    bool legacy = false,
+  }) async {}
 
   @override
-  Future<void> markWished(String birthdayId, int year) async {}
+  Future<void> markWished(
+    String uid,
+    String birthdayId,
+    int year, {
+    bool legacy = false,
+  }) async {}
 
   @override
-  Future<void> unmarkWished(String birthdayId, int year) async {}
+  Future<void> unmarkWished(
+    String uid,
+    String birthdayId,
+    int year, {
+    bool legacy = false,
+  }) async {}
 
   @override
   Future<void> deleteAllUserBirthdays(String uid) async {}
@@ -313,21 +381,37 @@ class RecordingBirthdayRepository extends FakeBirthdayRepository {
   final wished = <(String, int)>[];
   final unwished = <(String, int)>[];
 
+  /// Chemin de chaque lecture et de chaque écriture, dans l'ordre : vrai
+  /// pour l'ancienne collection `birthday` (avant M10).
+  final watchedLegacy = <bool>[];
+  final writtenLegacy = <bool>[];
+
   @override
-  Stream<List<Birthday>> watchBirthdays(String uid) {
+  Stream<List<Birthday>> watchBirthdays(String uid, {bool legacy = false}) {
     watchedUids.add(uid);
+    watchedLegacy.add(legacy);
     return Stream.value(initial);
   }
 
   @override
-  Future<void> markWished(String birthdayId, int year) async {
-    _maybeFail();
+  Future<void> markWished(
+    String uid,
+    String birthdayId,
+    int year, {
+    bool legacy = false,
+  }) async {
+    _maybeFail(legacy);
     wished.add((birthdayId, year));
   }
 
   @override
-  Future<void> unmarkWished(String birthdayId, int year) async {
-    _maybeFail();
+  Future<void> unmarkWished(
+    String uid,
+    String birthdayId,
+    int year, {
+    bool legacy = false,
+  }) async {
+    _maybeFail(legacy);
     unwished.add((birthdayId, year));
   }
 
@@ -341,19 +425,22 @@ class RecordingBirthdayRepository extends FakeBirthdayRepository {
   Future<void> createBirthday(
     String uid,
     String birthdayId,
-    BirthdayDraft draft,
-  ) async {
-    _maybeFail();
+    BirthdayDraft draft, {
+    bool legacy = false,
+  }) async {
+    _maybeFail(legacy);
     createdIds.add(birthdayId);
     created.add(draft);
   }
 
   @override
   Future<void> updateReminders(
+    String uid,
     String birthdayId,
-    Set<ReminderLead>? reminders,
-  ) async {
-    _maybeFail();
+    Set<ReminderLead>? reminders, {
+    bool legacy = false,
+  }) async {
+    _maybeFail(legacy);
     reminderUpdates.add((birthdayId, reminders));
   }
 
@@ -361,14 +448,23 @@ class RecordingBirthdayRepository extends FakeBirthdayRepository {
   final wishMessageUpdates = <(String, String?)>[];
 
   @override
-  Future<void> updateWishMessage(String birthdayId, String? message) async {
-    _maybeFail();
+  Future<void> updateWishMessage(
+    String uid,
+    String birthdayId,
+    String? message, {
+    bool legacy = false,
+  }) async {
+    _maybeFail(legacy);
     wishMessageUpdates.add((birthdayId, message));
   }
 
   @override
-  Future<void> createBirthdays(String uid, List<BirthdayDraft> drafts) async {
-    _maybeFail();
+  Future<void> createBirthdays(
+    String uid,
+    List<BirthdayDraft> drafts, {
+    bool legacy = false,
+  }) async {
+    _maybeFail(legacy);
     created.addAll(drafts);
   }
 
@@ -376,16 +472,21 @@ class RecordingBirthdayRepository extends FakeBirthdayRepository {
   Future<void> updateBirthday(
     String uid,
     String birthdayId,
-    BirthdayDraft draft,
-  ) async {
-    _maybeFail();
+    BirthdayDraft draft, {
+    bool legacy = false,
+  }) async {
+    _maybeFail(legacy);
     updated.add(birthdayId);
     created.add(draft);
   }
 
   @override
-  Future<void> deleteBirthday(String birthdayId) async {
-    _maybeFail();
+  Future<void> deleteBirthday(
+    String uid,
+    String birthdayId, {
+    bool legacy = false,
+  }) async {
+    _maybeFail(legacy);
     deleted.add(birthdayId);
   }
 
@@ -395,7 +496,10 @@ class RecordingBirthdayRepository extends FakeBirthdayRepository {
     erasedUids.add(uid);
   }
 
-  void _maybeFail() {
+  /// Note le chemin d'une écriture ([legacy], null pour l'effacement des
+  /// deux), puis lève [failure] s'il est défini.
+  void _maybeFail([bool? legacy]) {
+    if (legacy != null) writtenLegacy.add(legacy);
     if (failure case final failure?) throw failure;
   }
 }
@@ -424,6 +528,7 @@ class FakeCategoryRepository extends Fake implements CategoryRepository {
     String uid,
     String categoryId, {
     Iterable<String> carriers = const [],
+    bool legacyBirthdays = false,
   }) async {}
 
   @override
@@ -499,6 +604,10 @@ class RecordingCategoryRepository extends Fake implements CategoryRepository {
   /// ids des anniversaires.
   final deletedCarriers = <String, List<String>>{};
 
+  /// Chemin de ces anniversaires, par groupe supprimé : vrai pour
+  /// l'ancienne collection `birthday` (avant M10).
+  final deletedCarriersLegacy = <String, bool>{};
+
   @override
   Future<void> updateCategory(String uid, BirthdayCategory category) async {
     edited.add(category);
@@ -512,11 +621,13 @@ class RecordingCategoryRepository extends Fake implements CategoryRepository {
     String uid,
     String categoryId, {
     Iterable<String> carriers = const [],
+    bool legacyBirthdays = false,
   }) async {
     // Une suppression refusée laisse le groupe en place.
     if (failure case final error?) throw error;
     deleted.add(categoryId);
     deletedCarriers[categoryId] = carriers.toList();
+    deletedCarriersLegacy[categoryId] = legacyBirthdays;
     _own.removeWhere((group) => group.id == categoryId);
     _changes.add([..._own]);
   }
@@ -1690,7 +1801,7 @@ class LateBirthdayRepository extends RecordingBirthdayRepository {
   final _birthdays = StreamController<List<Birthday>>.broadcast();
 
   @override
-  Stream<List<Birthday>> watchBirthdays(String uid) {
+  Stream<List<Birthday>> watchBirthdays(String uid, {bool legacy = false}) {
     watchedUids.add(uid);
     return _birthdays.stream;
   }

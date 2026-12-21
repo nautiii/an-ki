@@ -29,6 +29,10 @@ class const UserProfile({
   /// mars ») plutôt que le formulaire, qui reste celui par défaut. Suit
   /// l'utilisateur sur tous ses appareils.
   final bool quickAddPreferred = false,
+
+  /// Migrations de données faites pour ce compte, par id (`m10`). La
+  /// feature `user` les garde sans savoir ce qu'elles déplacent.
+  final Set<String> migrations = const {},
 }) {
   /// Nom pour saluer : le pseudo s'il est défini, sinon le prénom ; null s'il
   /// n'y a ni l'un ni l'autre. Pour un invité ([guest]), le pseudo seul : son
@@ -51,7 +55,8 @@ class const UserProfile({
       other.locale == locale &&
       other.biometricToken == biometricToken &&
       mapEquals(other.moduleChoices, moduleChoices) &&
-      other.quickAddPreferred == quickAddPreferred;
+      other.quickAddPreferred == quickAddPreferred &&
+      setEquals(other.migrations, migrations);
 
   @override
   int get hashCode => Object.hash(
@@ -67,5 +72,6 @@ class const UserProfile({
         Object.hash(key, value),
     ]),
     quickAddPreferred,
+    Object.hashAllUnordered(migrations),
   );
 }

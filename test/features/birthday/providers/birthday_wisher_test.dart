@@ -27,6 +27,7 @@ void main() {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
       overrides: [
+        migratedBirthdays,
         birthdayRepositoryProvider.overrideWithValue(repository),
         currentUidProvider.overrideWithValue('u1'),
         shareServiceProvider.overrideWithValue(share),
@@ -38,9 +39,14 @@ void main() {
     return container;
   }
 
-  Future<bool> wish(ProviderContainer container) => container
-      .read(birthdayWisherProvider.notifier)
-      .wish(birthdayId: 'lea', year: 2026, message: 'Joyeux anniversaire');
+  Future<bool> wish(ProviderContainer container) async {
+    final wished = await container
+        .read(birthdayWisherProvider.notifier)
+        .wish(birthdayId: 'lea', year: 2026, message: 'Joyeux anniversaire');
+    // L'écriture optimiste part une fois le chemin connu (M10).
+    await pumpEventQueue();
+    return wished;
+  }
 
   test('marks the birthday wished once an app is chosen', () async {
     final container = makeContainer();
@@ -104,6 +110,7 @@ void main() {
             message: 'Joyeux anniversaire',
             smsTo: '0611111111',
           );
+      await pumpEventQueue();
 
       expect(wished, isTrue);
       expect(phone.texts, [('0611111111', 'Joyeux anniversaire')]);
@@ -123,6 +130,7 @@ void main() {
             message: 'Joyeux anniversaire',
             smsTo: '0611111111',
           );
+      await pumpEventQueue();
 
       expect(wished, isTrue);
       expect(share.shared, ['Joyeux anniversaire']);
@@ -135,6 +143,7 @@ void main() {
       final called = await container
           .read(birthdayWisherProvider.notifier)
           .dial(birthdayId: 'lea', year: 2026, number: '0611111111');
+      await pumpEventQueue();
 
       expect(called, isTrue);
       expect(phone.dialed, ['0611111111']);

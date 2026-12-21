@@ -40,6 +40,7 @@ void main() {
         clockProvider.overrideWithValue(() => DateTime(2026, 10, 12)),
         currentUidProvider.overrideWithValue('fake-uid'),
         birthdaysProvider.overrideWith((ref) => birthdays.stream),
+        migratedBirthdays,
         birthdayRepositoryProvider.overrideWithValue(repository),
       ],
     );

@@ -518,10 +518,12 @@ void main() {
           auth: FakeAuthRepository(user: MockUser()),
           users: profiles,
         );
-        await tester.settleApp();
+        // La liste attend aussi le profil, qui dit où la lire (M10) : son
+        // squelette respire sans fin, quelques frames suffisent.
+        await tester.pump(const Duration(milliseconds: 500));
 
         tester.appRouter.go(AppRoutes.books);
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 500));
         // Pas encore de verdict : le chemin reste, rien de Livres ne se
         // montre en attendant.
         expect(tester.appRouter.state.matchedLocation, AppRoutes.books);
@@ -544,9 +546,11 @@ void main() {
           auth: FakeAuthRepository(user: MockUser()),
           users: profiles,
         );
-        await tester.settleApp();
+        // La liste attend aussi le profil, qui dit où la lire (M10) : son
+        // squelette respire sans fin, quelques frames suffisent.
+        await tester.pump(const Duration(milliseconds: 500));
         tester.appRouter.go(AppRoutes.books);
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 500));
 
         profiles.emit(booksOnProfile);
         await tester.pumpAndSettle();

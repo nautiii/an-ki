@@ -51,7 +51,8 @@ class _FlakyBirthdays extends RecordingBirthdayRepository {
   var _reads = 0;
 
   @override
-  Stream<List<Birthday>> watchBirthdays(String uid) => _reads++ == 0
+  Stream<List<Birthday>> watchBirthdays(String uid, {bool legacy = false}) =>
+      _reads++ == 0
       ? Stream.error(Exception('offline'))
       : super.watchBirthdays(uid);
 }
@@ -97,6 +98,7 @@ void main() {
     Map<String, ContactLink> links = const {},
     Widget Function(Birthday person)? ideas,
     Completer<void>? pendingLinks,
+    Future<bool> Function()? legacy,
   }) => mockNetworkImages(() async {
     repository = source ?? RecordingBirthdayRepository();
     share = FakeShareService();
@@ -110,6 +112,8 @@ void main() {
             birthdays ?? AsyncData([person ?? lea()]),
           ),
         birthdayRepositoryProvider.overrideWithValue(repository),
+        if (legacy != null)
+          legacyBirthdaysProvider.overrideWith((ref) => legacy()),
         categoryRepositoryProvider.overrideWithValue(
           RecordingCategoryRepository([family]),
         ),
@@ -736,6 +740,27 @@ void main() {
 
     testWidgets('an error, then the person once read again', (tester) async {
       await pumpPage(tester, source: _FlakyBirthdays(initial: [lea()]));
+      expect(
+        find.text("Impossible d'afficher cet anniversaire"),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Léa Martin'), findsOneWidget);
+    });
+
+    testWidgets('an unreadable profile, then the person once retried', (
+      tester,
+    ) async {
+      var reads = 0;
+      await pumpPage(
+        tester,
+        source: RecordingBirthdayRepository(initial: [lea()]),
+        // Le profil, qui dit où lire (M10), échoue d'abord.
+        legacy: () async => reads++ == 0 ? throw Exception('offline') : false,
+      );
       expect(
         find.text("Impossible d'afficher cet anniversaire"),
         findsOneWidget,

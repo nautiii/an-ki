@@ -168,6 +168,7 @@ void main() {
       retry: (_, _) => null,
       overrides: [
         birthdaysListProvider.overrideWithValue(birthdays),
+        birthdaysLoadingProvider.overrideWithValue(false),
         todayProvider.overrideWithValue(DateTime(2026, 3, 12)),
         authUserProvider.overrideWithValue(
           sessionKnown

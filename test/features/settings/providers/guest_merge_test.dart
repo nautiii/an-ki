@@ -12,7 +12,9 @@ import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/domain/guest_merge_plan.dart';
+import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/birthday/providers/contact_links.dart';
+import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/books/data/bookshelf_repository.dart';
 import 'package:an_ki/features/books/domain/shelf_takeover.dart';
 import 'package:an_ki/features/settings/domain/guest_merge_failure.dart';
@@ -37,8 +39,11 @@ class _UnreachableBirthdays extends BirthdayRepository {
   final Exception error;
 
   @override
-  Future<List<Birthday>> markForTransfer(String uid, String email) async =>
-      throw error;
+  Future<List<Birthday>> markForTransfer(
+    String uid,
+    String email, {
+    bool legacy = false,
+  }) async => throw error;
 }
 
 /// Anniversaires dont la reprise échoue, après la connexion.
@@ -49,9 +54,12 @@ class _FailingTakeOver extends BirthdayRepository {
   @override
   Future<void> takeOver(
     String uid, {
+    required String guestUid,
+    required List<Birthday> guestBirthdays,
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
     Map<String, BirthdayFill> fills = const {},
+    bool guestLegacy = false,
   }) async => throw FirebaseException(
     plugin: 'cloud_firestore',
     code: 'permission-denied',
@@ -93,10 +101,30 @@ class _FailingTakeOverBirthdays extends BirthdayRepository {
   @override
   Future<void> takeOver(
     String targetUid, {
+    required String guestUid,
+    required List<Birthday> guestBirthdays,
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
     Map<String, BirthdayFill> fills = const {},
+    bool guestLegacy = false,
   }) async => throw Exception('takeOver failed');
+}
+
+/// Profils dont le marqueur M10 de l'invité attend [release] : son passage,
+/// lancé à l'ouverture de session, a copié ses fiches, le serveur ne sait
+/// pas encore qu'il a basculé.
+class _HeldGuestMarker extends UserRepository {
+  _HeldGuestMarker(FakeFirebaseFirestore firestore, this.guest)
+    : super(firestore: firestore);
+
+  final String guest;
+  final release = Completer<void>();
+
+  @override
+  Future<bool> recordMigration(String uid, String migration) async {
+    if (uid == guest) await release.future;
+    return super.recordMigration(uid, migration);
+  }
 }
 
 void main() {
@@ -126,6 +154,32 @@ void main() {
   Future<Map<String, dynamic>?> birthday(String id) async =>
       (await db.collection('birthday').doc(id).get()).data();
 
+  /// Une fiche au nouveau chemin de [uid] (M10), sans `uid` ni `date`.
+  Future<Map<String, dynamic>?> own(String uid, String id) async =>
+      (await db
+              .collection('user')
+              .doc(uid)
+              .collection('birthdays')
+              .doc(id)
+              .get())
+          .data();
+
+  /// Une fiche au format M10 sous `user/{uid}/birthdays`.
+  Future<void> seedOwn(
+    String uid,
+    String id,
+    String name, {
+    int month = 10,
+    int day = 9,
+    List<String> categories = const [],
+  }) => db.collection('user').doc(uid).collection('birthdays').doc(id).set({
+    'name': name,
+    'surname': '',
+    'day': day,
+    'month': month,
+    'categories': categories,
+  });
+
   /// Une série de l'étagère de [uid] (module Livres).
   Future<Map<String, dynamic>?> series(String uid, String id) async =>
       (await db
@@ -140,6 +194,7 @@ void main() {
   ProviderContainer makeContainer({
     BirthdayRepository? birthdays,
     BookshelfRepository? books,
+    UserRepository? users,
     bool wired = true,
   }) {
     final container = ProviderContainer.test(
@@ -153,6 +208,7 @@ void main() {
         if (birthdays != null)
           birthdayRepositoryProvider.overrideWithValue(birthdays),
         if (books != null) bookshelfRepositoryProvider.overrideWithValue(books),
+        if (users != null) userRepositoryProvider.overrideWithValue(users),
       ],
     );
     container.listen(guestMergeProvider, (_, _) {});
@@ -214,12 +270,23 @@ void main() {
     expect(container.read(guestMergeProvider), isA<AsyncData<void>>());
 
     // Tom est au compte, sans marque ; Léa n'est pas doublée.
-    final tom = await birthday('b2');
-    expect(tom?['uid'], _target);
+    final tom = await own(_target, 'b2');
+    expect(tom?['name'], 'Tom');
+    expect(tom?['day'], 1);
+    expect(tom?['month'], 2);
+    expect(tom?.containsKey('uid'), isFalse);
     expect(tom?['categories'], ['tg', 'g2', 'family']);
     expect(tom?.containsKey('transferTo'), isFalse);
+    expect(await own(_target, 'b1'), isNull);
+    // Les anciens documents de l'invité (déplacés et doublons) sont partis.
+    expect(await birthday('b2'), isNull);
     expect(await birthday('b1'), isNull);
-    expect((await birthday('t1'))?['uid'], _target);
+    // La fiche du compte, copiée au nouveau chemin ; faute de profil, la
+    // migration n'est pas notée et n'en crée pas.
+    final lea = await own(_target, 't1');
+    expect(lea?['name'], 'lea');
+    expect(lea?.containsKey('uid'), isFalse);
+    expect((await db.collection('user').doc(_target).get()).exists, isFalse);
     // Groupes : « Voisins » recréé chez le compte, rien chez l'invité.
     expect(
       (await groupsOf(_target).get()).docs.map((doc) => doc.id),
@@ -266,13 +333,118 @@ void main() {
         .merge();
 
     expect(plan?.fills.keys, ['t1']);
-    final lea = await birthday('t1');
-    expect(lea?['uid'], _target);
+    final lea = await own(_target, 't1');
+    expect(lea?.containsKey('uid'), isFalse);
     expect(lea?['picture'], 'AQID');
     expect(lea?['wishedYears'], unorderedEquals([2024, 2025]));
     expect(lea?['reminders'], ['weekBefore', 'sameDay']);
     expect(lea?['wishMessage'], 'Bon anniversaire Léa !');
     expect(await birthday('b1'), isNull);
+  });
+
+  group('M10 birthdays path', () {
+    test('waits for a guest pass under way, then takes its records from the '
+        'new path', () async {
+      final users = _HeldGuestMarker(db, _guest);
+      final container = makeContainer(users: users);
+      final pass = container.read(birthdayMigrationProvider).run(_guest);
+      final guestOwn = db
+          .collection('user')
+          .doc(_guest)
+          .collection('birthdays');
+      // Le passage a copié les fiches de l'invité ; son marqueur est en route.
+      for (var i = 0; (await guestOwn.get()).docs.isEmpty; i++) {
+        expect(i, lessThan(100), reason: 'the copy never ran');
+        await pumpEventQueue();
+      }
+
+      final merge = container.read(guestMergeProvider.notifier).merge();
+      // De quoi marquer et reprendre les fiches, si la reprise n'attendait
+      // pas le passage.
+      await pumpEventQueue(times: 1000);
+      users.release.complete();
+      await pass;
+      final plan = await merge;
+
+      expect(plan?.moves.keys, ['b2']);
+      expect((await own(_target, 'b2'))?['name'], 'Tom');
+      // Marquées à l'ancien chemin pendant le passage, les fiches copiées au
+      // nouveau seraient restées orphelines sous l'invité.
+      expect((await guestOwn.get()).docs, isEmpty);
+    });
+
+    test('a guest already migrated gives its new-path records', () async {
+      await db.collection('birthday').doc('b1').delete();
+      await db.collection('birthday').doc('b2').delete();
+      await db.collection('user').doc(_guest).set({
+        'name': '',
+        'migrations': ['m10'],
+      });
+      await seedOwn(_guest, 'b1', 'Léa', categories: ['g1']);
+      await seedOwn(
+        _guest,
+        'b2',
+        'Tom',
+        month: 2,
+        day: 1,
+        categories: ['g1', 'g2', 'family'],
+      );
+
+      final plan = await makeContainer()
+          .read(guestMergeProvider.notifier)
+          .merge();
+
+      expect(plan?.moves.keys, ['b2']);
+      expect(plan?.duplicates, ['b1']);
+      final tom = await own(_target, 'b2');
+      expect(tom?['name'], 'Tom');
+      expect(tom?['categories'], ['tg', 'g2', 'family']);
+      expect(tom?.containsKey('transferTo'), isFalse);
+      expect(await own(_target, 'b1'), isNull);
+      // Rien ne reste au nouveau chemin de l'invité.
+      expect(
+        (await db.collection('user').doc(_guest).collection('birthdays').get())
+            .docs,
+        isEmpty,
+      );
+    });
+
+    test('a target without the marker is migrated, then noted', () async {
+      await db.collection('user').doc(_target).set({'name': 'Léa'});
+
+      await makeContainer().read(guestMergeProvider.notifier).merge();
+
+      final profile = await db.collection('user').doc(_target).get();
+      expect(profile.data()?['migrations'], ['m10']);
+      expect((await own(_target, 't1'))?['name'], 'lea');
+      expect((await own(_target, 'b2'))?['name'], 'Tom');
+    });
+
+    test('a target already migrated copies nothing from the old '
+        'collection and detects its duplicates', () async {
+      await db.collection('user').doc(_target).set({
+        'name': 'Léa',
+        'migrations': ['m10'],
+      });
+      await seedOwn(_target, 't1', 'lea');
+      // Resté à l'ancien chemin, il ne doit pas être recopié.
+      await seedBirthday('t2', _target, 'Ancien');
+
+      final plan = await makeContainer()
+          .read(guestMergeProvider.notifier)
+          .merge();
+
+      expect(plan?.duplicates, ['b1']);
+      expect(plan?.moves.keys, ['b2']);
+      expect(await own(_target, 'b1'), isNull);
+      expect(await birthday('b1'), isNull);
+      expect(await own(_target, 't2'), isNull);
+      expect((await own(_target, 'b2'))?['name'], 'Tom');
+      expect(
+        (await db.collection('user').doc(_target).get()).data()?['migrations'],
+        ['m10'],
+      );
+    });
   });
 
   group('contact links on this phone', () {
@@ -368,7 +540,7 @@ void main() {
     );
 
     expect(container.read(guestMergeProvider), isA<AsyncData<void>>());
-    expect((await birthday('b2'))?['uid'], _target);
+    expect((await own(_target, 'b2'))?['name'], 'Tom');
   });
 
   test('ignores a second tap while it runs', () async {
@@ -558,7 +730,7 @@ void main() {
       );
       expect(auth.currentUser?.uid, _target);
       // Les anniversaires sont passés avant, le profil d'invité reste.
-      expect((await birthday('b2'))?['uid'], _target);
+      expect((await own(_target, 'b2'))?['name'], 'Tom');
       expect((await db.collection('user').doc(_guest).get()).exists, isTrue);
     });
   });
