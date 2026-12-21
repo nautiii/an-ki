@@ -23,7 +23,7 @@ A missed reminder breaks the one promise AnKi makes: treat every change here as 
   `planReminders(birthdays, now:, preferences:)` is pure and takes `now`.
 - Stored in Firestore: the default in `user/{uid}.reminders` (`{leads, hour, minute}`), read and
   written by `ReminderPreferencesRepository` only (the rest of the profile is `user`'s), always
-  with `update` so it never creates a profile; a person's own in `birthday/{id}.reminders` (lead
+  with `update` so it never creates a profile; a person's own in its birthday document's `reminders` (lead
   names; erased with `FieldValue.delete()` when back to the default). Both read tolerantly: an
   unknown lead is skipped, the day itself always added back.
 - `effectiveReminderPreferencesProvider` is what applies: the stored setting, or the J-7 + J-0

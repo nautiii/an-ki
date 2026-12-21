@@ -44,17 +44,21 @@ Patterns with code: architecture skill, `references/patterns.md` §1–4; decisi
 - Tolerant reads (absent field → default, never `data()!`); omit null optionals on write. A new
   field keeps old documents readable and gets a repository test with an old-shape document.
 - Multi-document writes through `writeInBatches` (`core/extensions/firestore_extensions.dart`:
-  `WriteBatch`es of ≤ 500 operations).
+  `WriteBatch`es of ≤ 500 operations); whole documents that may carry a photo go by
+  `perBatch: BatchedWrites.wholeDocumentsPerBatch` (50), under the 10 MiB of a commit.
 - Photos are compressed base64 inside the document (512 px, quality 80; no Firebase Storage):
   keep them small, a Firestore document is capped at 1 MiB.
 
 ## Firestore layout and rules
 
 - New per-user collections live under `user/{uid}/<collection>`: isolation comes from the path.
-- The top-level `birthday` documents (until step M10) carry `uid`: every query filters
+- Birthdays live in `user/{uid}/birthdays` since M10. Until an account has moved (no `m10` in
+  its profile's `migrations`), `BirthdayRepository` reads and writes the older top-level
+  `birthday` with `legacy: true`: those documents carry `uid`, every query filters
   `where('uid', isEqualTo: uid)` (rules are not filters — a query without it is rejected) and
-  every create sets it. `category` documents are the predefined groups only (`predefined: true`),
-  read-only for signed-in users and queried with that filter; groups live in
+  every create sets it. That path leaves the code in M10b.
+- `category` documents are the predefined groups only (`predefined: true`), read-only for
+  signed-in users and queried with that filter; groups live in
   `user/{uid}/categories` and are erased with the account (older shared groups: copied there by
   the maintainer, firebase skill `console.md` §10).
 - A new collection, path or query changes `firestore.rules` in the same change, tests first in

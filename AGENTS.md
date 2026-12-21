@@ -141,8 +141,9 @@ is in `.claude/skills/architecture/references/migration.md`.
 
 - **Birthday** — a person (name, possibly empty surname, birth date whose year is optional),
   category ids, optional photo stored as base64 in the document, the years it was wished
-  (`wishedYears`). Firestore `birthday/{id}`, owned through its `uid` field; an unknown year is
-  stored as 2000 with `yearKnown: false`.
+  (`wishedYears`). Firestore `user/{uid}/birthdays/{id}`, the date as `day`, `month` and an
+  optional `year` (M10); an account not moved yet still reads the older `birthday/{id}` (owned
+  through a `uid` field, an unknown year stored as 2000 with `yearKnown: false`).
 - **Category** (« groupe » in the UI) — a name, an icon, an optional tone. The four offered to
   everyone (Famille, Amis, Travail, Autres) live in the shared `category` collection and are
   locked; groups a user creates are private, in `user/{uid}/categories`. The « Groupes » page
@@ -152,7 +153,7 @@ is in `.claude/skills/architecture/references/migration.md`.
   system, light or dark), locale (absent: the phone's language, else English), biometric token.
 - **Reminder** — local notifications on the day (J-0) and, by default, 7 days before (J-7), at
   10:00 device time; Settings › Anniversaires picks J-30, J-7, J-1 and the time
-  (`user/{uid}.reminders`), and a birthday may have its own or none (`birthday/{id}.reminders`).
+  (`user/{uid}.reminders`), and a birthday may have its own or none (its document's `reminders`).
   The J-0 one carries « Souhaiter » (Android), which opens AnKi on the share sheet.
 - **Book** — scanned by ISBN and looked up on Google Books; the seed of the gift-ideas feature.
 - **Finances** — the third module (decision D20, accounts only): the operations of the BoursoBank

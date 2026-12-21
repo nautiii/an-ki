@@ -40,10 +40,11 @@ use `demo-anki`, which can't reach production).
   the record kept gets what it lacks (`GuestMergePlan.fills`). Optional biometric
   lock: a token on the profile document.
 - **Firestore** (standard edition, offline persistence on): `user/{uid}` and its
-  `categories`, `bookSeries`, `bookVolumes`, `financeMonths` and `financeSettings`
-  subcollections (Finances: envelopes sealed on the phone, `schema.md` §13); top-level
-  `birthday` (owned through a `uid` field) and the
-  shared `category`. Photos are base64 inside birthday documents.
+  `birthdays`, `categories`, `ideas`, `bookSeries`, `bookVolumes`, `financeMonths` and
+  `financeSettings` subcollections (Finances: envelopes sealed on the phone, `schema.md` §13);
+  the shared `category`; and the older top-level `birthday` (owned through a `uid` field), still
+  read for an account until it has moved under `user/{uid}/birthdays` (M10, `schema.md` §3).
+  Photos are base64 inside birthday documents.
 - **Files**: `firestore.rules`, `firestore.indexes.json` (a copy of production's),
   `firebase.json` (rules, indexes, emulator on port 8080), `test/firestore/firestore_rules_test.dart`
   with its client `test/support/firestore_emulator.dart`, `scripts/test_firestore_rules.ps1`.
@@ -195,9 +196,10 @@ Rollback: the maintainer restores the previous version from the console Rules ta
 - `firestore.indexes.json` must mirror production: re-export it
   (`firebase firestore:indexes --project an-ki-9b02b > firestore.indexes.json`) before editing;
   deploying a file without a production index offers to delete it.
-- Dates are stored as the instant of a local midnight (`Timestamp.fromDate(DateTime(y, m, d))`):
-  read in a timezone further west, a birthday can move to the day before. Keep it in mind for
-  any new date field; M10 plans `day`/`month`/`year` instead.
+- A `Timestamp` of a local midnight (`Timestamp.fromDate(DateTime(y, m, d))`, the older
+  `birthday.date`) moves to the day before when read in a timezone further west. A calendar
+  date is stored as integers (`day`/`month`/`year`, M10) or a `2026-12-03` string
+  (`bookSeries.next.date`), never a `Timestamp`.
 - Limits that shape the data: `.claude/rules/data.md` and architecture `references/patterns.md`
   §4 (1 MiB, 500 operations per batch); 30 values in an `in` or `array-contains-any` filter.
 - A delayed write behind « Annuler » keeps the uid it started with (architecture

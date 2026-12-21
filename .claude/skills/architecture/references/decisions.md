@@ -153,8 +153,11 @@ or uid", still one provider at the root.
 
 **Decision.** Repositories expose `snapshots()` streams; no second cache (no Riverpod offline
 persistence). UI flows don't await Firestore writes. New collections live under
-`user/{uid}/<collection>`; the top-level `birthday` collection keeps `uid` filtering until step
-M10 (only on a concrete need). Client timestamps from `clockProvider`. Amended 2026-11-08: the
+`user/{uid}/<collection>`; the top-level `birthday` collection kept `uid` filtering until step
+M10. Client timestamps from `clockProvider`. Amended 2026-12-21 (M10, release N): birthdays move
+to `user/{uid}/birthdays`, an account at a time behind a profile marker (`migrations: ['m10']`),
+the date as `day`/`month`/`year`; the old collection is read and copied for an account not
+moved yet, and leaves the code in release N+1 (firebase `migrations.md` §6). Amended 2026-11-08: the
 Books module stores its data under `user/{uid}/bookSeries` and `user/{uid}/bookVolumes` (D13);
 the legacy top-level `books` collection was dropped from the code and the rules file on
 2026-11-28 after the console showed it empty; the production rules deploy and the index deletion

@@ -41,6 +41,8 @@ Per-layer patterns: architecture skill, `references/patterns.md` §14. UI checks
   use `overrideWith2` (`overrideWith` is deprecated since Riverpod 3.2). Shared fakes:
   `RecordingBirthdayRepository`, `RecordingBookshelfRepository` (and `RecordingVolumeLookup`), `RecordingCategoryRepository`,
   `RecordingUserRepository` (its `watchUser` reflects writes, like the Firestore cache),
+  `migratedBirthdays` (pins the birthdays path, M10, for a test that reads or writes birthdays
+  without a profile),
   `FakeAuthRepository` (its session follows its calls) and `FakeBiometricService`; the sign-in
   screens start from `authOverrides`, `failingAuthOverrides` or `loadingAuthOverrides`
   (`test/support/auth_overrides.dart`). A widget that only needs a signed-in user gets

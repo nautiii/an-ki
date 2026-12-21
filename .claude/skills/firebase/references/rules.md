@@ -20,9 +20,9 @@ change like a schema change: test first, prove it in the emulator, deploy delibe
 |------|------|--------|--------|--------|
 | `user/{uid}` | owner | owner | owner | owner, or its marked address |
 | `user/{uid}/categories/{id}` | owner | owner | owner | owner, or its marked address |
-| `user/{uid}/bookSeries/{id}`, `user/{uid}/bookVolumes/{id}`, `user/{uid}/ideas/{id}` | owner | owner | owner | owner, or its marked address |
+| `user/{uid}/birthdays/{id}` (M10), `user/{uid}/bookSeries/{id}`, `user/{uid}/bookVolumes/{id}`, `user/{uid}/ideas/{id}` | owner | owner | owner | owner, or its marked address |
 | `user/{uid}/financeMonths/{yyyy-MM}`, `user/{uid}/financeSettings/main` | owner | owner, the sealed envelope only (`isSealed`: exact keys, `v == 1`, 12-byte `nonce`, `ct` 16 to 900 000 bytes) and that id | same | owner |
-| `birthday/{id}` | `resource.data.uid` = caller | `request.resource.data.uid` = caller | owner, `uid` unchanged; or its marked address, taking it (`uid` its own, mark removed) | owner, or its marked address |
+| `birthday/{id}` (accounts not moved by M10 yet) | `resource.data.uid` = caller | `request.resource.data.uid` = caller | owner, `uid` unchanged; or its marked address, taking it (`uid` its own, mark removed) | owner, or its marked address |
 | `category/{id}` | signed-in, `resource.data.predefined == true` | nobody | nobody | nobody |
 | anything else | nobody | nobody | nobody | nobody |
 
@@ -32,7 +32,9 @@ document's `transferTo` names — a guest moving to an existing Google account (
 Deploys: the rules of the older shared groups on 2026-11-04; the ux B5.5 rules (c626403) on
 2026-11-05; the `bookSeries` and `bookVolumes` rules (Livres step 6, 2026-11-09) by the
 maintainer, confirmed 2026-11-23; the Finances rules (D20, 5310034) on 2026-12-09, once on
-`main`; the gift ideas rules (ux B4 step 1a, 65d2f78) by the maintainer, confirmed 2026-12-13.
+`main`; the gift ideas rules (ux B4 step 1a, 65d2f78) by the maintainer, confirmed 2026-12-13;
+the `user/{uid}/birthdays` rules (M10, 0463352) committed on 2026-12-21, deploy pending
+(`backlog.md` F12).
 
 `test/firestore/firestore_rules_test.dart` is the executable version of this table: when they
 disagree, the tests win and this table gets fixed.
@@ -43,7 +45,8 @@ disagree, the tests win and this table gets fixed.
    `allow read, write: if true`, no `request.time` deadline left from a quick start.
 2. **Ownership by path for new data.** `user/{uid}/<collection>/{id}` with
    `request.auth.uid == userId`: one condition, no field to forge, queries need no filter.
-3. **Ownership by field for the legacy top-level collection** (`birthday`, until M10):
+3. **Ownership by field for the legacy top-level collection** (`birthday`, read and copied by
+   the app until every account has moved under `user/{uid}/birthdays`, M10; closed after):
    read and delete check `resource.data.uid`; create checks `request.resource.data.uid`; update
    checks both and pins the owner (`request.resource.data.uid == resource.data.uid`).
 4. **Split `write`** into `create`, `update`, `delete` as soon as their conditions differ — the

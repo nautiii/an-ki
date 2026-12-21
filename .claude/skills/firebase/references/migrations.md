@@ -12,7 +12,7 @@ it is tested like any app code and needs no key. Either way, moving data is a **
 3. Lazy migration in the app
 4. Migration run by the maintainer
 5. Older groups out of the shared collection (done 2026-11-04)
-6. Plan M10 — per-user collections
+6. M10 — birthdays under `user/{uid}/birthdays`
 7. Brief
 
 ---
@@ -89,20 +89,31 @@ Decision 2026-11-04: no users besides the maintainer's devices, so the lazy in-a
   « Retirer de mes groupes », `UserRepository.removeCategory`, `UserProfile.categories`,
   `pickedIds`); the app neither reads nor writes `user.categories` any more.
 
-## 6. Plan M10 — per-user collections
+## 6. M10 — birthdays under `user/{uid}/birthdays` (release N done 2026-12-21)
 
-Only on a concrete need (sharing, rules complexity, cost): `architecture/references/migration.md`
-§3.
-- `birthday/{id}` → `user/{uid}/birthdays/{id}`; same
-  ids; owner by path, so the `uid` field and filter go.
-- The birth date becomes `day`, `month` and an optional `year`, read from the old timestamp *in
-  the device's timezone* — the day the user has been seeing — which ends the timezone shift of
-  `date` (`SKILL.md`, gotchas).
-- Lazy copy at session start (§3), a profile marker (`migrations: ['m10']`) switching writes to
-  the new path, dual read merging by id meanwhile, account deletion erasing both paths.
-- With ownership by path, the guest takeover can no longer change `uid`: copy to
-  `user/{target}/…`, delete the guest's, and rewrite `isMarkedFor` / `isTakenOver`.
-- Rules: the new paths before release N; `birthday` closed after N+1.
+Decided 2026-12-21 (maintainer, defaults of the brief): consistency (every per-user collection
+under `user/{uid}`, simpler rules, takeover and deletion like the other modules) and a date
+without timezone; no sharing in view; only the maintainer's devices, so no dual read merged by
+id — one switch per account. How it works: `schema.md` §3.
+- `birthday/{id}` → `user/{uid}/birthdays/{id}`, same ids; owner by path, the `uid` field and
+  filter go; the date becomes `day`, `month` and an optional `year`, read from the old timestamp
+  in the device's timezone.
+- **Rules** (0463352): the new path opened before release N; deploy pending (`backlog.md` F12).
+- **Release N**: a profile marker (`migrations: ['m10']`) switches an account's reads and writes
+  to the new path; the copy (`copyLegacyBirthdays`, never overwriting a document already moved)
+  runs at session start, online, then records the marker right behind the copy, switching
+  the account once both are in the cache (no wait for the server); a write made during the
+  copy's reads waits for the switch (at most 10 s); a guest takeover waits for the guest's
+  running move, moves the target first, then copies the guest's birthdays and deletes them
+  where they were; account deletion waits for a running move, then erases both paths. The older documents stay: they are the rollback
+  (reinstall the previous APK; what was typed since the switch is lost).
+- **Maintainer, after N**: install N on every device in use, open each account online once,
+  and no older APK afterwards — it would write to `birthday`, which N no longer reads.
+- **Release N+1** (`architecture/references/migration.md` §3): drop the old path from the code
+  (the `legacy` flags, `legacyBirthdaysProvider`, `BirthdayMigration`, the marker check), close
+  `birthday` in the rules (with `isTakenOver`; a hold until N+1 is everywhere), and the
+  maintainer deletes the `birthday` collection in the console once every account carries the
+  marker.
 
 ## 7. Brief
 

@@ -14,8 +14,12 @@ what you discover.
 
 ## 1. Not verified outside the tests
 
-Nothing owed: every device check listed here was done by the maintainer (2026-12-20).
 Record a new one as a line (what, where, on which device); delete it once done.
+
+- M10 release N (2026-12-21), on the phone, after the rules deploy (firebase `backlog.md` F12):
+  install the APK, open each account online once — its list intact, then a birthday added,
+  edited, wished and deleted, a group deleted, reminders still there; the console shows
+  `user/{uid}/birthdays` filled and `migrations: ['m10']` on the profile.
 
 ## 2. Open debt
 
@@ -30,15 +34,22 @@ ux-ui backlog (`ux-backlog.md`), not here.
 
 ## 3. Remaining steps
 
-Recommended order: M10 only on a concrete need. Sizes: S < 1 h, M ≈ half a day, L ≈ a day (agent + review).
+Sizes: S < 1 h, M ≈ half a day, L ≈ a day (agent + review).
 
-### M10 — Per-user collections · L · system change, only on a concrete need
-- Left out of M8: move `birthday` to `user/{uid}/…` (`books` is gone, D8 amended) — data migration with dual read,
-  rules update deployed by the maintainer, one release of overlap.
-- Worth it only for a concrete need: sharing, rules complexity, cost. Brief and approval first;
-  the plan is in the firebase skill, `references/migrations.md` §6.
-- When it runs, store the birth date as `day`, `month` and an optional `year` instead of `date` +
-  `yearKnown` (kept in step 3 of the UX roadmap to avoid a migration).
+### M10b — Close the older `birthday` collection · M · system change, release N+1
+M10 release N (2026-12-21) moved birthdays to `user/{uid}/birthdays`, an account at a time
+(firebase `references/migrations.md` §6, `schema.md` §3). Once every account in use carries
+`migrations: ['m10']` (the maintainer checks in the console) and N runs on every device:
+- drop the old path from the code: the `legacy` flags of `BirthdayRepository` and
+  `CategoryRepository.deleteCategory`, `legacyBirthdaysProvider`, `copyLegacyBirthdays`,
+  `BirthdayMigration`, `BirthdayMigrationPasses` and their calls (`AppInitializer`,
+  `GuestMerge`, the writers' `legacyFor`, the eraser's `settle`), `perBatch` of the copy, the
+  old mapping, the `migratedBirthdays` test override; `deleteAllUserBirthdays` keeps only the
+  new path; the birthday list stops waiting for the profile;
+- close `birthday` in the rules, `isTakenOver` with it — narrower than the installed N, so a
+  `firestore.rules.hold` until N+1 is everywhere;
+- the maintainer deletes the `birthday` collection in the console (the rollback goes with it);
+  `UserProfile.migrations` may stay for the next migration.
 
 ## 4. How to run a step
 

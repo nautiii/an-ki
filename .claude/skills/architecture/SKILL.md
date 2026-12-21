@@ -119,7 +119,8 @@ The current structure is not sacred: when the right answer is structural, say so
 
 The whole codebase follows this skill; `knownViolations` is empty and stays so. The exceptions
 are listed in `migration.md`: open debt (fix it with any change touching its files) and the
-top-level `birthday` collection, moved under `user/{uid}/` only on a concrete need (M10).
+end of M10 — the older top-level `birthday` collection, still read and copied for an account
+not moved yet, leaves the code in release N+1.
 
 ## Workflow B — restructure
 
