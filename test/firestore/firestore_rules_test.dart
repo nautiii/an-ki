@@ -31,6 +31,19 @@ Map<String, Object?> birthdayOf(String owner) => {
   'wishedYears': <Object?>[],
 };
 
+/// Anniversaire sous `user/{uid}/birthdays` (M10), tel que
+/// `BirthdayRepository` l'écrit : propriétaire par le chemin, date en jour,
+/// mois et année.
+Map<String, Object?> personDoc() => {
+  'name': 'Léa',
+  'surname': 'Martin',
+  'day': 9,
+  'month': 10,
+  'year': 1990,
+  'categories': <Object?>[],
+  'wishedYears': <Object?>[],
+};
+
 Map<String, Object?> bookOf(String owner) => {
   'uid': owner,
   'title': 'Dune',
@@ -325,6 +338,98 @@ void main() {
             expect(await db.canDelete(caller, idea), isFalse);
           }
         });
+      });
+
+      group('user/{uid}/birthdays (M10)', () {
+        const person = 'user/alice/birthdays/b1';
+
+        test('their owner writes, lists and deletes them', () async {
+          // Id tiré par l'app, écrit avec `set` ; un nouvel essai, une
+          // copie reprise ou une reprise d'invité réécrivent le même.
+          expect(await db.canCreate(alice, person, personDoc()), isTrue);
+          expect(await db.canMerge(alice, person, personDoc()), isTrue);
+          expect(await db.canQuery(alice, 'user/alice/birthdays'), isTrue);
+          expect(await db.canGet(alice, person), isTrue);
+          // Modifier la fiche, l'année retirée ; souhaiter, rappels propres,
+          // un groupe supprimé ; rappels et message revenus au défaut.
+          expect(
+            await db.canUpdate(
+              alice,
+              person,
+              {'name': 'Léo', 'day': 10},
+              removing: ['year'],
+            ),
+            isTrue,
+          );
+          expect(
+            await db.canUpdate(alice, person, {
+              'wishedYears': [2026],
+              'reminders': ['sameDay'],
+              'categories': <Object?>['g1'],
+            }),
+            isTrue,
+          );
+          expect(
+            await db.canUpdate(
+              alice,
+              person,
+              const {},
+              removing: ['reminders', 'wishMessage'],
+            ),
+            isTrue,
+          );
+          expect(await db.canDelete(alice, person), isTrue);
+        });
+
+        test('nobody else reads, lists or writes them', () async {
+          await db.seed(person, personDoc());
+
+          for (final caller in [bob, signedOut]) {
+            expect(
+              await db.canQuery(caller, 'user/alice/birthdays'),
+              isFalse,
+              reason: '$caller lists birthdays',
+            );
+            expect(await db.canGet(caller, person), isFalse);
+            expect(
+              await db.canCreate(
+                caller,
+                'user/alice/birthdays/b2',
+                personDoc(),
+              ),
+              isFalse,
+            );
+            expect(await db.canUpdate(caller, person, {'name': 'x'}), isFalse);
+            expect(await db.canDelete(caller, person), isFalse);
+          }
+        });
+
+        test(
+          'their owner copies the older ones and marks the profile',
+          () async {
+            await db.seed('user/alice', profile());
+            await db.seed('birthday/b1', birthdayOf(alice));
+
+            // Lecture serveur de l'ancienne collection, copie au même id,
+            // puis le marqueur sur le profil.
+            expect(
+              await db.canQuery(
+                alice,
+                'birthday',
+                whereField: 'uid',
+                isEqualTo: alice,
+              ),
+              isTrue,
+            );
+            expect(await db.canCreate(alice, person, personDoc()), isTrue);
+            expect(
+              await db.canUpdate(alice, 'user/alice', {
+                'migrations': ['m10'],
+              }),
+              isTrue,
+            );
+          },
+        );
       });
 
       group('birthday/{id}', () {
@@ -726,6 +831,43 @@ void main() {
             expect(await db.canDelete(bob, idea), isTrue);
           },
         );
+
+        test(
+          'the marked address deletes the guest birthdays, once copied',
+          () async {
+            const person = 'user/guest/birthdays/b1';
+            await db.seed(person, personDoc());
+
+            // L'invité marque ses fiches.
+            expect(
+              await db.canUpdate(guest, person, {'transferTo': bobEmail}),
+              isTrue,
+            );
+            // Le compte cible copie sous son propre chemin, au même id.
+            expect(
+              await db.canCreate(bob, 'user/bob/birthdays/b1', personDoc()),
+              isTrue,
+            );
+            for (final caller in [carol, bobUnverified, alice, signedOut]) {
+              expect(
+                await db.canDelete(caller, person),
+                isFalse,
+                reason: '$caller deletes the birthday',
+              );
+            }
+            // Marquées, elles ne se lisent ni ne s'écrivent pour autant.
+            expect(await db.canGet(bob, person), isFalse);
+            expect(await db.canQuery(bob, 'user/guest/birthdays'), isFalse);
+            expect(await db.canUpdate(bob, person, {'name': 'x'}), isFalse);
+            expect(await db.canDelete(bob, person), isTrue);
+          },
+        );
+
+        test('unmarked birthdays stay out of reach', () async {
+          await db.seed('user/guest/birthdays/b1', personDoc());
+
+          expect(await db.canDelete(bob, 'user/guest/birthdays/b1'), isFalse);
+        });
 
         test('unmarked ideas stay out of reach', () async {
           await db.seed('user/guest/ideas/i1', ideaDoc());

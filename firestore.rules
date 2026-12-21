@@ -62,6 +62,15 @@ service cloud.firestore {
         allow delete: if isMarkedFor(resource.data);
       }
 
+      // Anniversaires (M10), réservés à leur propriétaire : ils quittent la
+      // collection `birthday`, propriétaire par champ. Comme l'étagère, le
+      // compte qui reprend un invité copie sous son propre chemin, puis
+      // efface les fiches que l'invité lui a marquées.
+      match /birthdays/{birthdayId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow delete: if isMarkedFor(resource.data);
+      }
+
       // Idées cadeaux (B4), réservées à leur propriétaire. Comme l'étagère,
       // le compte qui reprend un invité copie sous son propre chemin, puis
       // efface les idées que l'invité lui a marquées.
@@ -91,7 +100,9 @@ service cloud.firestore {
       }
     }
 
-    // Anniversaires : le propriétaire est le champ `uid`.
+    // Anniversaires d'avant M10 : le propriétaire est le champ `uid`. Lus et
+    // copiés sous `user/{uid}/birthdays` par l'app, fermés une fois tous les
+    // comptes passés.
     match /birthday/{birthdayId} {
       allow read: if request.auth != null
         && resource.data.uid == request.auth.uid;
