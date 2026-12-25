@@ -35,9 +35,8 @@ ux-ui backlog (`ux-backlog.md`), not here.
 Sizes: S < 1 h, M ≈ half a day, L ≈ a day (agent + review).
 
 ### M10b — Close the older `birthday` collection · S · the maintainer
-The old path is out of the code (2026-12-25) and the rules close it under `firestore.rules.hold`.
-Left, in order: firebase `references/console.md` §12 (counts, new APK everywhere, hold lifted and
-rules deployed, collection deleted).
+The old path is out of the code (2026-12-25) and the rules close it (deployed 2026-12-26). Left:
+recount, then delete the collection in the console (firebase `references/console.md` §12).
 
 ## 4. How to run a step
 

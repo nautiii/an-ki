@@ -16,7 +16,7 @@ handing over, quote the runbook's commands with the project id and say what to c
 9. Production data and test accounts
 10. Older groups out of `category` (applied 2026-11-04)
 11. Legacy `books` closed (applied 2026-11-29)
-12. Older `birthday` closed (held since 2026-12-25)
+12. Older `birthday` closed (deployed 2026-12-26)
 
 ---
 
@@ -154,19 +154,18 @@ signed in to AnKi runs an APK built from the legacy removal (1bf8239) or later: 
 still queries `books` when Livres opens, on account deletion and on a guest takeover, and its
 account deletion now fails. Kept as a record, not a runbook: a new hold gets its own section.
 
-## 12. Older `birthday` closed (held since 2026-12-25)
+## 12. Older `birthday` closed (deployed 2026-12-26)
 
 The rules no longer open the top-level `birthday`: the app reads `user/{uid}/birthdays` only
-(M10b). `firestore.rules.hold` keeps them out of production until every device runs the new
-app: M10 release N still queries `birthday` for an account without the `m10`
-marker and on account deletion; both would then fail.
+(M10b, 78cdecc). The maintainer confirmed that every device runs that app; the hold was lifted
+(ab7945d) and the rules deployed by an agent on 2026-12-26. No older APK afterwards: M10 release N
+still queries `birthday` for an account without the `m10` marker and on account deletion, and
+both now fail.
 
+Left, by the maintainer:
 1. Console → Firestore → Data: for each account, as many documents in `user/{uid}/birthdays` as
    in `birthday` with its `uid`, records added or deleted since the move aside. If one is missing,
    stop: `birthday` holds its only copy.
-2. Install an APK built from the M10b commit or later on every device signed in to AnKi; no
-   older APK afterwards.
-3. Delete `firestore.rules.hold` (commit it), then deploy (§1), or ask an agent to.
-4. Delete the `birthday` collection in the console. Irreversible: the rollback of M10 goes with
-   it. Until then, an account deleted from the new app leaves its older documents there: don't
-   put this step off. Then delete the M10b lines of `architecture/references/migration.md`.
+2. Delete the `birthday` collection. Irreversible: the rollback of M10 goes with it. Until then,
+   an account deleted from the app leaves its older documents there: don't put this step off.
+   Then delete the M10b lines of `architecture/references/migration.md`.

@@ -112,7 +112,7 @@ id — one switch per account. How it worked: `schema.md` §3 at 2e0b1c1.
 - **Release N+1** (M10b, 2026-12-25, the maintainer confirming that every account in use had
   moved, counts equal, N on every device): the old path, the copy and the marker are out of the
   code; an account that never moved would show an empty list, its documents still in `birthday`.
-  The rules close `birthday` under a hold; what the maintainer still does: `console.md` §12.
+  The rules close `birthday` (deployed 2026-12-26); what the maintainer still does: `console.md` §12.
 
 ## 7. Brief
 

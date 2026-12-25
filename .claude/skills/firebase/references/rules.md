@@ -32,9 +32,8 @@ Deploys: the rules of the older shared groups on 2026-11-04; the ux B5.5 rules (
 2026-11-05; the `bookSeries` and `bookVolumes` rules (Livres step 6, 2026-11-09) by the
 maintainer, confirmed 2026-11-23; the Finances rules (D20, 5310034) on 2026-12-09, once on
 `main`; the gift ideas rules (ux B4 step 1a, 65d2f78) by the maintainer, confirmed 2026-12-13;
-the `user/{uid}/birthdays` rules (M10, 0463352) by an agent on 2026-12-21. Held: the
-closing of the older `birthday` (M10b, `console.md` §12) — until then production still opens it
-to its owner.
+the `user/{uid}/birthdays` rules (M10, 0463352) by an agent on 2026-12-21. The
+closing of the older `birthday` (M10b, 78cdecc) by an agent on 2026-12-26.
 
 `test/firestore/firestore_rules_test.dart` is the executable version of this table: when they
 disagree, the tests win and this table gets fixed.
