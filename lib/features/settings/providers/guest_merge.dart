@@ -11,7 +11,6 @@ import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/domain/guest_merge_plan.dart';
-import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/birthday/providers/contact_links.dart';
 import 'package:an_ki/features/settings/domain/guest_merge_failure.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
@@ -55,8 +54,6 @@ class GuestMerge extends AsyncNotifier<void> {
     final categories = ref.read(categoryRepositoryProvider);
     final users = ref.read(userRepositoryProvider);
     final contactLinks = ref.read(contactLinkRepositoryProvider);
-    final migration = ref.read(birthdayMigrationProvider);
-    final migrations = ref.read(birthdayMigrationPassesProvider);
     final List<GuestDataTransfer> transfers;
     try {
       transfers = ref.read(guestDataTransfersProvider);
@@ -71,9 +68,6 @@ class GuestMerge extends AsyncNotifier<void> {
     final keepAlive = ref.keepAlive();
     state = const AsyncLoading();
     try {
-      // Un passage de l'invité en cours (M10) écrit encore ses fiches au
-      // nouveau chemin : marquées à l'ancien, elles y resteraient orphelines.
-      await migrations.settle(guestUid);
       _GuestData? guest;
       (Object, StackTrace)? markError;
       final opened = await auth.openGoogleAccount((email) async {
@@ -109,11 +103,6 @@ class GuestMerge extends AsyncNotifier<void> {
       // Dès le compte ouvert : ce qui est repris, même en partie, se voit.
       _enableGuestModules(users, targetUid, marked.profile);
       try {
-        // Le compte passe d'abord au nouveau chemin (M10), où ses fiches et
-        // celles de l'invité se retrouvent. Sans profil où noter le passage,
-        // la reprise y écrit quand même : `AppInitializer` relance le
-        // passage à la création du profil, et le compte bascule alors.
-        await migration.run(targetUid);
         final plan = planGuestMerge(
           guest: marked.birthdays,
           guestGroups: marked.groups,
@@ -133,7 +122,6 @@ class GuestMerge extends AsyncNotifier<void> {
         await birthdays.takeOver(
           targetUid,
           guestUid: guestUid,
-          guestLegacy: marked.legacyBirthdays,
           guestBirthdays: marked.birthdays,
           moves: plan.moves,
           duplicates: plan.duplicates,
@@ -236,16 +224,15 @@ GuestMergeFailure _beforeSignInFailure(Object error) => switch (error) {
 class _GuestData {
   _GuestData({
     required this.birthdays,
-    required this.legacyBirthdays,
     required this.groups,
     required this.takeOvers,
     required this.profile,
   });
 
   /// Marque, comme invité [uid], tout ce qu'il possède pour [email] : ses
-  /// anniversaires, là où son profil les dit (M10), ses groupes, les données
-  /// des autres modules ([transfers]), puis son profil. Lu sur le serveur
-  /// d'abord, hors ligne rien n'est écrit.
+  /// anniversaires, ses groupes, les données des autres modules
+  /// ([transfers]), puis son profil. Lu sur le serveur d'abord, hors ligne
+  /// rien n'est écrit.
   static Future<_GuestData> mark(
     String uid,
     String email, {
@@ -254,23 +241,13 @@ class _GuestData {
     required List<GuestDataTransfer> transfers,
     required UserRepository users,
   }) async {
-    // Le profil sur le serveur, comme les fiches : le cache peut ignorer un
-    // passage fait sur un autre appareil.
-    final profile = await users.fetchUser(uid);
-    final legacyBirthdays =
-        !(profile?.migrations.contains(perUserBirthdaysMigration) ?? false);
-    final guestBirthdays = await birthdays.markForTransfer(
-      uid,
-      email,
-      legacy: legacyBirthdays,
-    );
+    final guestBirthdays = await birthdays.markForTransfer(uid, email);
     final groups = await categories.markForTransfer(uid, email);
     final takeOvers = [
       for (final transfer in transfers) await transfer(uid, email),
     ];
     return _GuestData(
       birthdays: guestBirthdays,
-      legacyBirthdays: legacyBirthdays,
       groups: groups,
       takeOvers: takeOvers,
       profile: await users.markForTransfer(uid, email),
@@ -278,10 +255,6 @@ class _GuestData {
   }
 
   final List<Birthday> birthdays;
-
-  /// Vrai si ces anniversaires sont dans l'ancienne collection (M10).
-  final bool legacyBirthdays;
-
   final List<BirthdayCategory> groups;
 
   /// Reprise des données marquées de chaque autre module, une fois le compte

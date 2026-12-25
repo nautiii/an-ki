@@ -37,7 +37,6 @@ class _FailingTakeOver extends BirthdayRepository {
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
     Map<String, BirthdayFill> fills = const {},
-    bool guestLegacy = false,
   }) async {
     await gate;
     throw FirebaseException(
@@ -56,11 +55,8 @@ class _UnmarkableBirthdays extends BirthdayRepository {
   final Exception error;
 
   @override
-  Future<List<Birthday>> markForTransfer(
-    String uid,
-    String email, {
-    bool legacy = false,
-  }) async => throw error;
+  Future<List<Birthday>> markForTransfer(String uid, String email) async =>
+      throw error;
 }
 
 void main() {
@@ -216,13 +212,12 @@ void main() {
   ) async {
     final firestore = FakeFirebaseFirestore();
     Future<void> seed(String id, String uid, String name, int month) =>
-        firestore.collection('birthday').doc(id).set({
-          'uid': uid,
-          'name': name,
-          'surname': '',
-          'date': Timestamp.fromDate(DateTime(2000, month, 9)),
-          'yearKnown': false,
-        });
+        firestore
+            .collection('user')
+            .doc(uid)
+            .collection('birthdays')
+            .doc(id)
+            .set({'name': name, 'surname': '', 'day': 9, 'month': month});
     await seed('b1', 'guest', 'Tom', 2);
     await seed('b2', 'guest', 'Léa', 10);
     await seed('t1', FakeAuthRepository.googleUid, 'Léa', 10);
@@ -242,7 +237,7 @@ void main() {
       find.text('1 anniversaire ajouté à ce compte · 1 y était déjà'),
       findsOneWidget,
     );
-    // Tom est au nouveau chemin du compte, sans `uid`, et plus chez l'invité.
+    // Tom est au compte, et plus chez l'invité.
     final tom = await firestore
         .collection('user')
         .doc(FakeAuthRepository.googleUid)
@@ -250,10 +245,14 @@ void main() {
         .doc('b1')
         .get();
     expect(tom.data()?['name'], 'Tom');
-    expect(tom.data()?.containsKey('uid'), isFalse);
     expect(
-      (await firestore.collection('birthday').doc('b1').get()).exists,
-      isFalse,
+      (await firestore
+              .collection('user')
+              .doc('guest')
+              .collection('birthdays')
+              .get())
+          .docs,
+      isEmpty,
     );
   });
 
@@ -284,12 +283,18 @@ void main() {
       required bool removedWithTheGuest,
     }) async {
       final firestore = FakeFirebaseFirestore();
-      await firestore.collection('birthday').doc('b1').set({
-        'uid': 'guest',
-        'name': 'Tom',
-        'surname': '',
-        'date': Timestamp.fromDate(DateTime(2000, 2, 9)),
-      });
+      await firestore
+          .collection('user')
+          .doc('guest')
+          .collection('birthdays')
+          .doc('b1')
+          .set({
+            'name': 'Tom',
+            'surname': '',
+            'day': 9,
+            'month': 2,
+            'year': 2000,
+          });
       final auth = FakeAuthRepository(
         user: MockUser(uid: 'guest', isAnonymous: true),
         failure: AuthFailure.credentialAlreadyInUse,

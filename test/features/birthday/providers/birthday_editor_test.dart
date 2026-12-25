@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:an_ki/core/providers/user_data_hooks.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
@@ -12,10 +10,7 @@ import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:an_ki/features/birthday/providers/birthday_additions.dart';
 import 'package:an_ki/features/birthday/providers/birthday_editor.dart';
-import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
-import 'package:an_ki/features/user/data/user_repository.dart';
-import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,19 +21,6 @@ BirthdayDraft _input() => BirthdayDraft(
   surname: 'Person',
   date: BirthDate.fromDate(DateTime(2000)),
 );
-
-/// Anniversaires dont la copie de M10 attend [release] : un passage en cours.
-class _HeldCopy extends RecordingBirthdayRepository {
-  final release = Completer<void>();
-
-  @override
-  Future<({int copied, Future<void> acknowledged})> copyLegacyBirthdays(
-    String uid,
-  ) async {
-    await release.future;
-    return (copied: 0, acknowledged: Future<void>.value());
-  }
-}
 
 const _lea = Birthday(
   id: 'lea',
@@ -54,14 +36,10 @@ void main() {
     List<Birthday> existing = const [],
     FakeContactLinkRepository? links,
     List<PersonDataEraser>? personErasers,
-    UserProfile? profile,
   }) {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
       overrides: [
-        userRepositoryProvider.overrideWithValue(
-          RecordingUserRepository(stored: profile),
-        ),
         birthdayRepositoryProvider.overrideWithValue(repository),
         contactLinkRepositoryProvider.overrideWithValue(
           links ?? FakeContactLinkRepository(),
@@ -73,10 +51,7 @@ void main() {
       ],
     );
     // Provider autoDispose : un listener le garde en vie pendant le test.
-    container
-      ..listen(birthdayEditorProvider, (_, _) {})
-      // L'écran de la liste l'écoute : sans lui, le chemin n'arrive jamais.
-      ..listen(legacyBirthdaysProvider, (_, _) {});
+    container.listen(birthdayEditorProvider, (_, _) {});
     return container;
   }
 
@@ -95,94 +70,19 @@ void main() {
     expect(container.read(birthdayEditorProvider), isA<AsyncData<void>>());
   });
 
-  group('path of the writes (M10)', () {
-    Future<void> writeEverything(ProviderContainer container) async {
-      final editor = container.read(birthdayEditorProvider.notifier);
-      await editor.create(_input());
-      await editor.edit('id-1', _input());
-      await editor.setReminders('id-1', {ReminderLead.dayBefore});
-      await editor.setWishMessage('id-1', 'Coucou');
-      await editor.markWished('id-1', 2026);
-      await editor.unmarkWished('id-1', 2026);
-      await editor.delete('id-1', uid: 'u1');
-    }
+  test('every write targets the signed-in account', () async {
+    final repo = RecordingBirthdayRepository();
+    final editor = makeContainer(repo).read(birthdayEditorProvider.notifier);
 
-    test('go to the old path while the profile lacks m10', () async {
-      final repo = RecordingBirthdayRepository();
-      final container = makeContainer(
-        repo,
-        profile: const UserProfile(id: 'u1', name: '', surname: ''),
-      );
+    await editor.create(_input());
+    await editor.edit('id-1', _input());
+    await editor.setReminders('id-1', {ReminderLead.dayBefore});
+    await editor.setWishMessage('id-1', 'Coucou');
+    await editor.markWished('id-1', 2026);
+    await editor.unmarkWished('id-1', 2026);
+    await editor.delete('id-1', uid: 'u1');
 
-      await writeEverything(container);
-
-      expect(repo.writtenLegacy, hasLength(7));
-      expect(repo.writtenLegacy, everyElement(isTrue));
-    });
-
-    test('go to the old path without a profile', () async {
-      final repo = RecordingBirthdayRepository();
-      final container = makeContainer(repo);
-
-      await writeEverything(container);
-
-      expect(repo.writtenLegacy, everyElement(isTrue));
-    });
-
-    test('wait for a running pass, then go to the new path', () async {
-      final repo = _HeldCopy();
-      final users = RecordingUserRepository(
-        stored: const UserProfile(id: 'u1', name: '', surname: ''),
-      );
-      final container = ProviderContainer.test(
-        retry: (_, _) => null,
-        overrides: [
-          userRepositoryProvider.overrideWithValue(users),
-          birthdayRepositoryProvider.overrideWithValue(repo),
-          contactLinkRepositoryProvider.overrideWithValue(
-            FakeContactLinkRepository(),
-          ),
-          currentUidProvider.overrideWithValue('u1'),
-          birthdaysProvider.overrideWithValue(const AsyncData([])),
-        ],
-      )..listen(birthdayEditorProvider, (_, _) {});
-      // Le profil, déjà lu : l'app lit encore l'ancien chemin.
-      container.listen(legacyBirthdaysProvider, (_, _) {});
-      expect(await container.read(legacyBirthdaysProvider.future), isTrue);
-      final pass = container.read(birthdayMigrationProvider).run('u1');
-
-      final edit = container
-          .read(birthdayEditorProvider.notifier)
-          .edit('id-1', _input());
-      await pumpEventQueue();
-      // Écrite à l'ancien chemin après la lecture de la copie, elle serait
-      // perdue au basculement.
-      expect(repo.writtenLegacy, isEmpty);
-      repo.release.complete();
-      await pass;
-      await edit;
-
-      expect(repo.updated, ['id-1']);
-      expect(repo.writtenLegacy, [false]);
-    });
-
-    test('go to the new path once the profile has m10', () async {
-      final repo = RecordingBirthdayRepository();
-      final container = makeContainer(
-        repo,
-        profile: const UserProfile(
-          id: 'u1',
-          name: '',
-          surname: '',
-          migrations: {'m10'},
-        ),
-      );
-
-      await writeEverything(container);
-
-      expect(repo.writtenLegacy, hasLength(7));
-      expect(repo.writtenLegacy, everyElement(isFalse));
-    });
+    expect(repo.writtenUids, List.filled(7, 'u1'));
   });
 
   test('creates on the id it announces', () async {

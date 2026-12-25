@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
@@ -10,8 +8,6 @@ import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/domain/wish_suggestions.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/category_provider.dart';
-import 'package:an_ki/features/user/data/user_repository.dart';
-import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,20 +36,9 @@ class _Day extends Notifier<DateTime> {
   void next() => state = DateTime(state.year, state.month, state.day + 1);
 }
 
-/// Profils servis par compte : celui d'un compte peut tarder ([StreamController]).
-class _PerAccountUsers extends FakeUserRepository {
-  _PerAccountUsers(this.profiles);
-
-  final Map<String, Stream<UserProfile?>> profiles;
-
-  @override
-  Stream<UserProfile?> watchUser(String uid) =>
-      profiles[uid] ?? Stream.value(null);
-}
-
 class _ErroringBirthdayRepository extends FakeBirthdayRepository {
   @override
-  Stream<List<Birthday>> watchBirthdays(String uid, {bool legacy = false}) =>
+  Stream<List<Birthday>> watchBirthdays(String uid) =>
       Stream.error(Exception('stream failed'));
 }
 
@@ -79,161 +64,14 @@ Birthday _relative(
 void main() {
   final SearchScope scope = (token: Object(), initialCategoryId: null);
 
-  ProviderContainer sessionContainer(
-    FakeBirthdayRepository repository, {
-    UserRepository? users,
-  }) => ProviderContainer.test(
-    retry: (_, _) => null,
-    overrides: [
-      birthdayRepositoryProvider.overrideWithValue(repository),
-      userRepositoryProvider.overrideWithValue(
-        users ?? RecordingUserRepository(),
-      ),
-      currentUidProvider.overrideWith((ref) => ref.watch(_session)),
-    ],
-  );
-
-  const unmarked = UserProfile(id: 'u1', name: '', surname: '');
-  const marked = UserProfile(
-    id: 'u1',
-    name: '',
-    surname: '',
-    migrations: {'m10'},
-  );
-
-  group('legacyBirthdaysProvider', () {
-    test('is true without a profile', () async {
-      final container = sessionContainer(RecordingBirthdayRepository());
-
-      container.listen(legacyBirthdaysProvider, (_, _) {});
-      expect(await container.read(legacyBirthdaysProvider.future), isTrue);
-    });
-
-    test('is true with a profile without m10', () async {
-      final container = sessionContainer(
-        RecordingBirthdayRepository(),
-        users: RecordingUserRepository(stored: unmarked),
+  ProviderContainer sessionContainer(FakeBirthdayRepository repository) =>
+      ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          birthdayRepositoryProvider.overrideWithValue(repository),
+          currentUidProvider.overrideWith((ref) => ref.watch(_session)),
+        ],
       );
-
-      container.listen(legacyBirthdaysProvider, (_, _) {});
-      expect(await container.read(legacyBirthdaysProvider.future), isTrue);
-    });
-
-    test('is false with a profile that has m10', () async {
-      final container = sessionContainer(
-        RecordingBirthdayRepository(),
-        users: RecordingUserRepository(stored: marked),
-      );
-
-      container.listen(legacyBirthdaysProvider, (_, _) {});
-      expect(await container.read(legacyBirthdaysProvider.future), isFalse);
-    });
-  });
-
-  group('birthdaysProvider and the M10 path', () {
-    test('switching straight to another account waits for its profile, '
-        'then reads where it says', () async {
-      final repo = RecordingBirthdayRepository();
-      final nextProfile = StreamController<UserProfile?>();
-      addTearDown(nextProfile.close);
-      final container = sessionContainer(
-        repo,
-        users: _PerAccountUsers({
-          'u1': Stream.value(marked),
-          'u2': nextProfile.stream,
-        }),
-      );
-      container.listen(birthdaysProvider, (_, _) {});
-      await container.read(birthdaysProvider.future);
-
-      container.read(_session.notifier).signIn('u2');
-      await pumpEventQueue();
-      // Le marqueur de u1 ne vaut pas pour u2.
-      expect(repo.watchedUids, ['u1']);
-
-      nextProfile.add(const UserProfile(id: 'u2', name: '', surname: ''));
-      await pumpEventQueue();
-
-      expect(repo.watchedUids, ['u1', 'u2']);
-      expect(repo.watchedLegacy, [false, true]);
-    });
-
-    test('never reads a path for the next account before its own profile '
-        'says which', () async {
-      final repo = RecordingBirthdayRepository();
-      final nextProfile = StreamController<UserProfile?>();
-      addTearDown(nextProfile.close);
-      final container = sessionContainer(
-        repo,
-        users: _PerAccountUsers({
-          'u1': Stream.value(marked),
-          'u2': nextProfile.stream,
-        }),
-      );
-      container.listen(birthdaysProvider, (_, _) {});
-      await container.read(birthdaysProvider.future);
-      expect(repo.watchedLegacy, [false]);
-
-      container.read(_session.notifier).signIn(null);
-      await pumpEventQueue();
-      container.read(_session.notifier).signIn('u2');
-      await pumpEventQueue();
-      // Profil de u2 pas encore arrivé : rien n'est lu pour lui, surtout
-      // pas l'ancienne collection, restée en place.
-      expect(repo.watchedUids, ['u1']);
-
-      nextProfile.add(
-        const UserProfile(id: 'u2', name: '', surname: '', migrations: {'m10'}),
-      );
-      await pumpEventQueue();
-
-      expect(repo.watchedUids, ['u1', 'u2']);
-      expect(repo.watchedLegacy, [false, false]);
-    });
-
-    test('watches the old path, then re-subscribes to the new one once '
-        'the marker appears', () async {
-      final repo = RecordingBirthdayRepository();
-      final users = RecordingUserRepository(stored: unmarked);
-      final container = sessionContainer(repo, users: users);
-      container.listen(birthdaysProvider, (_, _) {});
-      await container.read(birthdaysProvider.future);
-      expect(repo.watchedLegacy, [true]);
-
-      await users.recordMigration('u1', 'm10');
-      await pumpEventQueue();
-
-      expect(repo.watchedLegacy, [true, false]);
-      expect(repo.watchedUids, ['u1', 'u1']);
-    });
-
-    test('watches the new path straight away for a migrated account', () async {
-      final repo = RecordingBirthdayRepository();
-      final container = sessionContainer(
-        repo,
-        users: RecordingUserRepository(stored: marked),
-      );
-      container.listen(birthdaysProvider, (_, _) {});
-
-      await container.read(birthdaysProvider.future);
-
-      expect(repo.watchedLegacy, [false]);
-    });
-
-    test('does not re-subscribe on a profile change that leaves migrations '
-        'alone', () async {
-      final repo = RecordingBirthdayRepository();
-      final users = RecordingUserRepository(stored: unmarked);
-      final container = sessionContainer(repo, users: users);
-      container.listen(birthdaysProvider, (_, _) {});
-      await container.read(birthdaysProvider.future);
-
-      await users.setQuickAddPreferred('u1', quickAdd: true);
-      await pumpEventQueue();
-
-      expect(repo.watchedLegacy, [true]);
-    });
-  });
 
   group('birthdaysProvider', () {
     test('streams the birthdays of the signed-in user', () async {

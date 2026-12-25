@@ -10,7 +10,6 @@ import 'package:an_ki/features/birthday/domain/birthdays_added.dart';
 import 'package:an_ki/features/birthday/domain/contact_import_failure.dart';
 import 'package:an_ki/features/birthday/domain/contact_import_preview.dart';
 import 'package:an_ki/features/birthday/providers/birthday_additions.dart';
-import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,13 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// ([contactImportPreviewProvider]).
 class ContactImport extends AsyncNotifier<List<BirthdayDraft>?> {
   @override
-  FutureOr<List<BirthdayDraft>?> build() {
-    // Écouté pour que ses écritures le trouvent résolu : Riverpod met en
-    // pause un provider que personne n'écoute, et le profil dont il dépend
-    // n'émettrait jamais.
-    ref.listen(legacyBirthdaysProvider, (_, _) {});
-    return null;
-  }
+  FutureOr<List<BirthdayDraft>?> build() => null;
 
   /// Demande l'accès (la boîte système quand elle peut encore s'afficher)
   /// et lit le répertoire. Un appel pendant la lecture est ignoré.
@@ -89,16 +82,10 @@ class ContactImport extends AsyncNotifier<List<BirthdayDraft>?> {
         .record(
           BirthdaysAdded(count: drafts.length, imported: true, first: first),
         );
-    final repository = ref.read(birthdayRepositoryProvider);
-    // Là où sont les anniversaires du compte (M10), déjà connu dès que la
-    // liste s'affiche ; pendant le passage du compte, son issue.
     unawaited(
       ref
-          .read(birthdayMigrationPassesProvider)
-          .legacyFor(uid, ref.read(legacyBirthdaysProvider.future))
-          .then(
-            (legacy) => repository.createBirthdays(uid, drafts, legacy: legacy),
-          )
+          .read(birthdayRepositoryProvider)
+          .createBirthdays(uid, drafts)
           .catchError((Object error) {
             // Refus du serveur (règles) : un bug, pas une action utilisateur.
             debugPrint('[ContactImport] batch rejected: $error');

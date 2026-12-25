@@ -10,50 +10,19 @@ import 'package:an_ki/features/birthday/domain/birthday_groups.dart';
 import 'package:an_ki/features/birthday/domain/birthday_search.dart';
 import 'package:an_ki/features/birthday/domain/birthday_wishes.dart';
 import 'package:an_ki/features/birthday/domain/wish_suggestions.dart';
-import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/birthday/providers/category_provider.dart';
-import 'package:an_ki/features/user/providers/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Vrai tant que les anniversaires du compte courant sont dans l'ancienne
-/// collection `birthday` : son profil ne note pas encore leur passage sous
-/// `user/{uid}/birthdays` (M10, `BirthdayMigration`), ou n'existe pas
-/// encore. Attend le profil : lire un chemin au jugé montrerait à un compte
-/// déjà passé l'ancienne liste, restée en place.
-///
-/// Suit l'uid lui-même : au changement de compte, le profil en chargement
-/// garde un instant celui du compte précédent, que `selectAsync` ne signale
-/// pas ; seul un profil de ce compte décide.
-final legacyBirthdaysProvider = FutureProvider<bool>((ref) async {
-  final uid = ref.watch(currentUidProvider);
-  if (uid == null) return true;
-  final migrated = await ref.watch(
-    userProfileProvider.selectAsync(
-      (profile) =>
-          profile != null &&
-          profile.id == uid &&
-          profile.migrations.contains(perUserBirthdaysMigration),
-    ),
-  );
-  return !migrated;
-});
-
-/// Anniversaires de l'utilisateur courant, en temps réel, là où ils sont
-/// ([legacyBirthdaysProvider]) ; liste vide hors session.
+/// Anniversaires de l'utilisateur courant, en temps réel ; liste vide hors
+/// session.
 ///
 /// Dérivé de [currentUidProvider] : connexion, changement de compte et
 /// déconnexion relancent ou coupent l'abonnement Firestore sans code
-/// d'initialisation ni remise à zéro manuelle ; le passage du compte (M10)
-/// le relance au nouveau chemin.
-final birthdaysProvider = StreamProvider<List<Birthday>>((ref) async* {
+/// d'initialisation ni remise à zéro manuelle.
+final birthdaysProvider = StreamProvider<List<Birthday>>((ref) {
   final uid = ref.watch(currentUidProvider);
-  if (uid == null) {
-    yield const [];
-    return;
-  }
-  final repository = ref.watch(birthdayRepositoryProvider);
-  final legacy = await ref.watch(legacyBirthdaysProvider.future);
-  yield* repository.watchBirthdays(uid, legacy: legacy);
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(birthdayRepositoryProvider).watchBirthdays(uid);
 });
 
 /// Vrai tant que la première liste n'est pas arrivée (ni donnée ni erreur).

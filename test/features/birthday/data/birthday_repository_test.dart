@@ -34,15 +34,11 @@ void main() {
     picture: picture,
   );
 
-  /// Anniversaires de [uid] depuis M10.
+  /// Anniversaires de [uid].
   CollectionReference<Map<String, dynamic>> own(String uid) =>
       firestore.collection('user').doc(uid).collection('birthdays');
 
-  /// Ancienne collection, d'avant M10.
-  CollectionReference<Map<String, dynamic>> old() =>
-      firestore.collection('birthday');
-
-  /// Un document de M10 (1990-05-10 par défaut), chez `user-1` par défaut.
+  /// Un anniversaire (1990-05-10 par défaut), chez `user-1` par défaut.
   Future<DocumentReference<Map<String, dynamic>>> seed(
     Map<String, dynamic> data, {
     String uid = 'user-1',
@@ -52,14 +48,6 @@ void main() {
     String id, {
     String uid = 'user-1',
   }) async => (await own(uid).doc(id).get()).data()!;
-
-  /// Un document d'avant M10, à `user-1`.
-  Future<DocumentReference<Map<String, dynamic>>> seedOld(
-    Map<String, dynamic> data,
-  ) => old().add({'uid': 'user-1', ...data});
-
-  Timestamp at(int year, int month, int day) =>
-      Timestamp.fromDate(DateTime(year, month, day));
 
   group('watchBirthdays', () {
     test('only emits the birthdays of the given uid', () async {
@@ -206,7 +194,6 @@ void main() {
 
       expect(first, isNot(second));
       expect((await own('user-1').get()).docs, isEmpty);
-      expect((await old().get()).docs, isEmpty);
     });
 
     test('stores the trimmed draft, without uid, on the given id', () async {
@@ -228,7 +215,6 @@ void main() {
         'year': 1990,
         'categories': ['family'],
       });
-      expect((await old().get()).docs, isEmpty);
     });
 
     test('writes the same document again on a retry', () async {
@@ -494,7 +480,6 @@ void main() {
       final docs = (await own('user-1').get()).docs;
       expect(docs.map((d) => d.data()['name']), ['A', 'B']);
       expect(docs.any((d) => d.data().containsKey('uid')), isFalse);
-      expect((await old().get()).docs, isEmpty);
     });
 
     test('splits more than 500 writes into several batches', () async {
@@ -507,24 +492,16 @@ void main() {
   });
 
   group('deleteAllUserBirthdays', () {
-    test('removes every birthday of the uid, on both paths', () async {
+    test('removes every birthday of the uid only', () async {
       for (var i = 0; i < 3; i++) {
         await seed({'name': 'N$i'});
       }
-      await seedOld({'name': 'Old', 'date': at(1990, 1, 1)});
       await seed({'name': 'Keep'}, uid: 'user-2');
-      await old().add({
-        'uid': 'user-2',
-        'name': 'KeepOld',
-        'date': at(1990, 1, 1),
-      });
 
       await repository.deleteAllUserBirthdays('user-1');
 
       expect((await own('user-1').get()).docs, isEmpty);
       expect((await own('user-2').get()).docs, hasLength(1));
-      final remaining = await old().get();
-      expect(remaining.docs.map((d) => d.data()['uid']), ['user-2']);
     });
 
     test('erases more than 500 birthdays', () async {
@@ -538,339 +515,16 @@ void main() {
     });
   });
 
-  group('before M10 (legacy: true)', () {
-    Future<Map<String, dynamic>> storedOld(String id) async =>
-        (await old().doc(id).get()).data()!;
-
-    test('the stream filters by uid and maps date and yearKnown', () async {
-      await seedOld({'name': 'Mine', 'date': at(1990, 5, 10)});
-      await old().add({
-        'uid': 'user-2',
-        'name': 'Other',
-        'date': at(1990, 1, 1),
-      });
-
-      final birthdays = await repository
-          .watchBirthdays('user-1', legacy: true)
-          .first;
-
-      expect(birthdays.map((b) => b.name), ['Mine']);
-      expect(
-        birthdays.single.date,
-        const BirthDate(year: 1990, month: 5, day: 10),
-      );
-    });
-
-    test('an absent yearKnown means a known year, false no year', () async {
-      await seedOld({'name': 'Known', 'date': at(1990, 5, 10)});
-      await seedOld({
-        'name': 'Mamie',
-        'date': at(2000, 10, 15),
-        'yearKnown': false,
-      });
-      await seedOld({'name': 'Broken'});
-
-      final birthdays = await repository
-          .watchBirthdays('user-1', legacy: true)
-          .first;
-
-      expect(birthdays.map((b) => b.name), ['Known', 'Mamie']);
-      expect(birthdays.first.date.year, 1990);
-      expect(birthdays.last.date, const BirthDate(month: 10, day: 15));
-    });
-
-    test('create writes date, yearKnown and uid', () async {
-      await repository.createBirthday(
-        'user-1',
-        'a',
-        draft(name: ' Alice '),
-        legacy: true,
-      );
-      await repository.createBirthday(
-        'user-1',
-        'b',
-        draft(date: const BirthDate(month: 2, day: 29)),
-        legacy: true,
-      );
-
-      expect(await storedOld('a'), {
-        'uid': 'user-1',
-        'name': 'Alice',
-        'surname': 'Wonderland',
-        'date': at(1990, 5, 10),
-        'yearKnown': true,
-        'categories': ['family'],
-      });
-      final b = await storedOld('b');
-      expect(b['date'], at(2000, 2, 29));
-      expect(b['yearKnown'], false);
-      expect((await firestore.collection('user').get()).docs, isEmpty);
-    });
-
-    test('createBirthdays writes the uid on each', () async {
-      await repository.createBirthdays('user-1', [
-        draft(name: 'A'),
-        draft(name: 'B'),
-      ], legacy: true);
-
-      final docs = (await old().get()).docs;
-      expect(docs.map((d) => d.data()['name']), ['A', 'B']);
-      expect(docs.map((d) => d.data()['uid']).toSet(), {'user-1'});
-    });
-
-    test('updateBirthday keeps the uid and rewrites yearKnown', () async {
-      final ref = await seedOld({
-        'name': 'Mamie',
-        'date': at(2000, 10, 15),
-        'yearKnown': false,
-      });
-
-      await repository.updateBirthday('user-1', ref.id, draft(), legacy: true);
-
-      final data = await storedOld(ref.id);
-      expect(data['uid'], 'user-1');
-      expect(data['date'], at(1990, 5, 10));
-      expect(data['yearKnown'], true);
-      expect(data.containsKey('day'), isFalse);
-    });
-
-    test('the small writes touch birthday/{id}, nothing under user', () async {
-      final ref = await seedOld({
-        'name': 'Alice',
-        'date': at(1990, 5, 10),
-        'wishedYears': [2025],
-      });
-      final gone = await seedOld({'name': 'Gone', 'date': at(1990, 5, 10)});
-
-      await repository.updateReminders('user-1', ref.id, {
-        ReminderLead.sameDay,
-      }, legacy: true);
-      await repository.updateWishMessage(
-        'user-1',
-        ref.id,
-        'Coucou',
-        legacy: true,
-      );
-      await repository.markWished('user-1', ref.id, 2026, legacy: true);
-      await repository.unmarkWished('user-1', ref.id, 2025, legacy: true);
-      await repository.deleteBirthday('user-1', gone.id, legacy: true);
-
-      final data = await storedOld(ref.id);
-      expect(data['reminders'], ['sameDay']);
-      expect(data['wishMessage'], 'Coucou');
-      expect(data['wishedYears'], [2026]);
-      expect((await old().doc(gone.id).get()).exists, isFalse);
-      expect((await firestore.collection('user').get()).docs, isEmpty);
-    });
-
-    test('fetchBirthdays filters by uid', () async {
-      await seedOld({'name': 'Mine', 'date': at(1990, 5, 10)});
-      await old().add({
-        'uid': 'user-2',
-        'name': 'Other',
-        'date': at(1990, 1, 1),
-      });
-
-      final fetched = await repository.fetchBirthdays('user-1', legacy: true);
-
-      expect(fetched.map((b) => b.name), ['Mine']);
-    });
-
-    test('markForTransfer marks only the docs of that uid', () async {
-      final mine = await seedOld({'name': 'Mine', 'date': at(1990, 5, 10)});
-      final other = await old().add({
-        'uid': 'user-2',
-        'name': 'Other',
-        'date': at(1990, 1, 1),
-      });
-
-      final marked = await repository.markForTransfer(
-        'user-1',
-        'lea@gmail.com',
-        legacy: true,
-      );
-
-      expect(marked.map((b) => b.id), [mine.id]);
-      expect((await storedOld(mine.id))['transferTo'], 'lea@gmail.com');
-      expect((await storedOld(other.id)).containsKey('transferTo'), isFalse);
-    });
-  });
-
-  group('copyLegacyBirthdays', () {
-    /// La copie de [uid] jusqu'à l'accusé du serveur ; le nombre copié.
-    Future<int> copy(String uid) async {
-      final (:copied, :acknowledged) = await repository.copyLegacyBirthdays(
-        uid,
-      );
-      await acknowledged;
-      return copied;
-    }
-
-    test('copies to the new shape, dropping the old-only fields', () async {
-      await old().doc('b1').set({
-        'uid': 'user-1',
-        'name': 'Léa',
-        'surname': 'M',
-        'date': at(1990, 5, 10),
-        'yearKnown': true,
-        'transferTo': 'x@gmail.com',
-        'categories': ['g1'],
-        'picture': 'AQID',
-        'wishedYears': [2025],
-        'reminders': ['sameDay'],
-        'wishMessage': 'Coucou',
-        'extra': 'kept',
-      });
-
-      final count = await copy('user-1');
-
-      expect(count, 1);
-      expect(await stored('b1'), {
-        'name': 'Léa',
-        'surname': 'M',
-        'day': 10,
-        'month': 5,
-        'year': 1990,
-        'categories': ['g1'],
-        'picture': 'AQID',
-        'wishedYears': [2025],
-        'reminders': ['sameDay'],
-        'wishMessage': 'Coucou',
-        'extra': 'kept',
-      });
-    });
-
-    test('leaves the year out when yearKnown is false', () async {
-      await old().doc('b1').set({
-        'uid': 'user-1',
-        'name': 'Mamie',
-        'date': at(2000, 10, 15),
-        'yearKnown': false,
-      });
-
-      await copy('user-1');
-
-      expect(await stored('b1'), {'name': 'Mamie', 'day': 15, 'month': 10});
-    });
-
-    test('keeps the year of a document without yearKnown', () async {
-      await old().doc('b1').set({
-        'uid': 'user-1',
-        'name': 'Vieux',
-        'date': at(1985, 3, 4),
-      });
-
-      await copy('user-1');
-
-      expect((await stored('b1'))['year'], 1985);
-    });
-
-    test('skips other users and documents without a date', () async {
-      await old().doc('b1').set({
-        'uid': 'user-1',
-        'name': 'Mine',
-        'date': at(1990, 5, 10),
-      });
-      await old().doc('b2').set({
-        'uid': 'user-2',
-        'name': 'Other',
-        'date': at(1990, 5, 10),
-      });
-      await old().doc('b3').set({'uid': 'user-1', 'name': 'Broken'});
-
-      final count = await copy('user-1');
-
-      expect(count, 1);
-      expect((await own('user-1').get()).docs.map((d) => d.id), ['b1']);
-      expect((await own('user-2').get()).docs, isEmpty);
-    });
-
-    test('leaves the old documents in place', () async {
-      await old().doc('b1').set({
-        'uid': 'user-1',
-        'name': 'Mine',
-        'date': at(1990, 5, 10),
-      });
-
-      await copy('user-1');
-
-      final left = await old().doc('b1').get();
-      expect(left.exists, isTrue);
-      expect(left.data()!['uid'], 'user-1');
-    });
-
-    test('never overwrites a document already under the new path', () async {
-      await old().doc('b1').set({
-        'uid': 'user-1',
-        'name': 'Old name',
-        'date': at(1990, 5, 10),
-      });
-      await old().doc('b2').set({
-        'uid': 'user-1',
-        'name': 'Second',
-        'date': at(1990, 5, 10),
-      });
-      await own('user-1')
-          .doc('b1')
-          .set({'name': 'New name', 'day': 1, 'month': 1});
-
-      final count = await copy('user-1');
-
-      expect(count, 1);
-      expect((await stored('b1'))['name'], 'New name');
-      expect((await stored('b2'))['name'], 'Second');
-    });
-
-    test('a second run copies nothing', () async {
-      await old().doc('b1').set({
-        'uid': 'user-1',
-        'name': 'Mine',
-        'date': at(1990, 5, 10),
-      });
-      await copy('user-1');
-      final first = await stored('b1');
-
-      final count = await copy('user-1');
-
-      expect(count, 0);
-      expect(await stored('b1'), first);
-      expect((await own('user-1').get()).docs, hasLength(1));
-    });
-
-    test('copies more than 500 documents', () async {
-      await repository.createBirthdays('user-1', [
-        for (var i = 0; i < 501; i++) draft(name: 'P$i'),
-      ], legacy: true);
-
-      final count = await copy('user-1');
-
-      expect(count, 501);
-      expect((await own('user-1').get()).docs, hasLength(501));
-    });
-  });
-
   group('guest move (B5.5)', () {
-    /// Une fiche d'invité, à son ancien chemin ou au nouveau.
-    Future<void> seedGuest(
-      String id, {
-      String name = 'Léa',
-      bool legacy = false,
-    }) => legacy
-        ? old().doc(id).set({
-            'uid': 'guest',
-            'name': name,
-            'surname': 'M',
-            'date': at(2000, 10, 9),
-            'yearKnown': false,
-            'categories': ['g1'],
-          })
-        : own('guest').doc(id).set({
-            'name': name,
-            'surname': 'M',
-            'day': 9,
-            'month': 10,
-            'categories': ['g1'],
-          });
+    /// Une fiche d'invité.
+    Future<void> seedGuest(String id, {String name = 'Léa'}) =>
+        own('guest').doc(id).set({
+          'name': name,
+          'surname': 'M',
+          'day': 9,
+          'month': 10,
+          'categories': ['g1'],
+        });
 
     Birthday guestBirthday(
       String id, {
@@ -892,7 +546,7 @@ void main() {
       wishMessage: wishMessage,
     );
 
-    test('marks only the guest docs of the new path', () async {
+    test('marks only the guest docs', () async {
       await seedGuest('b1');
       await own('other').doc('b2').set({'name': 'X', 'day': 1, 'month': 1});
 
@@ -909,10 +563,10 @@ void main() {
       );
     });
 
-    test('takes a legacy guest over, whole, then deletes its docs', () async {
-      await seedGuest('b1', legacy: true);
-      await seedGuest('b2', name: 'Tom', legacy: true);
-      await seedGuest('b3', name: 'Gus', legacy: true);
+    test('takes a guest over, whole, then deletes its docs', () async {
+      await seedGuest('b1');
+      await seedGuest('b2', name: 'Tom');
+      await seedGuest('b3', name: 'Gus');
 
       await repository.takeOver(
         'target',
@@ -932,7 +586,6 @@ void main() {
           'b1': ['t1', 'family'],
         },
         duplicates: ['b2'],
-        guestLegacy: true,
       );
 
       expect(await stored('b1', uid: 'target'), {
@@ -947,13 +600,13 @@ void main() {
         'wishMessage': 'Coucou',
       });
       expect((await own('target').get()).docs.map((d) => d.id), ['b1']);
-      expect((await old().doc('b1').get()).exists, isFalse);
-      expect((await old().doc('b2').get()).exists, isFalse);
+      expect((await own('guest').doc('b1').get()).exists, isFalse);
+      expect((await own('guest').doc('b2').get()).exists, isFalse);
       // Ni déplacée ni en double : intacte.
-      expect((await old().doc('b3').get()).exists, isTrue);
+      expect((await own('guest').doc('b3').get()).exists, isTrue);
     });
 
-    test('takes a guest already on the new path over', () async {
+    test('takes over a known year, without uid or mark', () async {
       await seedGuest('b1');
       await seedGuest('b2', name: 'Tom');
 

@@ -7,8 +7,6 @@ import 'package:an_ki/features/birthday/domain/birthday_category.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/category_editor.dart';
 import 'package:an_ki/features/birthday/providers/category_provider.dart';
-import 'package:an_ki/features/user/data/user_repository.dart';
-import 'package:an_ki/features/user/domain/user_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,16 +31,10 @@ void main() {
   late RecordingCategoryRepository categories;
   late RecordingBirthdayRepository birthdays;
 
-  Future<ProviderContainer> makeContainer({
-    String? uid = 'u',
-    UserProfile? profile,
-  }) async {
+  Future<ProviderContainer> makeContainer({String? uid = 'u'}) async {
     final container = ProviderContainer.test(
       retry: (_, _) => null,
       overrides: [
-        userRepositoryProvider.overrideWithValue(
-          RecordingUserRepository(stored: profile),
-        ),
         categoryRepositoryProvider.overrideWithValue(categories),
         birthdayRepositoryProvider.overrideWithValue(birthdays),
         currentUidProvider.overrideWithValue(uid),
@@ -163,35 +155,6 @@ void main() {
         'book': ['1', '3'],
       });
       expect(container.read(categoryEditorProvider), isA<AsyncData<void>>());
-    });
-
-    test('drops it from the old path while the profile lacks m10', () async {
-      final container = await makeContainer(
-        profile: const UserProfile(id: 'u', name: '', surname: ''),
-      );
-
-      await container
-          .read(categoryEditorProvider.notifier)
-          .remove('book', uid: 'u');
-
-      expect(categories.deletedCarriersLegacy, {'book': true});
-    });
-
-    test('drops it from the new path once the profile has m10', () async {
-      final container = await makeContainer(
-        profile: const UserProfile(
-          id: 'u',
-          name: '',
-          surname: '',
-          migrations: {'m10'},
-        ),
-      );
-
-      await container
-          .read(categoryEditorProvider.notifier)
-          .remove('book', uid: 'u');
-
-      expect(categories.deletedCarriersLegacy, {'book': false});
     });
 
     test('touches no birthday when none carries the group', () async {

@@ -59,7 +59,7 @@ class _LiveBirthdayRepository extends FakeBirthdayRepository {
   void emit(List<Birthday> birthdays) => _changes.add(_current = birthdays);
 
   @override
-  Stream<List<Birthday>> watchBirthdays(String uid, {bool legacy = false}) {
+  Stream<List<Birthday>> watchBirthdays(String uid) {
     watchedUids.add(uid);
     if (failure case final failure?) return Stream.error(failure);
     final controller = StreamController<List<Birthday>>();
@@ -338,6 +338,17 @@ void main() {
         ),
       );
       expect(notifications.strings?.channelName, 'Birthdays');
+
+      // Profil illisible : la langue du téléphone.
+      await replanInBackground(
+        makeContainer(
+          user: MockUser(uid: 'u1'),
+          users: _FailingUserRepository(),
+          device: const [Locale('en', 'US')],
+        ),
+      );
+      expect(notifications.strings?.channelName, 'Birthdays');
+      expect(notifications.scheduled, hasLength(2));
     });
 
     test('follows the phone without a language in the profile', () async {
@@ -391,23 +402,6 @@ void main() {
               const [],
               failure: Exception('unavailable'),
             ),
-          ),
-        ),
-        throwsA(isA<Exception>()),
-      );
-
-      expect(notifications.scheduled, isEmpty);
-    });
-
-    // Le profil dit où sont les anniversaires (M10) : sans lui, rien n'est
-    // lu, et les rappels déjà posés restent.
-    test('fails without scheduling when the profile cannot be read', () async {
-      await expectLater(
-        replanInBackground(
-          makeContainer(
-            user: MockUser(uid: 'u1'),
-            users: _FailingUserRepository(),
-            device: const [Locale('en', 'US')],
           ),
         ),
         throwsA(isA<Exception>()),

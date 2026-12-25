@@ -340,7 +340,7 @@ void main() {
         });
       });
 
-      group('user/{uid}/birthdays (M10)', () {
+      group('user/{uid}/birthdays', () {
         const person = 'user/alice/birthdays/b1';
 
         test('their owner writes, lists and deletes them', () async {
@@ -403,61 +403,18 @@ void main() {
             expect(await db.canDelete(caller, person), isFalse);
           }
         });
-
-        test(
-          'their owner copies the older ones and marks the profile',
-          () async {
-            await db.seed('user/alice', profile());
-            await db.seed('birthday/b1', birthdayOf(alice));
-
-            // Lecture serveur de l'ancienne collection, copie au même id,
-            // puis le marqueur sur le profil.
-            expect(
-              await db.canQuery(
-                alice,
-                'birthday',
-                whereField: 'uid',
-                isEqualTo: alice,
-              ),
-              isTrue,
-            );
-            expect(await db.canCreate(alice, person, personDoc()), isTrue);
-            expect(
-              await db.canUpdate(alice, 'user/alice', {
-                'migrations': ['m10'],
-              }),
-              isTrue,
-            );
-          },
-        );
       });
 
       group('birthday/{id}', () {
-        test('is created only with its creator as owner', () async {
-          final withoutOwner = birthdayOf(alice)..remove('uid');
-
-          expect(
-            await db.canCreate(alice, 'birthday/b1', birthdayOf(alice)),
-            isTrue,
-          );
-          expect(
-            await db.canCreate(alice, 'birthday/b2', birthdayOf(bob)),
-            isFalse,
-          );
-          expect(
-            await db.canCreate(alice, 'birthday/b3', withoutOwner),
-            isFalse,
-          );
-          expect(
-            await db.canCreate(signedOut, 'birthday/b4', birthdayOf(alice)),
-            isFalse,
-          );
-        });
-
-        test('is listed only through the owner filter', () async {
+        // Les anniversaires sont passés sous `user/{uid}/birthdays` (M10) :
+        // plus aucune règle n'ouvre l'ancienne collection.
+        test('is closed, even to its owner', () async {
           await db.seed('birthday/b1', birthdayOf(alice));
-          await db.seed('birthday/b2', birthdayOf(bob));
 
+          expect(
+            await db.canCreate(alice, 'birthday/b2', birthdayOf(alice)),
+            isFalse,
+          );
           expect(
             await db.canQuery(
               alice,
@@ -465,58 +422,14 @@ void main() {
               whereField: 'uid',
               isEqualTo: alice,
             ),
-            isTrue,
-          );
-          // Les règles ne filtrent pas : sans le filtre, tout est refusé.
-          expect(await db.canQuery(alice, 'birthday'), isFalse);
-          expect(
-            await db.canQuery(
-              alice,
-              'birthday',
-              whereField: 'uid',
-              isEqualTo: bob,
-            ),
             isFalse,
           );
-        });
-
-        test('is read, updated and deleted by its owner only', () async {
-          await db.seed('birthday/b1', birthdayOf(alice));
-
-          expect(await db.canGet(alice, 'birthday/b1'), isTrue);
-          expect(await db.canGet(bob, 'birthday/b1'), isFalse);
+          expect(await db.canGet(alice, 'birthday/b1'), isFalse);
           expect(
             await db.canUpdate(alice, 'birthday/b1', {'name': 'Léo'}),
-            isTrue,
-          );
-          // « Souhaité » : seul `wishedYears` change.
-          expect(
-            await db.canUpdate(alice, 'birthday/b1', {
-              'wishedYears': [2026],
-            }),
-            isTrue,
-          );
-          expect(
-            await db.canUpdate(bob, 'birthday/b1', {'name': 'x'}),
             isFalse,
           );
-          expect(await db.canDelete(bob, 'birthday/b1'), isFalse);
-          expect(await db.canGet(signedOut, 'birthday/b1'), isFalse);
-          expect(
-            await db.canUpdate(signedOut, 'birthday/b1', {'name': 'x'}),
-            isFalse,
-          );
-          expect(await db.canDelete(signedOut, 'birthday/b1'), isFalse);
-          expect(await db.canDelete(alice, 'birthday/b1'), isTrue);
-        });
-
-        test('never changes owner', () async {
-          await db.seed('birthday/b1', birthdayOf(alice));
-
-          expect(
-            await db.canUpdate(alice, 'birthday/b1', {'uid': bob}),
-            isFalse,
-          );
+          expect(await db.canDelete(alice, 'birthday/b1'), isFalse);
         });
       });
 
@@ -623,102 +536,33 @@ void main() {
         });
         tearDown(() => db.identities.clear());
 
-        test('its owner marks a birthday for an address', () async {
-          await db.seed('birthday/b1', birthdayOf(guest));
-
-          expect(
-            await db.canUpdate(guest, 'birthday/b1', {'transferTo': bobEmail}),
-            isTrue,
-          );
-        });
-
-        test('the marked address takes a birthday, unmarked', () async {
-          await db.seed('birthday/b1', marked(birthdayOf(guest)));
-
-          expect(
-            await db.canUpdate(
-              bob,
-              'birthday/b1',
-              {'uid': bob, 'categories': <Object?>[]},
-              removing: ['transferTo'],
-            ),
-            isTrue,
-          );
-        });
-
         test('the address matches whatever its case', () async {
-          await db.seed('birthday/b1', {
-            ...birthdayOf(guest),
+          const person = 'user/guest/birthdays/b1';
+          await db.seed(person, {
+            ...personDoc(),
             'transferTo': 'Bob@Gmail.com',
           });
 
-          expect(
-            await db.canUpdate(
-              bob,
-              'birthday/b1',
-              {'uid': bob},
-              removing: ['transferTo'],
-            ),
-            isTrue,
-          );
+          expect(await db.canDelete(bob, person), isTrue);
         });
 
-        test('the marked address deletes a duplicate birthday', () async {
-          await db.seed('birthday/b1', marked(birthdayOf(guest)));
+        test(
+          'an old birthday stays closed, even to its marked address',
+          () async {
+            await db.seed('birthday/b1', marked(birthdayOf(guest)));
 
-          expect(await db.canDelete(bob, 'birthday/b1'), isTrue);
-        });
-
-        test('a taken birthday loses its mark and goes to the taker', () async {
-          await db.seed('birthday/b1', marked(birthdayOf(guest)));
-
-          // Marque gardée : le document resterait réclamable.
-          expect(await db.canUpdate(bob, 'birthday/b1', {'uid': bob}), isFalse);
-          expect(
-            await db.canUpdate(
-              bob,
-              'birthday/b1',
-              {'uid': carol},
-              removing: ['transferTo'],
-            ),
-            isFalse,
-          );
-        });
-
-        test('nobody else takes, deletes or reads it', () async {
-          await db.seed('birthday/b1', marked(birthdayOf(guest)));
-          await db.seed('birthday/b2', birthdayOf(guest));
-
-          for (final caller in [carol, bobUnverified, alice, signedOut]) {
+            expect(await db.canDelete(bob, 'birthday/b1'), isFalse);
             expect(
               await db.canUpdate(
-                caller,
+                bob,
                 'birthday/b1',
-                {'uid': ?caller},
+                {'uid': bob},
                 removing: ['transferTo'],
               ),
               isFalse,
-              reason: '$caller takes it',
             );
-            expect(
-              await db.canDelete(caller, 'birthday/b1'),
-              isFalse,
-              reason: '$caller deletes it',
-            );
-          }
-          // Sans marque, rien ne passe ; marqué, il ne se lit pas pour autant.
-          expect(await db.canDelete(bob, 'birthday/b2'), isFalse);
-          expect(
-            await db.canUpdate(
-              bob,
-              'birthday/b2',
-              {'uid': bob},
-              removing: ['transferTo'],
-            ),
-            isFalse,
-          );
-          expect(await db.canGet(bob, 'birthday/b1'), isFalse);
-        });
+          },
+        );
 
         test(
           'the marked address deletes the guest groups and profile',

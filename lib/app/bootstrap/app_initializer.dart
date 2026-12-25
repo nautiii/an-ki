@@ -4,7 +4,6 @@ import 'package:an_ki/features/auth/domain/guest_linked.dart';
 import 'package:an_ki/features/auth/providers/guest_links.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/auth/providers/sign_up_names_provider.dart';
-import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/settings/providers/account_deletion.dart';
 import 'package:an_ki/features/user/data/user_repository.dart';
 import 'package:an_ki/features/user/domain/display_name.dart';
@@ -38,27 +37,16 @@ class _AppInitializerState extends ConsumerState<AppInitializer> {
   /// Compte dont le profil est en cours de création : évite les doublons.
   String? _creatingProfileFor;
 
-  /// Compte dont les anniversaires ont été passés (ou tentés) sous
-  /// `user/{uid}/birthdays` dans cette session (M10).
-  String? _birthdaysMigratedFor;
-
   @override
   void initState() {
     super.initState();
     // Premier lancement d'un compte : pas encore de profil, on le crée (après
-    // la frame, hors de la construction en cours). Profil là, anniversaires
-    // encore dans l'ancienne collection : ils passent sous
-    // `user/{uid}/birthdays` (M10).
+    // la frame, hors de la construction en cours).
     ref.listenManual(userProfileProvider, fireImmediately: true, (_, next) {
-      switch (next) {
-        case AsyncData(value: null):
-          WidgetsBinding.instance.addPostFrameCallback(
-            (_) => unawaited(_createMissingProfile()),
-          );
-        case AsyncData(value: final profile?)
-            when !profile.migrations.contains(perUserBirthdaysMigration):
-          _migrateBirthdays(profile.id);
-        default:
+      if (next case AsyncData(value: null)) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => unawaited(_createMissingProfile()),
+        );
       }
     });
     // Suppression du compte terminée : réussie, la session est fermée et rien
@@ -111,35 +99,6 @@ class _AppInitializerState extends ConsumerState<AppInitializer> {
       // Permet une nouvelle tentative au prochain profil vide.
       if (mounted) _creatingProfileFor = null;
     }
-  }
-
-  /// Fait passer les anniversaires de [uid] sous `user/{uid}/birthdays`
-  /// (`BirthdayMigration`), une fois par session : hors ligne, l'essai
-  /// échoue sans rien changer, et le suivant vient au prochain lancement.
-  /// Jamais pendant la suppression du compte, qui efface les deux chemins.
-  void _migrateBirthdays(String uid, {bool retry = false}) {
-    if (uid == _birthdaysMigratedFor) return;
-    if (ref.read(accountDeletionProvider).isLoading) return;
-    _birthdaysMigratedFor = uid;
-    unawaited(
-      ref.read(birthdayMigrationProvider).run(uid).then(
-        (migrated) {
-          // Sans profil où le noter (un passage lancé par une reprise
-          // d'invité avant sa création) : une seconde fois, si le profil est
-          // là maintenant.
-          if (migrated || retry || !mounted) return;
-          final profile = ref.read(userProfileProvider).value;
-          if (profile?.id != uid ||
-              profile!.migrations.contains(perUserBirthdaysMigration)) {
-            return;
-          }
-          _birthdaysMigratedFor = null;
-          _migrateBirthdays(uid, retry: true);
-        },
-        onError: (Object error) =>
-            debugPrint('[AppInitializer] birthdays not migrated: $error'),
-      ),
-    );
   }
 
   /// Donne au profil d'un invité qui vient de se lier à Google les noms de

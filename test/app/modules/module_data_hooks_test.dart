@@ -3,18 +3,11 @@ import 'package:an_ki/app/modules/module_data_hooks.dart';
 import 'package:an_ki/app/modules/module_registry.dart';
 import 'package:an_ki/core/providers/firebase_providers.dart';
 import 'package:an_ki/core/providers/user_data_hooks.dart';
-import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
-import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
 import 'package:an_ki/features/finances/domain/finance_failure.dart';
-import 'package:an_ki/features/user/data/user_repository.dart';
-import 'package:an_ki/features/user/domain/user_profile.dart';
-
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,21 +16,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_providers.dart';
 import '../../support/finance_fakes.dart';
-
-/// La copie de M10 attend [release] : un passage en cours.
-class _HeldCopy extends BirthdayRepository {
-  _HeldCopy(FakeFirebaseFirestore firestore) : super(firestore: firestore);
-
-  final release = Completer<void>();
-
-  @override
-  Future<({int copied, Future<void> acknowledged})> copyLegacyBirthdays(
-    String uid,
-  ) async {
-    await release.future;
-    return super.copyLegacyBirthdays(uid);
-  }
-}
 
 void main() {
   late FakeFirebaseFirestore db;
@@ -57,9 +35,6 @@ void main() {
     ],
   );
 
-  Future<bool> exists(String collection, String id) async =>
-      (await db.collection(collection).doc(id).get()).exists;
-
   CollectionReference<Map<String, dynamic>> shelfOf(
     String uid,
     String collection,
@@ -75,20 +50,11 @@ void main() {
         },
       },
     );
-    await db.collection('birthday').doc('b1').set({
-      'uid': 'u1',
-      'name': 'Léa',
-      'surname': '',
-      'date': Timestamp.fromDate(DateTime(2000, 3, 12)),
-      'yearKnown': false,
-      'categories': <String>[],
-    });
-    // Anniversaires du nouveau chemin (M10), d'un compte et d'un autre.
-    for (final (uid, id) in [('u1', 'n1'), ('someone-else', 'n9')]) {
+    for (final (uid, id) in [('u1', 'b1'), ('someone-else', 'b9')]) {
       await shelfOf(
         uid,
         'birthdays',
-      ).doc(id).set({'name': 'Tom', 'surname': '', 'day': 1, 'month': 2});
+      ).doc(id).set({'name': 'Léa', 'surname': '', 'day': 12, 'month': 3});
     }
     await db
         .collection('user')
@@ -133,43 +99,6 @@ void main() {
     }
   });
 
-  test('erases the birthdays after a running M10 copy, not under it', () async {
-    final held = _HeldCopy(db);
-    final container = ProviderContainer.test(
-      retry: (_, _) => null,
-      overrides: [
-        firestoreProvider.overrideWithValue(db),
-        activeModulesProvider.overrideWithValue([birthdaysModule]),
-        contactLinkRepositoryProvider.overrideWithValue(links),
-        financeKeyStoreProvider.overrideWithValue(financeKeys),
-        birthdayRepositoryProvider.overrideWithValue(held),
-        userRepositoryProvider.overrideWithValue(
-          RecordingUserRepository(
-            stored: const UserProfile(id: 'u1', name: '', surname: ''),
-          ),
-        ),
-        ...moduleDataHooks,
-      ],
-    );
-    final pass = container.read(birthdayMigrationProvider).run('u1');
-    await pumpEventQueue();
-
-    var erased = false;
-    final erase = Future.wait([
-      for (final eraser in container.read(userDataErasersProvider))
-        eraser('u1'),
-    ]).whenComplete(() => erased = true);
-    await pumpEventQueue();
-    expect(erased, isFalse);
-    held.release.complete();
-    await pass;
-    await erase;
-
-    // La copie finie avant l'effacement : rien ne reste, ni recopié.
-    expect(await exists('birthday', 'b1'), isFalse);
-    expect((await shelfOf('u1', 'birthdays').get()).docs, isEmpty);
-  });
-
   test('erases the data of every registered module, active or not', () async {
     final erasers = makeContainer().read(userDataErasersProvider);
 
@@ -178,8 +107,6 @@ void main() {
       await erase('u1');
     }
 
-    // Les deux chemins des anniversaires : l'ancien (filtre `uid`) et M10.
-    expect(await exists('birthday', 'b1'), isFalse);
     expect((await shelfOf('u1', 'birthdays').get()).docs, isEmpty);
     expect(
       (await shelfOf('someone-else', 'birthdays').get()).docs,
@@ -233,7 +160,11 @@ void main() {
       await erase('u1');
     }
 
-    expect(await exists('birthday', 'b1'), isFalse);
+    expect((await shelfOf('u1', 'birthdays').get()).docs, isEmpty);
+    expect(
+      (await shelfOf('someone-else', 'birthdays').get()).docs,
+      hasLength(1),
+    );
     expect((await shelfOf('u1', 'financeMonths').get()).docs, isEmpty);
   });
 

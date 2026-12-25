@@ -24,7 +24,6 @@ void main() {
         categoryRepositoryProvider.overrideWithValue(
           RecordingCategoryRepository([family], own: [book]),
         ),
-        migratedBirthdays,
         birthdayRepositoryProvider.overrideWithValue(
           RecordingBirthdayRepository(
             initial: const [
@@ -57,7 +56,6 @@ void main() {
         retry: (_, _) => null,
         overrides: [
           categoryRepositoryProvider.overrideWithValue(categories),
-          migratedBirthdays,
           birthdayRepositoryProvider.overrideWithValue(
             RecordingBirthdayRepository(),
           ),

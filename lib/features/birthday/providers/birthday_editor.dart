@@ -7,7 +7,6 @@ import 'package:an_ki/features/birthday/domain/birthday_draft.dart';
 import 'package:an_ki/features/birthday/domain/birthdays_added.dart';
 import 'package:an_ki/features/birthday/domain/reminder_lead.dart';
 import 'package:an_ki/features/birthday/providers/birthday_additions.dart';
-import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/contact_links.dart';
 import 'package:flutter/foundation.dart';
@@ -23,12 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// hors ligne. L'écran d'accueil écoute ce provider pour signaler un échec.
 class BirthdayEditor extends AsyncNotifier<void> {
   @override
-  FutureOr<void> build() {
-    // Écouté pour que ses écritures le trouvent résolu : Riverpod met en
-    // pause un provider que personne n'écoute, et le profil dont il dépend
-    // n'émettrait jamais.
-    ref.listen(legacyBirthdaysProvider, (_, _) {});
-  }
+  FutureOr<void> build() {}
 
   /// Crée [draft] et annonce l'ajout ([birthdayAdditionsProvider]) : qui,
   /// son id (pour ouvrir sa page), et si l'agenda était vide ; [announced]
@@ -50,10 +44,7 @@ class BirthdayEditor extends AsyncNotifier<void> {
             ),
           );
     }
-    return _write(
-      (repository, uid, legacy) =>
-          repository.createBirthday(uid, birthdayId, draft, legacy: legacy),
-    );
+    return _write((uid) => repository.createBirthday(uid, birthdayId, draft));
   }
 
   /// Crée plusieurs personnes d'un coup (une liste collée dans l'ajout en
@@ -61,6 +52,7 @@ class BirthdayEditor extends AsyncNotifier<void> {
   Future<void> createAll(List<BirthdayDraft> drafts) {
     if (drafts.isEmpty) return Future.value();
     if (drafts case [final draft]) return create(draft);
+    final repository = ref.read(birthdayRepositoryProvider);
     if (ref.read(currentUidProvider) != null) {
       ref
           .read(birthdayAdditionsProvider.notifier)
@@ -72,34 +64,30 @@ class BirthdayEditor extends AsyncNotifier<void> {
             ),
           );
     }
-    return _write(
-      (repository, uid, legacy) =>
-          repository.createBirthdays(uid, drafts, legacy: legacy),
-    );
+    return _write((uid) => repository.createBirthdays(uid, drafts));
   }
 
   Future<void> edit(String birthdayId, BirthdayDraft draft) => _write(
-    (repository, uid, legacy) =>
-        repository.updateBirthday(uid, birthdayId, draft, legacy: legacy),
+    (uid) => ref
+        .read(birthdayRepositoryProvider)
+        .updateBirthday(uid, birthdayId, draft),
   );
 
   /// Rappels propres à la personne : null suit le réglage par défaut, vide
   /// n'en envoie aucun.
   Future<void> setReminders(String birthdayId, Set<ReminderLead>? reminders) =>
       _write(
-        (repository, uid, legacy) => repository.updateReminders(
-          uid,
-          birthdayId,
-          reminders,
-          legacy: legacy,
-        ),
+        (uid) => ref
+            .read(birthdayRepositoryProvider)
+            .updateReminders(uid, birthdayId, reminders),
       );
 
   /// Message de vœu propre à la personne, déjà normalisé
   /// (`customWishMessage`) : null prend le message par défaut.
   Future<void> setWishMessage(String birthdayId, String? message) => _write(
-    (repository, uid, legacy) =>
-        repository.updateWishMessage(uid, birthdayId, message, legacy: legacy),
+    (uid) => ref
+        .read(birthdayRepositoryProvider)
+        .updateWishMessage(uid, birthdayId, message),
   );
 
   /// Supprime [birthdayId]. [uid] est le compte connecté quand la suppression
@@ -130,47 +118,31 @@ class BirthdayEditor extends AsyncNotifier<void> {
       );
     }
     await _write(
-      (repository, uid, legacy) =>
-          repository.deleteBirthday(uid, birthdayId, legacy: legacy),
+      (uid) =>
+          ref.read(birthdayRepositoryProvider).deleteBirthday(uid, birthdayId),
     );
   }
 
   /// Marque souhaité l'anniversaire de [year] (`BirthdayWishes.wishYear`).
   Future<void> markWished(String birthdayId, int year) => _write(
-    (repository, uid, legacy) =>
-        repository.markWished(uid, birthdayId, year, legacy: legacy),
+    (uid) =>
+        ref.read(birthdayRepositoryProvider).markWished(uid, birthdayId, year),
   );
 
   /// Annule [markWished].
   Future<void> unmarkWished(String birthdayId, int year) => _write(
-    (repository, uid, legacy) =>
-        repository.unmarkWished(uid, birthdayId, year, legacy: legacy),
+    (uid) => ref
+        .read(birthdayRepositoryProvider)
+        .unmarkWished(uid, birthdayId, year),
   );
 
-  /// Exécute une écriture pour l'utilisateur courant, là où sont ses
-  /// anniversaires ([legacyBirthdaysProvider], déjà connu dès que la liste
-  /// s'affiche), et publie son issue. Hors session, ne fait rien (comme l'UI
-  /// avant elle).
-  /// Le dépôt est lu avant l'attente : l'écran a pu se fermer entre-temps.
-  Future<void> _write(
-    Future<void> Function(
-      BirthdayRepository repository,
-      String uid,
-      bool legacy,
-    )
-    write,
-  ) async {
+  /// Exécute une écriture pour l'utilisateur courant et publie son issue.
+  /// Hors session, ne fait rien (comme l'UI avant elle).
+  Future<void> _write(Future<void> Function(String uid) write) async {
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
-    final repository = ref.read(birthdayRepositoryProvider);
-    // Pendant le passage du compte (M10), attend son issue.
-    final legacy = ref
-        .read(birthdayMigrationPassesProvider)
-        .legacyFor(uid, ref.read(legacyBirthdaysProvider.future));
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(
-      () async => write(repository, uid, await legacy),
-    );
+    final result = await AsyncValue.guard(() => write(uid));
     // Le provider a pu être libéré pendant l'attente (écran fermé).
     if (ref.mounted) state = result;
   }

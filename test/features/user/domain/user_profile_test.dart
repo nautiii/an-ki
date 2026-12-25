@@ -85,28 +85,5 @@ void main() {
       );
       expect(const UserProfile(id: '1', name: 'Q', surname: ''), isNot(a));
     });
-
-    test('compares the migrations by value, in any order', () {
-      const a = UserProfile(
-        id: '1',
-        name: 'Q',
-        surname: '',
-        migrations: {'m10', 'm11'},
-      );
-      const b = UserProfile(
-        id: '1',
-        name: 'Q',
-        surname: '',
-        migrations: {'m11', 'm10'},
-      );
-
-      expect(b, a);
-      expect(b.hashCode, a.hashCode);
-      expect(
-        const UserProfile(id: '1', name: 'Q', surname: '', migrations: {'m10'}),
-        isNot(a),
-      );
-      expect(const UserProfile(id: '1', name: 'Q', surname: ''), isNot(a));
-    });
   });
 }

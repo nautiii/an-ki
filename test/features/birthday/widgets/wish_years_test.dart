@@ -35,7 +35,6 @@ void main() {
       overrides: [
         clockProvider.overrideWithValue(() => today),
         currentUidProvider.overrideWithValue('fake-uid'),
-        migratedBirthdays,
         birthdayRepositoryProvider.overrideWithValue(repository),
       ],
     );

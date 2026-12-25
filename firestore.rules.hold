@@ -1,0 +1,8 @@
+M10b: these rules close the top-level `birthday`, deploy them only once every device runs an APK without the old birthdays path
+Hold on deploying firestore.rules to an-ki-9b02b, read by .claude/hooks/guard-git.sh.
+
+Why: the installed app (M10 release N) still reads `birthday` for an account without the `m10`
+marker and when the account is deleted; deployed before it is replaced, its account deletion
+fails on a refused query.
+Lift: once firebase skill references/console.md §12 steps 1 to 2 are done, delete this file
+(commit it), then deploy (step 3).

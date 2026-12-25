@@ -5,7 +5,7 @@ service cloud.firestore {
 
     // Transfert d'un invité vers un compte Google existant (B5.5) : l'invité
     // marque ses documents de l'adresse de ce compte (`transferTo`), puis s'y
-    // connecte ; ce compte, adresse vérifiée, les reprend ou les efface. Sans
+    // connecte ; ce compte, adresse vérifiée, les efface une fois copiés. Sans
     // cela, ils resteraient orphelins sous un uid que plus personne n'ouvre.
     // Un compte anonyme n'a pas d'adresse : la condition échoue, donc refuse.
     // Casse ignorée : l'adresse de Google Sign-In et celle du jeton peuvent
@@ -14,14 +14,6 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.email_verified == true
         && data.transferTo.lower() == request.auth.token.email.lower();
-    }
-
-    // Reprise d'un document marqué : il passe au compte qui le reprend et
-    // perd sa marque, pour ne plus être réclamable.
-    function isTakenOver(data) {
-      return isMarkedFor(data)
-        && request.resource.data.uid == request.auth.uid
-        && !('transferTo' in request.resource.data);
     }
 
     // Enveloppe de Finances (D20) : un document scellé sur le téléphone,
@@ -62,8 +54,7 @@ service cloud.firestore {
         allow delete: if isMarkedFor(resource.data);
       }
 
-      // Anniversaires (M10), réservés à leur propriétaire : ils quittent la
-      // collection `birthday`, propriétaire par champ. Comme l'étagère, le
+      // Anniversaires, réservés à leur propriétaire. Comme l'étagère, le
       // compte qui reprend un invité copie sous son propre chemin, puis
       // efface les fiches que l'invité lui a marquées.
       match /birthdays/{birthdayId} {
@@ -98,24 +89,6 @@ service cloud.firestore {
           && settingsId == 'main'
           && isSealed(request.resource.data);
       }
-    }
-
-    // Anniversaires d'avant M10 : le propriétaire est le champ `uid`. Lus et
-    // copiés sous `user/{uid}/birthdays` par l'app, fermés une fois tous les
-    // comptes passés.
-    match /birthday/{birthdayId} {
-      allow read: if request.auth != null
-        && resource.data.uid == request.auth.uid;
-      allow delete: if request.auth != null
-        && (resource.data.uid == request.auth.uid || isMarkedFor(resource.data));
-      // Une mise à jour ne peut pas changer le propriétaire du document, sauf
-      // la reprise d'un document marqué.
-      allow update: if request.auth != null
-        && ((resource.data.uid == request.auth.uid
-            && request.resource.data.uid == resource.data.uid)
-          || isTakenOver(resource.data));
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid;
     }
 
     // Groupes prédéfinis, communs à tous : lus par tout utilisateur connecté,

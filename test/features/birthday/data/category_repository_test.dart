@@ -122,34 +122,21 @@ void main() {
       expect(left.docs.map((doc) => doc.id), ['b']);
     });
 
-    CollectionReference<Map<String, dynamic>> birthdays({
-      bool legacy = false,
-    }) => legacy
-        ? firestore.collection('birthday')
-        : firestore.collection('user').doc('u1').collection('birthdays');
+    CollectionReference<Map<String, dynamic>> birthdays() =>
+        firestore.collection('user').doc('u1').collection('birthdays');
 
-    Future<String> person(
-      List<String> categories, {
-      bool legacy = false,
-    }) async => (await birthdays(legacy: legacy).add({
-      if (legacy) ...{
-        'uid': 'u1',
-        'date': Timestamp.fromDate(DateTime(1990)),
-      } else ...{
-        'day': 1,
-        'month': 1,
-        'year': 1990,
-      },
-      'name': 'P',
-      'surname': '',
-      'categories': categories,
-    })).id;
+    Future<String> person(List<String> categories) async =>
+        (await birthdays().add({
+          'name': 'P',
+          'surname': '',
+          'day': 1,
+          'month': 1,
+          'year': 1990,
+          'categories': categories,
+        })).id;
 
-    Future<List<dynamic>> categoriesOf(
-      String id, {
-      bool legacy = false,
-    }) async =>
-        (await birthdays(legacy: legacy).doc(id).get()).data()!['categories']
+    Future<List<dynamic>> categoriesOf(String id) async =>
+        (await birthdays().doc(id).get()).data()!['categories']
             as List<dynamic>;
 
     test('deleteCategory drops the group from its carriers only', () async {
@@ -164,24 +151,6 @@ void main() {
       expect(await categoriesOf(lea), ['family']);
       expect(await categoriesOf(tom), isEmpty);
       expect(await categoriesOf(other), ['book']);
-    });
-
-    test('deleteCategory updates the old birthdays before M10', () async {
-      await own('u1').doc('book').set({'name': 'Livres', 'icon': 1});
-      final old = await person(['book', 'family'], legacy: true);
-      final fresh = await person(['book']);
-
-      await repository.deleteCategory(
-        'u1',
-        'book',
-        carriers: [old],
-        legacyBirthdays: true,
-      );
-
-      expect(await categoriesOf(old, legacy: true), ['family']);
-      // Rien sous user/ : le porteur ancien n'y existe pas.
-      expect(await categoriesOf(fresh), ['book']);
-      expect((await birthdays().get()).docs, hasLength(1));
     });
 
     test('deleteCategory without carriers only erases the group', () async {

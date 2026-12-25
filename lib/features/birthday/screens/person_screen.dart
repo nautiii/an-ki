@@ -72,10 +72,7 @@ class PersonScreen extends ConsumerWidget {
         title: l10n.personErrorTitle,
         message: l10n.errorNetwork,
         actionLabel: l10n.retry,
-        // L'erreur peut venir du profil, qui dit où lire (M10).
-        onAction: () => ref
-          ..invalidate(legacyBirthdaysProvider)
-          ..invalidate(birthdaysProvider),
+        onAction: () => ref.invalidate(birthdaysProvider),
       ),
       AsyncValue(hasValue: true, :final value)
           when value != null && linksRead =>

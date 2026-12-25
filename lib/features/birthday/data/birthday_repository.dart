@@ -12,10 +12,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Anniversaires d'un compte : `user/{uid}/birthdays`, propriétaire par le
-/// chemin (M10). Tant que le compte n'y est pas passé (`legacy`), l'ancienne
-/// collection `birthday`, dont les documents portent le `uid` de leur
-/// propriétaire (chaque requête filtre dessus) ; l'appelant sait où en est
-/// le compte (`legacyBirthdaysProvider`).
+/// chemin.
 ///
 /// Convertit documents ↔ domaine, photo base64 comprise. Ni logique métier,
 /// ni texte d'UI, ni état.
@@ -24,64 +21,37 @@ class BirthdayRepository {
 
   final FirebaseFirestore _firestore;
 
-  /// Anniversaires de [uid] depuis M10.
   CollectionReference<Map<String, dynamic>> _own(String uid) =>
       _firestore.collection('user').doc(uid).collection('birthdays');
 
-  /// Ancienne collection, d'avant M10 : propriétaire par le champ `uid`.
-  CollectionReference<Map<String, dynamic>> get _legacy =>
-      _firestore.collection('birthday');
-
-  /// Tous les anniversaires de [uid], là où ils sont.
-  Query<Map<String, dynamic>> _all(String uid, {required bool legacy}) =>
-      legacy ? _legacy.where('uid', isEqualTo: uid) : _own(uid);
-
-  /// L'anniversaire [birthdayId] de [uid], là où il est.
-  DocumentReference<Map<String, dynamic>> _doc(
-    String uid,
-    String birthdayId, {
-    required bool legacy,
-  }) => legacy ? _legacy.doc(birthdayId) : _own(uid).doc(birthdayId);
-
   /// Anniversaires de [uid] en temps réel. Un document sans date lisible est
   /// ignoré plutôt que de faire échouer toute la liste.
-  Stream<List<Birthday>> watchBirthdays(String uid, {bool legacy = false}) =>
-      _all(
-        uid,
-        legacy: legacy,
-      ).snapshots().map((snapshot) => _birthdaysFrom(snapshot, legacy: legacy));
+  Stream<List<Birthday>> watchBirthdays(String uid) =>
+      _own(uid).snapshots().map(_birthdaysFrom);
 
   /// Id d'un nouvel anniversaire, tiré sur place : l'app le connaît sans
-  /// attendre le serveur, hors ligne compris. Le même aux deux chemins.
-  String newBirthdayId() => _legacy.doc().id;
+  /// attendre le serveur, hors ligne compris.
+  String newBirthdayId() => _firestore.collection('user').doc().id;
 
   /// Crée l'anniversaire [birthdayId] ([newBirthdayId]) : `set`, pour qu'une
   /// nouvelle tentative ne le double pas.
   Future<void> createBirthday(
     String uid,
     String birthdayId,
-    BirthdayDraft draft, {
-    bool legacy = false,
-  }) => _doc(
-    uid,
-    birthdayId,
-    legacy: legacy,
-  ).set(_draftToMap(draft, uid: uid, legacy: legacy, update: false));
+    BirthdayDraft draft,
+  ) => _own(uid).doc(birthdayId).set(_draftToMap(draft, update: false));
 
   /// Crée plusieurs anniversaires (import de contacts), par lots d'écritures
   /// envoyés d'un coup : Firestore les applique au cache local immédiatement,
   /// le Future attend le serveur.
-  Future<void> createBirthdays(
-    String uid,
-    List<BirthdayDraft> drafts, {
-    bool legacy = false,
-  }) => _firestore.writeInBatches(
-    drafts,
-    (batch, draft) => batch.set(
-      _doc(uid, newBirthdayId(), legacy: legacy),
-      _draftToMap(draft, uid: uid, legacy: legacy, update: false),
-    ),
-  );
+  Future<void> createBirthdays(String uid, List<BirthdayDraft> drafts) =>
+      _firestore.writeInBatches(
+        drafts,
+        (batch, draft) => batch.set(
+          _own(uid).doc(newBirthdayId()),
+          _draftToMap(draft, update: false),
+        ),
+      );
 
   /// Remplace les champs saisis ; la photo n'est réécrite que si le brouillon
   /// en apporte une nouvelle. Les rappels et le message de vœu propres restent
@@ -89,22 +59,16 @@ class BirthdayRepository {
   Future<void> updateBirthday(
     String uid,
     String birthdayId,
-    BirthdayDraft draft, {
-    bool legacy = false,
-  }) => _doc(
-    uid,
-    birthdayId,
-    legacy: legacy,
-  ).update(_draftToMap(draft, uid: uid, legacy: legacy, update: true));
+    BirthdayDraft draft,
+  ) => _own(uid).doc(birthdayId).update(_draftToMap(draft, update: true));
 
   /// Rappels propres à la personne : null revient au réglage par défaut
   /// (champ effacé), vide n'en envoie aucun.
   Future<void> updateReminders(
     String uid,
     String birthdayId,
-    Set<ReminderLead>? reminders, {
-    bool legacy = false,
-  }) => _doc(uid, birthdayId, legacy: legacy).update({
+    Set<ReminderLead>? reminders,
+  ) => _own(uid).doc(birthdayId).update({
     'reminders': switch (reminders) {
       final leads? => _remindersToList(leads),
       null => FieldValue.delete(),
@@ -116,101 +80,47 @@ class BirthdayRepository {
   Future<void> updateWishMessage(
     String uid,
     String birthdayId,
-    String? message, {
-    bool legacy = false,
-  }) => _doc(
-    uid,
-    birthdayId,
-    legacy: legacy,
-  ).update({'wishMessage': message ?? FieldValue.delete()});
+    String? message,
+  ) =>
+      _own(uid)
+          .doc(birthdayId)
+          .update({'wishMessage': message ?? FieldValue.delete()});
 
   /// Marque l'anniversaire de [year] souhaité. `arrayUnion` n'ajoute l'année
   /// qu'une fois et ne touche à aucun autre champ ; la propriété du document
   /// est vérifiée par les règles Firestore.
-  Future<void> markWished(
-    String uid,
-    String birthdayId,
-    int year, {
-    bool legacy = false,
-  }) => _doc(uid, birthdayId, legacy: legacy).update({
-    'wishedYears': FieldValue.arrayUnion([year]),
-  });
+  Future<void> markWished(String uid, String birthdayId, int year) =>
+      _own(uid).doc(birthdayId).update({
+        'wishedYears': FieldValue.arrayUnion([year]),
+      });
 
   /// Retire [year] des années souhaitées (« Annuler »).
-  Future<void> unmarkWished(
-    String uid,
-    String birthdayId,
-    int year, {
-    bool legacy = false,
-  }) => _doc(uid, birthdayId, legacy: legacy).update({
-    'wishedYears': FieldValue.arrayRemove([year]),
-  });
+  Future<void> unmarkWished(String uid, String birthdayId, int year) =>
+      _own(uid).doc(birthdayId).update({
+        'wishedYears': FieldValue.arrayRemove([year]),
+      });
 
   /// Supprime un anniversaire. La propriété du document est vérifiée par les
   /// règles Firestore : pas de lecture préalable, qui retarderait l'écriture.
-  Future<void> deleteBirthday(
-    String uid,
-    String birthdayId, {
-    bool legacy = false,
-  }) => _doc(uid, birthdayId, legacy: legacy).delete();
+  Future<void> deleteBirthday(String uid, String birthdayId) =>
+      _own(uid).doc(birthdayId).delete();
 
   /// Anniversaires de [uid] lus une fois (le serveur, ou le cache hors ligne).
-  Future<List<Birthday>> fetchBirthdays(
-    String uid, {
-    bool legacy = false,
-  }) async =>
-      _birthdaysFrom(await _all(uid, legacy: legacy).get(), legacy: legacy);
-
-  /// Copie sous `user/{uid}/birthdays` (M10) les anniversaires que [uid] a
-  /// encore dans l'ancienne collection, aux mêmes ids, sauf ceux déjà
-  /// copiés. Une fiche déjà au nouveau chemin peut y avoir changé (un autre
-  /// appareil, une reprise d'invité) : elle n'est jamais écrasée, et
-  /// refaite, la copie n'écrit rien. Lus sur le serveur : hors ligne, échoue
-  /// avant d'écrire (le cache peut être partiel). Les anciens restent, de
-  /// quoi revenir en arrière.
-  ///
-  /// Rend la main les lectures faites et les fiches écrites dans le cache :
-  /// le nombre copié, et l'accusé du serveur à attendre ([acknowledged]).
-  Future<({int copied, Future<void> acknowledged})> copyLegacyBirthdays(
-    String uid,
-  ) async {
-    const server = GetOptions(source: Source.server);
-    final legacy = await _legacy.where('uid', isEqualTo: uid).get(server);
-    final copied = {
-      for (final doc in (await _own(uid).get(server)).docs) doc.id,
-    };
-    final copies = [
-      for (final doc in legacy.docs)
-        if (!copied.contains(doc.id))
-          if (_migrated(doc.data()) case final data?) (id: doc.id, data: data),
-    ];
-    // Documents entiers, photos comprises : des lots plus petits.
-    final acknowledged = _firestore.writeInBatches(
-      copies,
-      (batch, copy) => batch.set(_own(uid).doc(copy.id), copy.data),
-      perBatch: BatchedWrites.wholeDocumentsPerBatch,
-    );
-    return (copied: copies.length, acknowledged: acknowledged);
-  }
+  Future<List<Birthday>> fetchBirthdays(String uid) async =>
+      _birthdaysFrom(await _own(uid).get());
 
   /// Marque les anniversaires de [uid], un invité, pour le compte Google
   /// [email] qui va les reprendre ([takeOver]), et les renvoie. Lus sur le
   /// serveur : hors ligne, échoue avant d'écrire ; le Future attend l'accusé
   /// du serveur, la marque doit y être avant que la session change.
-  Future<List<Birthday>> markForTransfer(
-    String uid,
-    String email, {
-    bool legacy = false,
-  }) async {
-    final snapshot = await _all(
-      uid,
-      legacy: legacy,
-    ).get(const GetOptions(source: Source.server));
+  Future<List<Birthday>> markForTransfer(String uid, String email) async {
+    final snapshot = await _own(uid)
+        .get(const GetOptions(source: Source.server));
     await _firestore.writeInBatches(
       snapshot.docs,
       (batch, doc) => batch.update(doc.reference, {'transferTo': email}),
     );
-    return _birthdaysFrom(snapshot, legacy: legacy);
+    return _birthdaysFrom(snapshot);
   }
 
   /// Reprend pour [uid] des anniversaires que l'invité [guestUid] a marqués
@@ -219,9 +129,8 @@ class BirthdayRepository {
   /// `user/{uid}/birthdays`, aux mêmes ids, avec les groupes donnés ; les
   /// fiches gardées de [fills], copiées ou déjà au compte, reçoivent ce que
   /// leurs doublons leur apportent ; puis les fiches de l'invité, copiées ou
-  /// en double ([duplicates]), sont effacées, là où il les avait
-  /// ([guestLegacy]). Les copies d'abord, jusqu'à l'accusé du serveur : un
-  /// échec n'efface rien.
+  /// en double ([duplicates]), sont effacées. Les copies d'abord,
+  /// jusqu'à l'accusé du serveur : un échec n'efface rien.
   Future<void> takeOver(
     String uid, {
     required String guestUid,
@@ -229,7 +138,6 @@ class BirthdayRepository {
     required Map<String, List<String>> moves,
     required Iterable<String> duplicates,
     Map<String, BirthdayFill> fills = const {},
-    bool guestLegacy = false,
   }) async {
     final guest = {
       for (final birthday in guestBirthdays) birthday.id: birthday,
@@ -257,22 +165,21 @@ class BirthdayRepository {
     await _firestore.writeInBatches([
       ...moved.keys,
       ...duplicates,
-    ], (batch, id) => batch.delete(_doc(guestUid, id, legacy: guestLegacy)));
+    ], (batch, id) => batch.delete(_own(guestUid).doc(id)));
   }
 
-  /// Efface tous les anniversaires de [uid] (suppression du compte), aux
-  /// deux chemins, par lots d'écritures : un gros import de contacts dépasse
-  /// vite la limite d'un lot. Lu sur le serveur : hors ligne, l'effacement
+  /// Efface tous les anniversaires de [uid] (suppression du compte), par
+  /// lots d'écritures : un gros import de contacts dépasse vite la limite
+  /// d'un lot. Lu sur le serveur : hors ligne, l'effacement
   /// échoue avant de commencer (le cache peut être partiel, et ses écritures
   /// n'aboutiraient pas).
   Future<void> deleteAllUserBirthdays(String uid) async {
-    const server = GetOptions(source: Source.server);
-    final own = await _own(uid).get(server);
-    final legacy = await _legacy.where('uid', isEqualTo: uid).get(server);
-    await _firestore.writeInBatches([
-      ...own.docs,
-      ...legacy.docs,
-    ], (batch, doc) => batch.delete(doc.reference));
+    final snapshot = await _own(uid)
+        .get(const GetOptions(source: Source.server));
+    await _firestore.writeInBatches(
+      snapshot.docs,
+      (batch, doc) => batch.delete(doc.reference),
+    );
   }
 }
 
@@ -282,17 +189,13 @@ final birthdayRepositoryProvider = Provider<BirthdayRepository>(
 
 // Conversion Firestore ↔ domaine : privée au data layer. Lecture tolérante
 // (champ absent → valeur par défaut) pour survivre aux anciens documents.
-List<Birthday> _birthdaysFrom(
-  QuerySnapshot<Map<String, dynamic>> snapshot, {
-  required bool legacy,
-}) => [for (final doc in snapshot.docs) ?_birthdayFromDoc(doc, legacy: legacy)];
+List<Birthday> _birthdaysFrom(QuerySnapshot<Map<String, dynamic>> snapshot) => [
+  for (final doc in snapshot.docs) ?_birthdayFromDoc(doc),
+];
 
-Birthday? _birthdayFromDoc(
-  DocumentSnapshot<Map<String, dynamic>> doc, {
-  required bool legacy,
-}) {
+Birthday? _birthdayFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
   final data = doc.data() ?? const <String, dynamic>{};
-  final date = legacy ? _legacyDateFrom(data) : _dateFrom(data);
+  final date = _dateFrom(data);
   if (date == null) return null;
   return Birthday(
     id: doc.id,
@@ -317,7 +220,7 @@ Birthday? _birthdayFromDoc(
   );
 }
 
-/// Date de naissance d'un document M10 : `day` et `month`, `year` absent
+/// Date de naissance d'un document : `day` et `month`, `year` absent
 /// quand on l'ignore ; null si elle n'existe pas au calendrier.
 BirthDate? _dateFrom(Map<String, dynamic> data) {
   if ((data['day'], data['month']) case (final int day, final int month)) {
@@ -327,45 +230,11 @@ BirthDate? _dateFrom(Map<String, dynamic> data) {
     };
     if (month < 1 || month > 12 || day < 1) return null;
     // Sans année, une année bissextile : le 29 février existe.
-    if (day > DateTime(year ?? _unknownYear, month + 1, 0).day) return null;
+    if (day > DateTime(year ?? _leapYear, month + 1, 0).day) return null;
     return BirthDate(year: year, month: month, day: day);
   }
   return null;
 }
-
-/// Date de naissance d'un ancien document : minuit local d'un `date`, dont
-/// l'année ne compte pas si `yearKnown` est faux.
-BirthDate? _legacyDateFrom(Map<String, dynamic> data) {
-  if (data['date'] case final Timestamp timestamp) {
-    final date = timestamp.toDate();
-    // Absent des documents écrits avant l'année facultative : année connue.
-    final yearKnown = data['yearKnown'] as bool? ?? true;
-    return BirthDate(
-      year: yearKnown ? date.year : null,
-      month: date.month,
-      day: date.day,
-    );
-  }
-  return null;
-}
-
-/// Un ancien document dans la forme de M10 : la date en jour, mois et année,
-/// lue dans le fuseau du téléphone (le jour que l'app affichait) ; sans
-/// `uid` (le chemin le dit), `date`, `yearKnown` ni marque de transfert. Les
-/// autres champs passent tels quels. Null sans date : l'app ne le montrait
-/// pas.
-Map<String, Object?>? _migrated(Map<String, dynamic> data) {
-  final date = _legacyDateFrom(data);
-  if (date == null) return null;
-  return {
-    for (final MapEntry(:key, :value) in data.entries)
-      if (!_legacyOnly.contains(key)) key: value,
-    ..._dateToMap(date),
-  };
-}
-
-/// Champs des anciens documents que la forme de M10 n'a plus.
-const _legacyOnly = {'uid', 'date', 'yearKnown', 'transferTo'};
 
 /// Rappels propres à la personne : absent (documents d'avant B6, ou réglage
 /// par défaut) → null ; un nom inconnu (version plus récente) est ignoré.
@@ -426,49 +295,24 @@ Uint8List? _decodePicture(String? encoded) {
   }
 }
 
-/// Année d'un ancien document dont l'année de naissance est inconnue :
-/// bissextile, pour que le 29 février tienne ; `yearKnown: false` dit de
-/// l'ignorer.
-const _unknownYear = 2000;
+/// Année bissextile où vérifier une date sans année : le 29 février existe.
+const _leapYear = 2000;
 
-/// Date de naissance dans la forme de M10 : `year` seulement s'il est connu.
+/// Date de naissance d'un document : `year` seulement s'il est connu.
 Map<String, int> _dateToMap(BirthDate date) => {
   'day': date.day,
   'month': date.month,
   'year': ?date.year,
 };
 
-/// Champs saisis d'un brouillon, à leur place. Ancien chemin : `date` à
-/// minuit local, `yearKnown` toujours écrit (une modification qui ajoute
-/// l'année doit effacer un `false` précédent : `update` ne touche que les
-/// champs donnés) et le `uid`. Nouveau chemin : jour, mois, et l'année, que
-/// la modification ([update]) efface quand elle n'est plus connue.
-Map<String, Object> _draftToMap(
-  BirthdayDraft draft, {
-  required String uid,
-  required bool legacy,
-  required bool update,
-}) => {
-  'name': draft.name.trim(),
-  'surname': draft.surname.trim(),
-  if (legacy) ...{
-    'date': Timestamp.fromDate(
-      DateTime(
-        draft.date.year ?? _unknownYear,
-        draft.date.month,
-        draft.date.day,
-      ),
-    ),
-    'yearKnown': draft.date.year != null,
-    'uid': uid,
-  } else ...{
-    'day': draft.date.day,
-    'month': draft.date.month,
-    if (draft.date.year case final year?)
-      'year': year
-    else if (update)
-      'year': FieldValue.delete(),
-  },
-  'categories': draft.categories,
-  if (draft.picture case final picture?) 'picture': base64Encode(picture),
-};
+/// Champs saisis d'un brouillon : la modification ([update]) efface l'année
+/// quand elle n'est plus connue (`update` ne touche que les champs donnés).
+Map<String, Object> _draftToMap(BirthdayDraft draft, {required bool update}) =>
+    {
+      'name': draft.name.trim(),
+      'surname': draft.surname.trim(),
+      ..._dateToMap(draft.date),
+      if (update && draft.date.year == null) 'year': FieldValue.delete(),
+      'categories': draft.categories,
+      if (draft.picture case final picture?) 'picture': base64Encode(picture),
+    };

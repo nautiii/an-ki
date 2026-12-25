@@ -8,7 +8,6 @@ import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/category_repository.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
-import 'package:an_ki/features/birthday/providers/birthday_migration.dart';
 import 'package:an_ki/features/birthday/screens/home_screen.dart';
 import 'package:an_ki/features/birthday/widgets/add_birthday_sheet.dart';
 import 'package:an_ki/features/ideas/providers/idea_data_hooks.dart';
@@ -82,10 +81,7 @@ final birthdaysModule = AppModule(
       final categories = ref.watch(categoryRepositoryProvider);
       final eraseIdeas = ref.watch(ideaDataEraserProvider);
       final contactLinks = ref.watch(contactLinkRepositoryProvider);
-      final migrations = ref.watch(birthdayMigrationPassesProvider);
       return (uid) async {
-        // Une copie de M10 en cours réécrirait des fiches après l'effacement.
-        await migrations.settle(uid);
         await birthdays.deleteAllUserBirthdays(uid);
         await categories.deleteAllUserCategories(uid);
         await eraseIdeas(uid);

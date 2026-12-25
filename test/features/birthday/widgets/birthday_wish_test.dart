@@ -55,7 +55,6 @@ void main() {
       overrides: [
         clockProvider.overrideWithValue(() => today),
         currentUidProvider.overrideWithValue('fake-uid'),
-        migratedBirthdays,
         birthdayRepositoryProvider.overrideWithValue(repository),
         shareServiceProvider.overrideWithValue(share),
         contactLinkRepositoryProvider.overrideWithValue(links),
@@ -284,7 +283,6 @@ void main() {
         overrides: [
           clockProvider.overrideWithValue(() => DateTime(2026, 12, 31)),
           currentUidProvider.overrideWithValue('fake-uid'),
-          migratedBirthdays,
           birthdayRepositoryProvider.overrideWithValue(repository),
           shareServiceProvider.overrideWithValue(share),
           contactLinkRepositoryProvider.overrideWithValue(links),
@@ -315,7 +313,6 @@ void main() {
         overrides: [
           clockProvider.overrideWithValue(() => DateTime(2026, 12, 31)),
           currentUidProvider.overrideWithValue('fake-uid'),
-          migratedBirthdays,
           birthdayRepositoryProvider.overrideWithValue(repository),
           shareServiceProvider.overrideWithValue(share),
           contactLinkRepositoryProvider.overrideWithValue(links),

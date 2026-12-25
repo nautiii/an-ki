@@ -470,9 +470,7 @@ void main() {
           users: profiles,
           shortcuts: FakeAppShortcutService(launch: 'scan'),
         );
-        // La liste attend aussi le profil, qui dit où la lire (M10) : son
-        // squelette respire sans fin, quelques frames suffisent.
-        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pumpAndSettle();
         expect(find.byType(BookScannerScreen), findsNothing);
 
         profiles.emit(booksOnProfile);
