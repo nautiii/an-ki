@@ -42,8 +42,8 @@ use `demo-anki`, which can't reach production).
 - **Firestore** (standard edition, offline persistence on): `user/{uid}` and its
   `birthdays`, `categories`, `ideas`, `bookSeries`, `bookVolumes`, `financeMonths` and
   `financeSettings` subcollections (Finances: envelopes sealed on the phone, `schema.md` §13);
-  the shared `category`. The older top-level `birthday` is out of the code
-  and closed by the rules (M10b, deployed 2026-12-26; `console.md` §12).
+  the shared `category`. The older top-level `birthday` is gone: out of
+  the code, closed by the rules and deleted (M10, 2026-12-26; `console.md` §12).
   Photos are base64 inside birthday documents.
 - **Files**: `firestore.rules`, `firestore.indexes.json` (a copy of production's),
   `firebase.json` (rules, indexes, emulator on port 8080), `test/firestore/firestore_rules_test.dart`

@@ -89,7 +89,7 @@ Decision 2026-11-04: no users besides the maintainer's devices, so the lazy in-a
   « Retirer de mes groupes », `UserRepository.removeCategory`, `UserProfile.categories`,
   `pickedIds`); the app neither reads nor writes `user.categories` any more.
 
-## 6. M10 — birthdays under `user/{uid}/birthdays` (release N 2026-12-21, N+1 2026-12-25)
+## 6. M10 — birthdays under `user/{uid}/birthdays` (done 2026-12-26)
 
 Decided 2026-12-21 (maintainer, defaults of the brief): consistency (every per-user collection
 under `user/{uid}`, simpler rules, takeover and deletion like the other modules) and a date
@@ -111,8 +111,8 @@ id — one switch per account. How it worked: `schema.md` §3 at 2e0b1c1.
   and no older APK afterwards — it would write to `birthday`, which N no longer reads.
 - **Release N+1** (M10b, 2026-12-25, the maintainer confirming that every account in use had
   moved, counts equal, N on every device): the old path, the copy and the marker are out of the
-  code; an account that never moved would show an empty list, its documents still in `birthday`.
-  The rules close `birthday` (deployed 2026-12-26); what the maintainer still does: `console.md` §12.
+  code. The rules close `birthday` (deployed 2026-12-26) and the maintainer deleted the collection
+  in the console the same day (`console.md` §12): no rollback is left.
 
 ## 7. Brief
 

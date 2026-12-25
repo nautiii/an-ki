@@ -52,8 +52,8 @@ Patterns with code: architecture skill, `references/patterns.md` §1–4; decisi
 ## Firestore layout and rules
 
 - New per-user collections live under `user/{uid}/<collection>`: isolation comes from the path.
-- Birthdays live in `user/{uid}/birthdays`; the older top-level `birthday` collection is out of
-  the code and closed by the rules (M10b, deployed 2026-12-26).
+- Birthdays live in `user/{uid}/birthdays`; the older top-level `birthday` collection is gone
+  (closed by the rules and deleted on 2026-12-26).
 - `category` documents are the predefined groups only (`predefined: true`), read-only for
   signed-in users and queried with that filter; groups live in
   `user/{uid}/categories` and are erased with the account (older shared groups: copied there by

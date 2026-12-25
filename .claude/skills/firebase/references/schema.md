@@ -76,8 +76,8 @@ Groups a user creates since 2026-10-24, plus the older ones copied from `categor
 ## 3. `user/{uid}/birthdays/{id}` — birthdays
 
 Moved from the older top-level `birthday/{id}` by step M10 (2026-12-21, rules 0463352;
-`migrations.md` §6): the app no longer reads or writes it (M10b), and the rules close it
-(deployed 2026-12-26, `console.md` §12).
+`migrations.md` §6): the app no longer reads or writes it (M10b), the rules close it and
+the collection is deleted (2026-12-26, `console.md` §12).
 Owner: the path. Rules: owner reads and writes; the marked address deletes a marked document
 (§10), as for `ideas`.
 

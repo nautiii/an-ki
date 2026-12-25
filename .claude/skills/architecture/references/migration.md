@@ -16,8 +16,7 @@ what you discover.
 
 Record a new one as a line (what, where, on which device); delete it once done.
 
-- M10b (2026-12-25), on the phone: install the APK — each account's list intact, a « ZZ Test »
-  birthday added, edited, wished and deleted.
+Nothing owed (2026-12-26).
 
 ## 2. Open debt
 
@@ -34,9 +33,7 @@ ux-ui backlog (`ux-backlog.md`), not here.
 
 Sizes: S < 1 h, M ≈ half a day, L ≈ a day (agent + review).
 
-### M10b — Close the older `birthday` collection · S · the maintainer
-The old path is out of the code (2026-12-25) and the rules close it (deployed 2026-12-26). Left:
-recount, then delete the collection in the console (firebase `references/console.md` §12).
+None left (M10 done, 2026-12-26).
 
 ## 4. How to run a step
 
