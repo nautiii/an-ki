@@ -16,10 +16,8 @@ what you discover.
 
 Record a new one as a line (what, where, on which device); delete it once done.
 
-- M10 release N (2026-12-21; rules deployed the same day), on the phone:
-  install the APK, open each account online once — its list intact, then a birthday added,
-  edited, wished and deleted, a group deleted, reminders still there; the console shows
-  `user/{uid}/birthdays` filled and `migrations: ['m10']` on the profile.
+- M10b (2026-12-25), on the phone: install the APK — each account's list intact, a « ZZ Test »
+  birthday added, edited, wished and deleted.
 
 ## 2. Open debt
 
@@ -36,20 +34,10 @@ ux-ui backlog (`ux-backlog.md`), not here.
 
 Sizes: S < 1 h, M ≈ half a day, L ≈ a day (agent + review).
 
-### M10b — Close the older `birthday` collection · M · system change, release N+1
-M10 release N (2026-12-21) moved birthdays to `user/{uid}/birthdays`, an account at a time
-(firebase `references/migrations.md` §6, `schema.md` §3). Once every account in use carries
-`migrations: ['m10']` (the maintainer checks in the console) and N runs on every device:
-- drop the old path from the code: the `legacy` flags of `BirthdayRepository` and
-  `CategoryRepository.deleteCategory`, `legacyBirthdaysProvider`, `copyLegacyBirthdays`,
-  `BirthdayMigration`, `BirthdayMigrationPasses` and their calls (`AppInitializer`,
-  `GuestMerge`, the writers' `legacyFor`, the eraser's `settle`), `perBatch` of the copy, the
-  old mapping, the `migratedBirthdays` test override; `deleteAllUserBirthdays` keeps only the
-  new path; the birthday list stops waiting for the profile;
-- close `birthday` in the rules, `isTakenOver` with it — narrower than the installed N, so a
-  `firestore.rules.hold` until N+1 is everywhere;
-- the maintainer deletes the `birthday` collection in the console (the rollback goes with it);
-  `UserProfile.migrations` may stay for the next migration.
+### M10b — Close the older `birthday` collection · S · the maintainer
+The old path is out of the code (2026-12-25) and the rules close it under `firestore.rules.hold`.
+Left, in order: firebase `references/console.md` §12 (counts, new APK everywhere, hold lifted and
+rules deployed, collection deleted).
 
 ## 4. How to run a step
 

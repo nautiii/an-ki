@@ -22,7 +22,7 @@ it is tested like any app code and needs no key. Either way, moving data is a **
 | Change | Migration? | How |
 |--------|-----------|-----|
 | New optional field | no | tolerant read with a default, written from now on |
-| New field whose default suits old documents | no | the default lives in the mapper (`yearKnown` absent → `true`) |
+| New field whose default suits old documents | no | the default lives in the mapper (`quickAdd` absent → `false`) |
 | Replace a field | not always | write the new one and delete the old on the next write (`themeMode` replacing `isDark`); read both until no old document can remain |
 | Rename or retype a field everywhere | yes | dual read, write the new shape, clean up later |
 | Move documents to another path | yes | lazy copy with the same ids, dual read, rules for both paths during the overlap |
@@ -44,7 +44,7 @@ For data the user owns and the rules let them read in the old place and write in
 - **The copy** is a repository method: same document ids, `set` (never `add`, so a retry can't
   duplicate), batches of ≤ 500 (`writeInBatches`), idempotent — run twice, nothing changes.
 - **When**: in `app/bootstrap`, once the session exists (`currentUidProvider` non-null), at most
-  once per session. A marker on the profile (a `migrations` list; no such field exists in
+  once per session. A marker on the profile (the `migrations` list M10 used, 3f5b404; no longer in
   `lib/`) would save the check when it costs many reads; skip it when the check is cheap.
 - **Offline**: the writes wait in Firestore's cache; idempotency lets the next session finish
   the job if the app stops first.
@@ -89,12 +89,12 @@ Decision 2026-11-04: no users besides the maintainer's devices, so the lazy in-a
   « Retirer de mes groupes », `UserRepository.removeCategory`, `UserProfile.categories`,
   `pickedIds`); the app neither reads nor writes `user.categories` any more.
 
-## 6. M10 — birthdays under `user/{uid}/birthdays` (release N done 2026-12-21)
+## 6. M10 — birthdays under `user/{uid}/birthdays` (release N 2026-12-21, N+1 2026-12-25)
 
 Decided 2026-12-21 (maintainer, defaults of the brief): consistency (every per-user collection
 under `user/{uid}`, simpler rules, takeover and deletion like the other modules) and a date
 without timezone; no sharing in view; only the maintainer's devices, so no dual read merged by
-id — one switch per account. How it works: `schema.md` §3.
+id — one switch per account. How it worked: `schema.md` §3 at 2e0b1c1.
 - `birthday/{id}` → `user/{uid}/birthdays/{id}`, same ids; owner by path, the `uid` field and
   filter go; the date becomes `day`, `month` and an optional `year`, read from the old timestamp
   in the device's timezone.
@@ -109,11 +109,10 @@ id — one switch per account. How it works: `schema.md` §3.
   (reinstall the previous APK; what was typed since the switch is lost).
 - **Maintainer, after N**: install N on every device in use, open each account online once,
   and no older APK afterwards — it would write to `birthday`, which N no longer reads.
-- **Release N+1** (`architecture/references/migration.md` §3): drop the old path from the code
-  (the `legacy` flags, `legacyBirthdaysProvider`, `BirthdayMigration`, the marker check), close
-  `birthday` in the rules (with `isTakenOver`; a hold until N+1 is everywhere), and the
-  maintainer deletes the `birthday` collection in the console once every account carries the
-  marker.
+- **Release N+1** (M10b, 2026-12-25, the maintainer confirming that every account in use had
+  moved, counts equal, N on every device): the old path, the copy and the marker are out of the
+  code; an account that never moved would show an empty list, its documents still in `birthday`.
+  The rules close `birthday` under a hold; what the maintainer still does: `console.md` §12.
 
 ## 7. Brief
 

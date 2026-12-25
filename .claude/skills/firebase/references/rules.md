@@ -20,9 +20,8 @@ change like a schema change: test first, prove it in the emulator, deploy delibe
 |------|------|--------|--------|--------|
 | `user/{uid}` | owner | owner | owner | owner, or its marked address |
 | `user/{uid}/categories/{id}` | owner | owner | owner | owner, or its marked address |
-| `user/{uid}/birthdays/{id}` (M10), `user/{uid}/bookSeries/{id}`, `user/{uid}/bookVolumes/{id}`, `user/{uid}/ideas/{id}` | owner | owner | owner | owner, or its marked address |
+| `user/{uid}/birthdays/{id}`, `user/{uid}/bookSeries/{id}`, `user/{uid}/bookVolumes/{id}`, `user/{uid}/ideas/{id}` | owner | owner | owner | owner, or its marked address |
 | `user/{uid}/financeMonths/{yyyy-MM}`, `user/{uid}/financeSettings/main` | owner | owner, the sealed envelope only (`isSealed`: exact keys, `v == 1`, 12-byte `nonce`, `ct` 16 to 900 000 bytes) and that id | same | owner |
-| `birthday/{id}` (accounts not moved by M10 yet) | `resource.data.uid` = caller | `request.resource.data.uid` = caller | owner, `uid` unchanged; or its marked address, taking it (`uid` its own, mark removed) | owner, or its marked address |
 | `category/{id}` | signed-in, `resource.data.predefined == true` | nobody | nobody | nobody |
 | anything else | nobody | nobody | nobody | nobody |
 
@@ -33,7 +32,9 @@ Deploys: the rules of the older shared groups on 2026-11-04; the ux B5.5 rules (
 2026-11-05; the `bookSeries` and `bookVolumes` rules (Livres step 6, 2026-11-09) by the
 maintainer, confirmed 2026-11-23; the Finances rules (D20, 5310034) on 2026-12-09, once on
 `main`; the gift ideas rules (ux B4 step 1a, 65d2f78) by the maintainer, confirmed 2026-12-13;
-the `user/{uid}/birthdays` rules (M10, 0463352) by an agent on 2026-12-21.
+the `user/{uid}/birthdays` rules (M10, 0463352) by an agent on 2026-12-21. Held: the
+closing of the older `birthday` (M10b, `console.md` §12) — until then production still opens it
+to its owner.
 
 `test/firestore/firestore_rules_test.dart` is the executable version of this table: when they
 disagree, the tests win and this table gets fixed.
@@ -44,10 +45,10 @@ disagree, the tests win and this table gets fixed.
    `allow read, write: if true`, no `request.time` deadline left from a quick start.
 2. **Ownership by path for new data.** `user/{uid}/<collection>/{id}` with
    `request.auth.uid == userId`: one condition, no field to forge, queries need no filter.
-3. **Ownership by field for the legacy top-level collection** (`birthday`, read and copied by
-   the app until every account has moved under `user/{uid}/birthdays`, M10; closed after):
-   read and delete check `resource.data.uid`; create checks `request.resource.data.uid`; update
-   checks both and pins the owner (`request.resource.data.uid == resource.data.uid`).
+3. **Ownership by field only when the path can't carry it** (none today: `birthday` was the last,
+   closed by M10b): read and delete check `resource.data.uid`; create checks
+   `request.resource.data.uid`; update checks both and pins the owner
+   (`request.resource.data.uid == resource.data.uid`).
 4. **Split `write`** into `create`, `update`, `delete` as soon as their conditions differ — the
    owner pin only makes sense on update.
 5. **Rules are not filters.** A query is allowed only if every document it could return is
@@ -64,7 +65,7 @@ disagree, the tests win and this table gets fixed.
    abuse ever shows up).
 8. **No `get()`/`exists()` in hot paths.** Each costs a document read per request, and on a
    query per evaluation; prefer ownership in the path or in the document itself.
-9. **Functions when a condition carries a concept** (`isMarkedFor`, `isTakenOver`); the owner
+9. **Functions when a condition carries a concept** (`isMarkedFor`, `isSealed`); the owner
    checks stay inline (`request.auth != null && request.auth.uid == userId`). Comments in French.
 
 ## 3. Testing in the emulator
@@ -86,8 +87,8 @@ the rules) and throws on anything else (a malformed request is a test bug, not a
 | a query or collection stream | `canQuery(uid, collectionPath, whereField:, isEqualTo:, orderByDescending:)` |
 
 Writing tests:
-- One `group` per path, named after it (`birthday/{id}`); tests say what the rule guarantees
-  (« is listed only through the owner filter »).
+- One `group` per path, named after it (`books/{id}`); tests say what the rule guarantees
+  (« is closed, even to its owner »).
 - For every access path a repository uses: the owner allowed, another user refused, a
   signed-out caller refused. For field ownership: create with someone else's `uid`, update
   changing `uid`, a query without the filter.
@@ -97,7 +98,7 @@ Writing tests:
 
 Running: `& .\scripts\test_firestore_rules.ps1` from the PowerShell tool or the Terminal panel
 (from Bash: `powershell.exe -NoProfile -File scripts/test_firestore_rules.ps1`). Arguments go to
-`flutter test` (`--plain-name "never changes owner"`). The script finds Java 21+, applies the
+`flutter test` (`--plain-name "stay out of reach"`). The script finds Java 21+, applies the
 MSIX workaround in Claude's shells, starts the emulator on `demo-anki`, runs `test/firestore/`,
 and stops it; exit code 0 means all green. Plain `flutter test` skips these tests.
 
@@ -117,7 +118,7 @@ in place: the maintainer works in the same tree):
 ```powershell
 $work = "<scratchpad>\rules-mutation"   # a folder outside the repo
 New-Item -ItemType Directory -Force $work | Out-Null
-$rules = [IO.File]::ReadAllText("$PWD\firestore.rules") -replace '&& request\.resource\.data\.uid == resource\.data\.uid', ''
+$rules = [IO.File]::ReadAllText("$PWD\firestore.rules") -replace '&& request\.auth\.token\.email_verified == true', ''
 # WriteAllText : UTF-8 sans BOM. Set-Content -Encoding utf8 (PowerShell 5.1) en
 # ajoute un, et l'émulateur refuse alors les règles.
 [IO.File]::WriteAllText("$work\firestore.rules", $rules)

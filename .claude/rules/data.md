@@ -52,11 +52,8 @@ Patterns with code: architecture skill, `references/patterns.md` §1–4; decisi
 ## Firestore layout and rules
 
 - New per-user collections live under `user/{uid}/<collection>`: isolation comes from the path.
-- Birthdays live in `user/{uid}/birthdays` since M10. Until an account has moved (no `m10` in
-  its profile's `migrations`), `BirthdayRepository` reads and writes the older top-level
-  `birthday` with `legacy: true`: those documents carry `uid`, every query filters
-  `where('uid', isEqualTo: uid)` (rules are not filters — a query without it is rejected) and
-  every create sets it. That path leaves the code in M10b.
+- Birthdays live in `user/{uid}/birthdays`; the older top-level `birthday` collection is out of
+  the code and closed in the rules file (M10b; deploy held, firebase skill `console.md` §12).
 - `category` documents are the predefined groups only (`predefined: true`), read-only for
   signed-in users and queried with that filter; groups live in
   `user/{uid}/categories` and are erased with the account (older shared groups: copied there by

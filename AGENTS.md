@@ -142,8 +142,7 @@ is in `.claude/skills/architecture/references/migration.md`.
 - **Birthday** — a person (name, possibly empty surname, birth date whose year is optional),
   category ids, optional photo stored as base64 in the document, the years it was wished
   (`wishedYears`). Firestore `user/{uid}/birthdays/{id}`, the date as `day`, `month` and an
-  optional `year` (M10); an account not moved yet still reads the older `birthday/{id}` (owned
-  through a `uid` field, an unknown year stored as 2000 with `yearKnown: false`).
+  optional `year`.
 - **Category** (« groupe » in the UI) — a name, an icon, an optional tone. The four offered to
   everyone (Famille, Amis, Travail, Autres) live in the shared `category` collection and are
   locked; groups a user creates are private, in `user/{uid}/categories`. The « Groupes » page

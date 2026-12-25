@@ -7,7 +7,7 @@ Firestore types; « absent » means older documents may lack the field and the r
 ## Contents
 1. `user/{uid}` — profile
 2. `user/{uid}/categories/{id}` — private groups
-3. `user/{uid}/birthdays/{id}` — birthdays (M10), and the older `birthday/{id}`
+3. `user/{uid}/birthdays/{id}` — birthdays
 4. `books/{id}` — closed
 5. `category/{id}` — shared groups
 6. Firebase Auth
@@ -39,17 +39,16 @@ Owner: the path (`{uid}` = `request.auth.uid`). Rules: owner reads and writes, n
 | `transferTo` | string, optional | a guest moving to a Google account (§10): that account's address; the marked document is deleted by it |
 | `modules` | map `{<module id>: bool}`, optional | the user's explicit module choices (D13, since 2026-11-09), e.g. `{books: true}`; absent or a missing id → that module's default (`enabledByDefault`: Anniversaires on, Livres off), `alwaysOn` wins (Anniversaires); a non-bool value or a non-map field is ignored; an id the registry doesn't know is kept and ignored |
 | `quickAdd` | bool, optional | the add mode picked last (since 2026-11-20): `true` → « + » opens the one-line add, else the form (the default, also when absent or not a bool); not carried by a guest takeover |
-| `migrations` | array of string, optional | data migrations done for this account (since 2026-12-21): `m10` once its birthdays are under `user/{uid}/birthdays` (§3); absent → none; non-strings skipped; written only by `recordMigration` (`arrayUnion`), never at creation |
+| `migrations` | array of string, legacy | `m10`, written by the birthdays move of 2026-12-21; neither read nor written since M10b (2026-12-25), kept on the profiles that have it |
 
 - Written by `UserRepository.markForTransfer` (§10), `UserRepository.createUser` (transaction: creates only if absent, never overwrites;
   `modules` only when a choice exists),
   `updatePreferences` (`update`: `pseudo`, `themeMode` + delete `isDark`, `locale`), `updateNames`
   (`update`), `setModuleEnabled` (`update` of the field path `modules.<id>` alone, so two devices
   choosing two modules don't overwrite each other), `setQuickAddPreferred` (`update` of
-  `quickAdd` alone), `recordMigration` (`arrayUnion` on `migrations`, §3), `deleteUser`;
+  `quickAdd` alone), `deleteUser`;
   `AuthRepository.setBiometricToken` (`set` with `merge`).
 - Read by `UserRepository.watchUser` (stream; null while the document doesn't exist),
-  `fetchUser` (server read: the M10 move, §3) and
   `AuthRepository.isBiometricTokenValid` (`get`), `ReminderPreferencesRepository.watchPreferences`
   (the `reminders` field of the profile document).
 
@@ -74,9 +73,11 @@ Groups a user creates since 2026-10-24, plus the older ones copied from `categor
   `takeOver` (§10); erased by `deleteAllUserCategories`. Read by `watchOwnCategories` (the whole
   subcollection, stream) and `fetchOwnCategories` (server read).
 
-## 3. `user/{uid}/birthdays/{id}` — birthdays (M10), and the older `birthday/{id}`
+## 3. `user/{uid}/birthdays/{id}` — birthdays
 
-Since step M10 (2026-12-21, rules 0463352), an account's birthdays live under its profile.
+Moved from the older top-level `birthday/{id}` by step M10 (2026-12-21, rules 0463352;
+`migrations.md` §6): the app no longer reads or writes it (M10b), and the rules close it once
+their hold is lifted (`console.md` §12).
 Owner: the path. Rules: owner reads and writes; the marked address deletes a marked document
 (§10), as for `ideas`.
 
@@ -101,76 +102,8 @@ Owner: the path. Rules: owner reads and writes; the marked address deletes a mar
   (`update` of `reminders` only), `updateWishMessage` (`update` of `wishMessage` only),
   `markWished` / `unmarkWished` (`update` with `arrayUnion` / `arrayRemove`), `deleteBirthday`,
   `CategoryRepository.deleteCategory` (`arrayRemove` of the group on its carriers),
-  `copyLegacyBirthdays` (below), `deleteAllUserBirthdays`, `markForTransfer` and `takeOver` (§10).
+  `deleteAllUserBirthdays`, `markForTransfer` and `takeOver` (§10).
 - Read by `watchBirthdays` (whole subcollection, stream) and `fetchBirthdays`.
-
-### Which path an account uses
-
-The profile says it: `user/{uid}.migrations` holds `m10` once the account has moved (§1).
-`legacyBirthdaysProvider` waits for a profile of the signed-in uid (never the previous account's,
-during a switch), then every read and write of the account goes to one path: without the marker
-(or without a profile), the older `birthday` collection, as before M10; with it,
-`user/{uid}/birthdays`. Every `BirthdayRepository` method takes the uid and a `legacy` flag
-(default `false`, the new path). The list therefore waits for the profile (from the cache,
-usually at once); an unreadable profile stops the background replan (it fails, WorkManager
-retries, the alarms already set stay).
-
-A write made while the account moves (`BirthdayMigrationPasses.legacyFor`, in `BirthdayEditor`,
-`CategoryEditor.remove`, `ContactImport`) waits for the switch, at most 10 s (the copy's server
-reads), then goes to the new path if the account switched: written to the old path after the
-copy read it, it would be lost. Account deletion and a guest's marks wait for a running move to
-end, at most 30 s (`settle`): the copy would write documents back after the erasure, or leave the
-guest's copies unmarked under its uid.
-
-The move, `BirthdayMigration.run(uid)` (birthday feature): started by `AppInitializer` once per
-session when the profile lacks the marker (never during an account deletion), and by `GuestMerge`
-for the account a guest opens. It reads the profile on the server (marked: done), then
-`copyLegacyBirthdays`: a server read of `birthday where uid ==` and of `user/{uid}/birthdays`,
-then a `set` of each older document missing from the new path, same id (batches of 50: whole
-documents, photos included, under the 10 MiB of a commit), in the new shape (`day`,
-`month`, `year` from `date` read in the phone's timezone — the day the app showed — `year` only
-when `yearKnown` isn't `false`; `uid`, `date`, `yearKnown` and `transferTo` dropped, every other
-field kept as it is; a document without `date` isn't copied). A document already on the new path
-is never overwritten (another device or a takeover may have changed it), so the copy run twice
-writes nothing. Then `recordMigration` (`arrayUnion` on `migrations`), sent right after the
-batches without waiting for their acknowledgement: Firestore sends one device's writes in order,
-so the marker reaches the server after the documents, and the account switches as soon as both
-sit in the cache — a network cut after the reads no longer sends its writes to the old path.
-Without a profile read, the account switches only once the marker found one (`recordMigration`
-false on `not-found`: a profile created meanwhile, the account a guest opens, gets it; else
-`AppInitializer` runs the move once more when the profile appears). Offline, the server reads
-fail and nothing changes until the next launch. Concurrent runs for one account share one.
-
-What the switch can lose: a second device whose cached profile lacks `m10` shows the older list,
-and plans reminders from it, until the server profile reaches it; its writes made offline before
-it learns of the switch stay in the older collection, invisible after it. Only the maintainer's
-devices use the app (decision of 2026-12-21): open the new build on each one online, and never an
-older APK after the switch. A copy batch the server refuses after the switch (a rules bug, not a
-network cut, which only delays it) fails the move with the marker kept: those documents are
-missing from the new path but still in `birthday`, so a copy run again catches them up — check
-the counts before M10b.
-
-The older documents stay where they are, the rollback until the cleanup (`architecture`
-`references/migration.md` §3).
-
-### The older `birthday/{id}` (until every account has moved)
-
-Owner: the `uid` field. Rules: read and delete by the owner; create only with one's own `uid`;
-update by the owner without changing `uid`; the marked address deletes or takes over a marked
-document (§10). Same fields as above, except the date and the owner:
-
-| Field | Type | Meaning, default when absent |
-|-------|------|------------------------------|
-| `uid` | string | owner; on every document, written on create and update |
-| `date` | timestamp | local midnight of the birth date; year 2000 when unknown; **a document without it is skipped** (and not copied) |
-| `yearKnown` | bool | absent → `true`; `false` → ignore the year in `date` |
-
-- Written, for an account without the marker, by the same methods with `legacy: true`
-  (`createBirthday` and `createBirthdays` write `uid`, `updateBirthday` rewrites `uid` and always
-  writes `yearKnown`), and by a guest's `markForTransfer`; deleted by `deleteBirthday`,
-  `deleteAllUserBirthdays` (both paths, whatever the marker) and a takeover (§10).
-- Read by `watchBirthdays` / `fetchBirthdays` with `legacy: true`
-  (`where('uid', isEqualTo: uid)`) and by `copyLegacyBirthdays`.
 
 ## 4. `books/{id}` — closed
 
@@ -215,7 +148,6 @@ Older users' groups (app versions before 2026-10-24) were copied by the maintain
 | Query | Index | Where |
 |-------|-------|-------|
 | `user/{uid}/birthdays` (all, stream and server reads) | none | — |
-| `birthday` where `uid ==` (accounts not moved yet, the M10 copy, account deletion) | automatic single-field | — |
 | `user/{uid}/bookSeries`, `user/{uid}/bookVolumes` (all, streams and server reads) | none | — |
 | `user/{uid}/bookVolumes` where `seriesId ==` (merge of two series) | automatic single-field | — |
 | `category` where `predefined ==` | automatic single-field | — |
@@ -241,7 +173,7 @@ first eraser that fails stops the run, and the profile and the account stay.
 
 | Order | Module | Erases | How |
 |-------|--------|--------|-----|
-| 1 | Anniversaires (`birthdaysModule.data`) | `user/{uid}/birthdays` and `birthday` where `uid ==`, whatever the marker (§3) | server reads, then batches of deletes |
+| 1 | Anniversaires (`birthdaysModule.data`) | `user/{uid}/birthdays` | server reads, then batches of deletes |
 | 2 | Anniversaires | `user/{uid}/categories` | query, then batches (a subcollection survives its parent) |
 | 2b | Anniversaires (`ideaDataEraserProvider`) | `user/{uid}/ideas` | server read, then batches of deletes |
 | 3 | Livres (`booksModule.data`, `shelfDataEraserProvider`) | `user/{uid}/bookVolumes`, then `user/{uid}/bookSeries` | server reads, then batches of deletes, one collection after the other |
@@ -279,10 +211,8 @@ Invariant: every per-user path in this file appears in this table. A new collect
 
 Delete a line only when no such document can remain (migrated, or the field rewritten
 everywhere):
-- `birthday` documents themselves: read for an account without the `m10` marker and copied by
-  the M10 move (§3), until every account has moved and the collection is deleted.
-- `birthday` without `yearKnown` (year known), `wishedYears` (never wished), `reminders` (default setting) or `wishMessage` (default message); `user/{uid}/birthdays` without `year` (unknown), `wishedYears`, `reminders` or `wishMessage`.
-- `user` without `migrations` (every profile before 2026-12-21): no migration done.
+- `user/{uid}/birthdays` without `year` (unknown), `wishedYears` (never wished), `reminders`
+  (default setting) or `wishMessage` (default message); without a readable date: skipped.
 - `user` without `reminders` (default setting).
 - `user` without `modules` (every profile before 2026-11-09): no choice, the defaults —
   Anniversaires alone, Livres off. No migration: an account that had scanned books sees them
@@ -291,13 +221,10 @@ everywhere):
 - `user.categories` (shared groups picked before): no longer read nor written since 2026-11-04;
   older profiles keep it, ignored, until the account is deleted.
 - `category` without `tone`; any group without `icon`.
-- `birthday` without `date`: skipped, not shown.
 - `bookSeries` without `keys` (matched by its folded name), `complete` (not complete), `next` or
   with a `next` whose `status` or `source` is unknown (no information); `bookVolumes` without
   `lookup` (found when it has a title, else pending), `addedAt` (the oldest), with a decimal
   `number` (whole: kept; else unclassified).
-- A contact imported before 2026-10-12 without a year: `date` in 2000 without `yearKnown`, so read
-  as born in 2000; only the birthday form fixes it (99771e2).
 
 ## 10. Guest move to an existing Google account (B5.5)
 
@@ -308,8 +235,7 @@ would leave the guest's documents orphaned under a uid nobody opens again. They 
 1. As the guest, online (server reads, marks awaited until the server acknowledges them, within
    20 s for all of them: `markTimeout`, else `GuestMergeFailure.offline`):
    `markForTransfer` writes `transferTo` = the chosen Google address (an owner's ordinary
-   update), in this order: the birthdays, where the guest has them (its profile read on the
-   server: `birthday` before its M10 move, else `user/{uid}/birthdays`), `user/{uid}/categories`, then each other module's
+   update), in this order: `user/{uid}/birthdays`, `user/{uid}/categories`, then each other module's
    transfer, then `user/{uid}`. `GuestMerge` marks the birthdays and groups itself (their
    duplicate plan); the other modules go through `guestDataTransfersProvider`, a `core` provider
    that `app/` overrides from the module registry (`app/modules/module_data_hooks.dart`), every
@@ -319,16 +245,14 @@ would leave the guest's documents orphaned under a uid nobody opens again. They 
    memory (`MarkedShelf`, the ideas list).
 2. Sign-in with that Google account (`AuthController.openGoogleAccount`).
 3. As the target, by the ids and contents kept in memory (no query on someone else's data):
-   the target's own birthdays move first (`BirthdayMigration.run`, §3: copied under
-   `user/{target}/birthdays`, the marker recorded when it has a profile), and are read there for
-   the duplicate plan. `takeOver` then copies each guest birthday the target doesn't have, whole
+   the target's own birthdays are read for the duplicate plan. `takeOver` then copies each guest birthday the target doesn't have, whole
    (the guest's `Birthday` read at step 1), under `user/{target}/birthdays` with its id and
    remapped `categories`, and skips one the target already has (the import's matching rule:
    folded name, day and month), the record kept receiving what it lacks and a duplicate had
    (`GuestMergePlan.fills`, ux D29: photo, own reminders unless « none », wish message, the
    `wishedYears` added — `arrayUnion` on a record of the target, a union written with the copy
    on a moved one); once every copy is acknowledged, it deletes the guest's birthdays, moved and
-   duplicate, where the guest had them (a failed copy deletes nothing); guest groups are recreated under `user/{target}/categories` with their
+   duplicate (a failed copy deletes nothing); guest groups are recreated under `user/{target}/categories` with their
    ids, or mapped to a target group of the same folded name, and deleted under
    `user/{guest}/categories` (before the birthdays move); then each module's takeover runs,
    receiving `GuestMergePlan.keptFor` (each duplicate guest record → the record kept)
@@ -348,15 +272,13 @@ would leave the guest's documents orphaned under a uid nobody opens again. They 
    even when a takeover stops halfway. A target without a profile document keeps its defaults
    (the `update` fails, logged).
 
-Rules (`rules.md` §1): the marked address may delete a marked document, and update a marked
-`birthday` document only to make it its own without the mark (`isTakenOver`: what the app did
-before M10, which copies instead; kept for older installs until the old collection closes); it
-never reads them.
+Rules (`rules.md` §1): the marked address may only delete a marked document; it never reads or
+updates it.
 What stays: the empty anonymous Auth user; a move cut between steps 2 and 3 (app killed) leaves
 marked documents nobody claims; an unverified address (marks set, takeover refused:
 `GuestMergeFailure.incomplete`) leaves the documents marked; on a duplicate, what the record
 kept already has wins (its photo, reminders, message), and a guest's « no reminder » is not
-carried over; a guest copy cut midway (M10 path) leaves the guest's documents under
+carried over; a guest copy cut midway leaves the guest's documents under
 `user/{guest}/birthdays`, marked, until a new attempt.
 
 ## 11. `user/{uid}/bookSeries/{id}` — Livres series
@@ -484,7 +406,7 @@ path. Rules: owner reads and writes; the marked address deletes a marked documen
 
 | Field | Type | Meaning, default when absent |
 |-------|------|------------------------------|
-| `personId` | string | the person's id (`user/{uid}/birthdays/{id}`, or `birthday/{id}` before M10: the move keeps it); absent or empty → the idea isn't read (reserved for a future « to sort » box, never written at step 1) |
+| `personId` | string | the person's id (`user/{uid}/birthdays/{id}`); absent or empty → the idea isn't read (reserved for a future « to sort » box, never written at step 1) |
 | `title` | string | the text without the link; `''` (or another type) → shown by the link's domain |
 | `url` | string, optional | an http(s) link, removed with `FieldValue.delete()`; `''` → none |
 | `createdAt` | timestamp | the app's clock (`clockProvider`) when noted: the list's order; absent or unreadable → the oldest |

@@ -168,11 +168,9 @@ final ideaRepositoryProvider = Provider<IdeaRepository>(
   ```
   One explicit `match` per collection: the rules are closed by default (firebase skill,
   `references/rules.md`).
-  The existing top-level collection (`birthday`) keeps `where('uid', isEqualTo: uid)` on
-  every query (rules are not filters: a query without it is rejected) and set `uid` on create.
-  Ownership on update and delete is the rules' job — `resource.data.uid == request.auth.uid`,
-  plus `request.resource.data.uid == resource.data.uid` on update so a document can't change
-  owner. No read-before-write in the client: it duplicates the rules and delays optimistic
+  No top-level per-user collection is left (`birthday` went with M10b): an ownership field would
+  need a `where` on every query (rules are not filters: a query without it is rejected), the
+  `uid` set on create, and rules pinning the owner on update. No read-before-write in the client: it duplicates the rules and delays optimistic
   writes. Account deletion must delete subcollection documents explicitly (batches of ≤ 500).
 - **A new field on an existing collection**: tolerant read (absent → default, so old documents
   stay valid), written by the repository, covered by a repository test with an old-shape

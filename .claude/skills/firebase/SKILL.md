@@ -34,7 +34,7 @@ use `demo-anki`, which can't reach production).
 - **Auth**: Google, e-mail/password (reset link), anonymous; linking a guest to Google keeps its
   uid. A guest whose Google account already exists opens that account instead (d99cce9,
   c626403): the guest marks its documents `transferTo` with the address, then that account,
-  address verified, takes them over or deletes duplicates (`isMarkedFor`, `isTakenOver`;
+  address verified, takes them over or deletes duplicates (`isMarkedFor`;
   addresses compared case-insensitively, else a capitalised Google address leaves them
   orphaned). An unverified address is refused (`GuestMergeFailure.incomplete`); on a duplicate
   the record kept gets what it lacks (`GuestMergePlan.fills`). Optional biometric
@@ -42,8 +42,8 @@ use `demo-anki`, which can't reach production).
 - **Firestore** (standard edition, offline persistence on): `user/{uid}` and its
   `birthdays`, `categories`, `ideas`, `bookSeries`, `bookVolumes`, `financeMonths` and
   `financeSettings` subcollections (Finances: envelopes sealed on the phone, `schema.md` §13);
-  the shared `category`; and the older top-level `birthday` (owned through a `uid` field), still
-  read for an account until it has moved under `user/{uid}/birthdays` (M10, `schema.md` §3).
+  the shared `category`. The older top-level `birthday` is out of the code
+  and closed in the rules file (M10b; deploy held, `console.md` §12).
   Photos are base64 inside birthday documents.
 - **Files**: `firestore.rules`, `firestore.indexes.json` (a copy of production's),
   `firebase.json` (rules, indexes, emulator on port 8080), `test/firestore/firestore_rules_test.dart`
