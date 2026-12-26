@@ -90,7 +90,7 @@ scripts/            PowerShell: run, build and deploy
 
 Feature-first layered MVVM: `screens/ widgets/ → providers/ → data/ → domain/` inside each
 feature, features linked by a declared acyclic graph. `test/architecture/architecture_test.dart`
-enforces it and lists no known violation; what still differs (open debt, per-user collections)
+enforces it and lists no known violation; what still differs (open debt)
 is in `.claude/skills/architecture/references/migration.md`.
 
 - Banned, and gone from the code: session handling with `startListening`/`clear()`, `XState`

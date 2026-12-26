@@ -1,8 +1,10 @@
 # Remaining work — device checks, open debt, structural steps
 
-The code follows the target since steps M0–M9 (2026-10-08/11; the commits of those days hold the
-details). This file lists only what remains. Keep it short: delete a line once it's done, record
-what you discover.
+Migrations M0–M10 (2026-10-08 → 2026-12-26) brought the code to the target architecture, up to
+go_router, the auth split and birthdays under `user/{uid}/birthdays`; git history has the details.
+
+This file lists only what remains. Keep it short: delete a line once it's done, record what you
+discover.
 
 ## Contents
 1. Not verified outside the tests
@@ -16,7 +18,7 @@ what you discover.
 
 Record a new one as a line (what, where, on which device); delete it once done.
 
-Nothing owed (2026-12-26).
+Nothing owed.
 
 ## 2. Open debt
 
@@ -33,7 +35,7 @@ ux-ui backlog (`ux-backlog.md`), not here.
 
 Sizes: S < 1 h, M ≈ half a day, L ≈ a day (agent + review).
 
-None left (M10 done, 2026-12-26).
+None planned.
 
 ## 4. How to run a step
 
