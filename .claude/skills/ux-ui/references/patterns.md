@@ -337,6 +337,12 @@ full moon + « Aujourd'hui 🎉 », the age (S6), and S4 petals once per person 
   « Appeler » and « Autre app » (share sheet); opening the app marks the wish, with « Annuler ».
   Wish: 2 taps from the hero or the J-0 notification to a sent wish (was 4–6). Linking costs
   2 taps and a search, once per person.
+- **Where a wish goes** (P5, 2026-12-26). « Souhaiter » opens « Envoyer avec »: messaging apps
+  only, never the system sheet's notes and browsers. A linked person has their channel (SMS or
+  WhatsApp, « Souhaiter par » on their page), which the primary button and the notification
+  follow; « Autres messages » starts with the channel as chips, for that message only; the day
+  after offers « Autre app » too, under the name. No « Message » action on the notification:
+  « Souhaiter » already opens that conversation.
 - Later: « Idée cadeau » (B4, deferred by the maintainer).
 
 ## M. 2025–2026 trends — adopt, adapt or skip

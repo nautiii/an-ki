@@ -11,6 +11,7 @@ import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthdays_added.dart';
 import 'package:an_ki/features/birthday/providers/birthday_additions.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
+import 'package:an_ki/features/birthday/providers/contact_auto_link.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
 import 'package:an_ki/features/reminders/widgets/reminder_offer_sheet.dart';
 import 'package:material_ui/material_ui.dart';
@@ -115,6 +116,40 @@ void main() {
 
       expect(find.byType(ReminderOfferSheet), findsNothing);
       expect(find.text('12 anniversaires ajoutés'), findsOneWidget);
+    });
+
+    testWidgets('says when the person was linked to their contact', (
+      tester,
+    ) async {
+      await pumpPrompt(tester);
+
+      add(_byHand());
+      container.read(contactAutoLinksProvider.notifier).state = _byHand();
+      await settle(tester);
+
+      expect(
+        find.text(
+          'Léa Martin est dans vos anniversaires, avec le numéro de votre '
+          'contact',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a late link never closes another message', (tester) async {
+      await pumpPrompt(tester);
+      add(_byHand());
+      await settle(tester);
+      ScaffoldMessenger.of(tester.element(find.text('Agenda')))
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Hugo supprimé')));
+      await tester.pumpAndSettle();
+
+      container.read(contactAutoLinksProvider.notifier).state = _byHand();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hugo supprimé'), findsOneWidget);
+      expect(find.textContaining('numéro de votre contact'), findsNothing);
     });
 
     testWidgets('the first birthday by hand offers them, one more does not', (

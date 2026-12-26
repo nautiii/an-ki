@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:an_ki/core/services/contacts_service.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
@@ -27,6 +28,7 @@ final _uidProvider = NotifierProvider<_Uid, String?>(_Uid.new);
 void main() {
   late FakeContactLinkRepository repository;
   late FakePhoneContactService phone;
+  late FakeContactsService contacts;
 
   ProviderContainer makeContainer({String? uid = 'u1'}) {
     final container = ProviderContainer.test(
@@ -34,6 +36,7 @@ void main() {
       overrides: [
         contactLinkRepositoryProvider.overrideWithValue(repository),
         phoneContactServiceProvider.overrideWithValue(phone),
+        contactsServiceProvider.overrideWithValue(contacts),
         currentUidProvider.overrideWithValue(uid),
       ],
     );
@@ -60,6 +63,7 @@ void main() {
   setUp(() {
     repository = FakeContactLinkRepository();
     phone = FakePhoneContactService();
+    contacts = FakeContactsService();
   });
 
   group('ContactLinks', () {
@@ -332,10 +336,115 @@ void main() {
       final linker = container.read(contactLinkerProvider.notifier);
 
       expect(await linker.dial('0611111111'), isTrue);
-      expect(await linker.message('0611111111', 'Coucou'), isTrue);
+      expect(await linker.message(_lea), isTrue);
 
       expect(phone.dialed, ['0611111111']);
-      expect(phone.texts, [('0611111111', 'Coucou')]);
+      expect(phone.texts, [('0611111111', '')]);
+    });
+
+    test('message opens WhatsApp for a person wished there', () async {
+      final container = makeContainer();
+      final linker = container.read(contactLinkerProvider.notifier);
+      final lea = _lea.through(WishChannel.whatsApp);
+
+      phone.whatsApp = true;
+      expect(await linker.message(lea), isTrue);
+      expect(phone.whatsApps, [('0611111111', '')]);
+      expect(phone.texts, isEmpty);
+
+      // Désinstallé : les SMS.
+      phone.whatsApp = false;
+      expect(await linker.message(lea), isTrue);
+      expect(phone.texts, [('0611111111', '')]);
+    });
+
+    test('keeps the channel chosen when the number changes', () async {
+      repository.links['u1'] = {'b1': _lea};
+      final container = makeContainer();
+      await container.read(contactLinksProvider.future);
+      final linker = container.read(contactLinkerProvider.notifier);
+
+      await linker.setChannel('b1', WishChannel.whatsApp);
+      expect(repository.links['u1']!['b1']!.channel, WishChannel.whatsApp);
+
+      phone.picked = const PickedPhone(number: '07', contactName: 'Léa');
+      await linker.pick('b1');
+      expect(repository.links['u1'], {
+        'b1': const ContactLink(
+          number: '07',
+          contactName: 'Léa',
+          channel: WishChannel.whatsApp,
+        ),
+      });
+    });
+
+    test('publishes a channel that could not be saved', () async {
+      repository.links['u1'] = {'b1': _lea};
+      final container = makeContainer();
+      await container.read(contactLinksProvider.future);
+      repository.failure = ContactLinkFailure.storageFailed;
+
+      await container
+          .read(contactLinkerProvider.notifier)
+          .setChannel('b1', WishChannel.whatsApp);
+
+      expect(
+        container.read(contactLinkerProvider).error,
+        ContactLinkFailure.storageFailed,
+      );
+    });
+
+    group('linkByName', () {
+      test('links the contact of that name', () async {
+        contacts.phones = {
+          'MARTIN Lea': [(number: '0611111111', mobile: true, primary: false)],
+          'Hugo': [(number: '0622222222', mobile: true, primary: false)],
+        };
+        final container = makeContainer();
+
+        expect(
+          await container
+              .read(contactLinkerProvider.notifier)
+              .linkByName('b1', 'Léa Martin'),
+          isTrue,
+        );
+        expect(repository.links['u1']!['b1']!.number, '0611111111');
+        // Les numéros des autres ne sont pas lus.
+        expect(contacts.phonesRead, ['MARTIN Lea']);
+      });
+
+      test('says when access is refused, or nobody matches', () async {
+        final container = makeContainer();
+        final linker = container.read(contactLinkerProvider.notifier);
+
+        expect(await linker.linkByName('b1', 'Léa Martin'), isFalse);
+        expect(
+          container.read(contactLinkerProvider).error,
+          ContactLinkFailure.noMatch,
+        );
+
+        contacts.access = ContactsAccess.denied;
+        expect(await linker.linkByName('b1', 'Léa Martin'), isFalse);
+        expect(
+          container.read(contactLinkerProvider).error,
+          ContactLinkFailure.accessDenied,
+        );
+        expect(repository.links, isEmpty);
+      });
+
+      test('says when the contacts cannot be read', () async {
+        contacts = FakeContactsService(failure: Exception('plugin'));
+        final container = makeContainer();
+
+        await container
+            .read(contactLinkerProvider.notifier)
+            .linkByName('b1', 'Léa Martin');
+
+        expect(
+          container.read(contactLinkerProvider).error,
+          ContactLinkFailure.pickerUnavailable,
+        );
+      });
     });
 
     test('a later success clears the failure shown before', () async {
@@ -346,7 +455,7 @@ void main() {
       expect(container.read(contactLinkerProvider).hasError, isTrue);
 
       phone.opens = true;
-      await linker.message('06', '');
+      await linker.message(_lea);
       expect(container.read(contactLinkerProvider), isA<AsyncData<void>>());
     });
 

@@ -610,9 +610,9 @@
     "description": "Action principale de l'accueil vide : ouvre l'import des contacts"
   },
   "addByHand": "Ajouter à la main",
-  "contactsPrivacy": "L'import ne lit que les noms et les dates d'anniversaire.",
+  "contactsPrivacy": "L'import ne lit que les noms et les dates d'anniversaire. Ensuite, AnKi peut relier une personne ajoutée à la main à son contact du même nom ; le numéro reste sur ce téléphone.",
   "@contactsPrivacy": {
-    "description": "Sous l'invitation à importer : ce que lit l'import dans le répertoire ; la liaison d'une personne a sa phrase à elle (contactLinkPrivacy)"
+    "description": "Sous l'invitation à importer : ce qu'AnKi lit dans le répertoire, l'import puis la liaison automatique ; la page d'une personne a sa phrase à elle (contactLinkPrivacy)"
   },
   "bookTitle": "Titre",
   "bookUntitled": "Titre inconnu",
@@ -1985,7 +1985,7 @@
   "@contactLinkAction": {
     "description": "Page personne, non reliée : ouvre le sélecteur de numéros du système"
   },
-  "contactLinkPrivacy": "Vous choisissez un seul numéro. Il reste sur ce téléphone.",
+  "contactLinkPrivacy": "Choisissez un numéro, ou laissez AnKi chercher ce nom dans vos contacts. Le numéro reste sur ce téléphone.",
   "@contactLinkPrivacy": {
     "description": "Sous « Relier à un contact » : ce qu'AnKi reçoit et où il le garde"
   },
@@ -2029,9 +2029,46 @@
   "@contactAppUnavailable": {
     "description": "Snackbar : ni composeur ni app de SMS"
   },
+  "contactSms": "SMS",
+  "@contactSms": {
+    "description": "Canal d'un vœu : SMS"
+  },
+  "contactWhatsApp": "WhatsApp",
+  "@contactWhatsApp": {
+    "description": "Canal d'un vœu, et bouton qui ouvre la conversation WhatsApp de la personne reliée"
+  },
+  "contactWishThrough": "Souhaiter par",
+  "@contactWishThrough": {
+    "description": "Page d'une personne reliée : par où partent ses vœux (SMS, WhatsApp)"
+  },
+  "contactLinkByName": "Relier automatiquement",
+  "@contactLinkByName": {
+    "description": "Bouton : cherche dans les contacts le même nom et relie la personne à son numéro"
+  },
+  "contactLinkAccessDenied": "AnKi n'a pas accès à vos contacts. Choisissez le numéro vous-même, ou autorisez l'accès dans les réglages.",
+  "@contactLinkAccessDenied": {
+    "description": "Snackbar : l'accès aux contacts est refusé"
+  },
+  "contactLinkNoMatch": "Pas de contact sûr à ce nom. Choisissez le numéro vous-même.",
+  "@contactLinkNoMatch": {
+    "description": "Snackbar : aucun contact sûr à ce nom"
+  },
+  "wishSendWith": "Envoyer avec",
+  "@wishSendWith": {
+    "description": "Titre de la feuille des apps de messagerie pour envoyer un vœu"
+  },
+  "birthdayAddedLinked": "{name} est dans vos anniversaires, avec le numéro de votre contact",
+  "@birthdayAddedLinked": {
+    "description": "Snackbar après une saisie à la main, la personne reliée d'elle-même à son contact ; sans accord en genre",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "wishOtherApp": "Autre app",
   "@wishOtherApp": {
-    "description": "Jour J, personne reliée à son contact : envoie le vœu par la feuille de partage plutôt que par SMS"
+    "description": "Jour J, personne reliée à son contact : envoie le vœu par une app de messagerie choisie plutôt que par le canal de la personne"
   },
   "shelfToBuyTitle": "Paru · pas encore chez vous",
   "@shelfToBuyTitle": {

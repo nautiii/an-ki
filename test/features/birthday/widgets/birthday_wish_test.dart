@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:an_ki/core/services/messaging_apps_service.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
 import 'package:an_ki/core/theme/anki_colors.dart';
@@ -57,6 +58,9 @@ void main() {
         currentUidProvider.overrideWithValue('fake-uid'),
         birthdayRepositoryProvider.overrideWithValue(repository),
         shareServiceProvider.overrideWithValue(share),
+        messagingAppsServiceProvider.overrideWithValue(
+          FakeMessagingAppsService(),
+        ),
         contactLinkRepositoryProvider.overrideWithValue(links),
         phoneContactServiceProvider.overrideWithValue(phone),
       ],
@@ -285,6 +289,9 @@ void main() {
           currentUidProvider.overrideWithValue('fake-uid'),
           birthdayRepositoryProvider.overrideWithValue(repository),
           shareServiceProvider.overrideWithValue(share),
+          messagingAppsServiceProvider.overrideWithValue(
+            FakeMessagingAppsService(),
+          ),
           contactLinkRepositoryProvider.overrideWithValue(links),
           phoneContactServiceProvider.overrideWithValue(phone),
         ],
@@ -315,6 +322,9 @@ void main() {
           currentUidProvider.overrideWithValue('fake-uid'),
           birthdayRepositoryProvider.overrideWithValue(repository),
           shareServiceProvider.overrideWithValue(share),
+          messagingAppsServiceProvider.overrideWithValue(
+            FakeMessagingAppsService(),
+          ),
           contactLinkRepositoryProvider.overrideWithValue(links),
           phoneContactServiceProvider.overrideWithValue(phone),
         ],

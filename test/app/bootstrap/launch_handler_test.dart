@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:an_ki/features/birthday/widgets/wish_app_sheet.dart';
+import 'package:an_ki/core/services/messaging_apps_service.dart';
 import 'package:an_ki/app/shell/main_shell.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
@@ -67,12 +69,14 @@ void main() {
       WidgetTester tester, {
       required SilentNotificationService notifications,
       required FakeShareService share,
+      FakeMessagingAppsService? messaging,
     }) async {
       await tester.pumpApp(
         auth: FakeAuthRepository(user: MockUser()),
         birthdays: const [lea],
         notifications: notifications,
         share: share,
+        messaging: messaging,
         overrides: [clockProvider.overrideWithValue(() => now)],
       );
       await tester.settleApp();
@@ -101,6 +105,36 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(share.shared, [message]);
         expect(find.text('Léa Martin a reçu vos vœux'), findsOneWidget);
+      });
+    });
+
+    testWidgets('« Souhaiter » replaces the messaging sheet left open', (
+      tester,
+    ) async {
+      final notifications = SilentNotificationService();
+      final messaging = FakeMessagingAppsService(
+        apps: [
+          MessagingApp(target: 'm', name: 'Messenger', icon: transparentPng),
+        ],
+      );
+      await mockNetworkImages(() async {
+        await pumpSignedInApp(
+          tester,
+          notifications: notifications,
+          share: FakeShareService(),
+          messaging: messaging,
+        );
+        notifications.tap(wishTap);
+        await tester.pumpAndSettle();
+        expect(find.byType(WishAppSheet), findsOneWidget);
+
+        notifications.tap(wishTap);
+        await tester.pumpAndSettle();
+        expect(find.byType(WishAppSheet), findsOneWidget);
+        await tester.tap(find.text('Messenger'));
+        await tester.pumpAndSettle();
+
+        expect(messaging.sent, [('Messenger', message)]);
       });
     });
 

@@ -15,6 +15,7 @@ import 'package:an_ki/features/birthday/providers/contact_links.dart';
 import 'package:an_ki/features/birthday/providers/birthday_wisher.dart';
 import 'package:an_ki/features/birthday/providers/category_provider.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_form_sheet.dart';
+import 'package:an_ki/features/birthday/widgets/belated_wish.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
 import 'package:an_ki/features/birthday/widgets/category_display.dart';
 import 'package:an_ki/features/birthday/widgets/person_contact_section.dart';
@@ -216,7 +217,7 @@ class _BelatedWish extends ConsumerWidget {
       birthdayWisherProvider.select((state) => state.isLoading),
     );
     final scheme = Theme.of(context).colorScheme;
-    final linked = ref.watch(contactLinkProvider(birthday.id)) != null;
+    final link = ref.watch(contactLinkProvider(birthday.id));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -242,12 +243,11 @@ class _BelatedWish extends ConsumerWidget {
                         birthday,
                         origin: shareOriginOf(buttonContext),
                       ),
-                icon: Icon(linked ? Icons.sms_rounded : Icons.send_rounded),
-                label: Text(
-                  linked ? context.l10n.contactMessage : context.l10n.wish,
-                ),
+                icon: Icon(wishIcon(link)),
+                label: Text(wishLabel(context.l10n, link)),
               ),
             ),
+            if (link != null) WishOtherAppButton(birthday: birthday),
             TextButton(
               onPressed: () => markWishedWithUndo(context, birthday),
               child: Text(context.l10n.alreadyWished),

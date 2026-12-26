@@ -108,6 +108,18 @@ void main() {
       });
     });
 
+    test('WhatsApp: asks if it can reach, then opens with the text', () async {
+      mockChannel((_) => true);
+
+      expect(await service.reachesWhatsApp('0612345678'), isTrue);
+      expect(await service.sendWhatsApp('0612345678', 'Coucou'), isTrue);
+      expect(
+        [for (final call in calls) call.method],
+        ['reachesWhatsApp', 'sendWhatsApp'],
+      );
+      expect(calls.last.arguments, {'number': '0612345678', 'body': 'Coucou'});
+    });
+
     test('report false when no app handles them', () async {
       mockChannel((_) => false);
 

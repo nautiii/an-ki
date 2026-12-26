@@ -547,9 +547,26 @@ rather than an unreadable storage (2026-12-10); deleting a person forgets its li
 the same phone hands its links over (`takeOverContactLinks`, `GuestMergePlan.keptFor`), before
 the Firestore writes. iOS shows nothing (`PhoneContactService.isSupported`).
 
-**Revisit when** the app targets API 37 (Android 17 picker, Play's contacts policy), iOS is
-built, WhatsApp deep links (`wa.me`, E.164 numbers) are wanted, or users ask for the link to
-follow them to a new phone.
+**Extended 2026-12-26** (maintainer's request):
+- *Channel per person*: a link carries SMS (default) or WhatsApp (`wa.me`, addressed to
+  `com.whatsapp` only, so the number never reaches a browser). `PhoneNumberUtils` gives the E.164
+  form from the SIM's country, else the phone's region; no package.
+- *Automatic link*: a person added by hand is linked to the contact of the same full name
+  (`contact_match.dart`: exact words, any order; two homonyms with different numbers → nothing),
+  only when `READ_CONTACTS` is already granted; « Relier automatiquement » on their page asks for
+  it. `contactsPrivacy` says so on the empty home only (Settings › import: backlog P5). Names are
+  read first, then the numbers of the matching contact only. Unlinking is final: only an add
+  triggers the search.
+- *Messaging apps only*: `share_plus` can't filter the system sheet, so a wish lists the installed
+  apps of `wishAppPackages` plus the SMS apps (`an_ki/messaging_apps`, `MessagingAppsService`,
+  `WishAppSheet`); the system sheet is the fallback without any. `<queries>` declares SEND
+  text/plain and SENDTO smsto. Rejected: `EXTRA_EXCLUDE_COMPONENTS`, which a phone brand's own
+  chooser may ignore.
+
+**Revisit when** the app targets API 37 (Android then upgrades `ACTION_PICK` to its new picker by
+itself: check that the picked number is still read; Play's contacts policy, mandatory on
+2027-01-27 for those apps), iOS is built, or users ask for the link to follow them to a new
+phone.
 
 ---
 

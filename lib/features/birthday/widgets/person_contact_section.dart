@@ -10,6 +10,9 @@ import 'package:an_ki/features/birthday/domain/birthday_wishes.dart';
 import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/contact_link_failure.dart';
 import 'package:an_ki/features/birthday/providers/contact_links.dart';
+import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
+import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
+import 'package:an_ki/features/birthday/widgets/wish_bubble.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,8 +22,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// système, et ce numéro reste sur ce téléphone.
 ///
 /// - Non reliée : « Relier à un contact », avec ce qu'AnKi reçoit et où il le
-///   garde, avant que le sélecteur ne s'ouvre.
-/// - Reliée : le contact et son numéro, « Message » et « Appeler », sauf
+///   garde, avant que le sélecteur ne s'ouvre ; ou « Relier
+///   automatiquement », qui cherche le même nom dans le répertoire.
+/// - Reliée : le contact et son numéro, « Souhaiter par » quand WhatsApp peut
+///   le joindre, « Message » (ou « WhatsApp ») et « Appeler », sauf
 ///   ceux que l'en-tête (jour J) ou le vœu en retard (lendemain) portent
 ///   déjà tant que le vœu est à faire ; le menu change de contact ou délie
 ///   (avec « Annuler »).
@@ -38,11 +43,29 @@ class PersonContactSection extends ConsumerWidget {
     }
     ref.listen(contactLinkerProvider, (_, next) {
       if (next case AsyncError(error: final ContactLinkFailure failure)) {
+        // La snackbar survit à la page : son action ne lit pas `ref`.
+        final container = ProviderScope.containerOf(context, listen: false);
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
+              duration: MediaQuery.accessibleNavigationOf(context)
+                  ? undoDelay * 2
+                  : undoDelay,
               content: Text(contactLinkFailureText(context.l10n, failure)),
+              // Depuis Flutter 3.44, une snackbar avec action reste sinon
+              // ouverte.
+              persist: false,
+              action: failure == ContactLinkFailure.accessDenied
+                  ? SnackBarAction(
+                      label: context.l10n.openAppSettings,
+                      onPressed: () => unawaited(
+                        container
+                            .read(contactLinkerProvider.notifier)
+                            .openAppSettings(),
+                      ),
+                    )
+                  : null,
             ),
           );
       }
@@ -71,7 +94,7 @@ class PersonContactSection extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: link == null
-          ? _LinkTile(birthdayId: birthday.id, picking: picking)
+          ? _LinkTile(birthday: birthday, picking: picking)
           : _LinkedCard(
               birthdayId: birthday.id,
               link: link,
@@ -91,6 +114,8 @@ String contactLinkFailureText(
   ContactLinkFailure.pickerUnavailable => l10n.contactLinkPickerUnavailable,
   ContactLinkFailure.storageFailed => l10n.contactLinkStorageFailed,
   ContactLinkFailure.appUnavailable => l10n.contactAppUnavailable,
+  ContactLinkFailure.accessDenied => l10n.contactLinkAccessDenied,
+  ContactLinkFailure.noMatch => l10n.contactLinkNoMatch,
 };
 
 const _shape = RoundedSuperellipseBorder(
@@ -99,9 +124,9 @@ const _shape = RoundedSuperellipseBorder(
 
 /// « Relier à un contact » : la promesse dite avant le sélecteur.
 class _LinkTile extends ConsumerWidget {
-  const _LinkTile({required this.birthdayId, required this.picking});
+  const _LinkTile({required this.birthday, required this.picking});
 
-  final String birthdayId;
+  final Birthday birthday;
   final bool picking;
 
   @override
@@ -113,20 +138,50 @@ class _LinkTile extends ConsumerWidget {
       color: scheme.surfaceContainerLow,
       shape: _shape,
       clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        // Le bleu nuit : le lien aux gens.
-        leading: Icon(Icons.person_add_alt_1_rounded, color: scheme.secondary),
-        title: Text(l10n.contactLinkAction),
-        subtitle: Text(l10n.contactLinkPrivacy),
-        trailing: Icon(
-          Icons.chevron_right_rounded,
-          color: scheme.onSurfaceVariant,
-        ),
-        enabled: !picking,
-        onTap: () => unawaited(
-          ref.read(contactLinkerProvider.notifier).pick(birthdayId),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+            ),
+            // Le bleu nuit : le lien aux gens.
+            leading: Icon(
+              Icons.person_add_alt_1_rounded,
+              color: scheme.secondary,
+            ),
+            title: Text(l10n.contactLinkAction),
+            subtitle: Text(l10n.contactLinkPrivacy),
+            trailing: Icon(
+              Icons.chevron_right_rounded,
+              color: scheme.onSurfaceVariant,
+            ),
+            enabled: !picking,
+            onTap: () => unawaited(
+              ref.read(contactLinkerProvider.notifier).pick(birthday.id),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              AppSpacing.xs,
+              0,
+              AppSpacing.xs,
+              AppSpacing.xs,
+            ),
+            child: TextButton.icon(
+              onPressed: picking
+                  ? null
+                  : () => unawaited(
+                      ref
+                          .read(contactLinkerProvider.notifier)
+                          .linkByName(birthday.id, birthday.fullName),
+                    ),
+              icon: const Icon(Icons.search_rounded),
+              label: Text(l10n.contactLinkByName),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -159,6 +214,9 @@ class _LinkedCard extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final linker = ref.read(contactLinkerProvider.notifier);
     final named = link.contactName.isNotEmpty;
+    final whatsApp =
+        link.channel == WishChannel.whatsApp ||
+        (ref.watch(whatsAppReachesProvider(link.number)).value ?? false);
 
     return Material(
       color: scheme.surfaceContainerLow,
@@ -216,6 +274,15 @@ class _LinkedCard extends ConsumerWidget {
                 _LinkMenu(birthdayId: birthdayId, enabled: !picking),
               ],
             ),
+            if (whatsApp) ...[
+              const SizedBox(height: AppSpacing.sm),
+              WishChannelChips(
+                number: link.number,
+                selected: link.channel,
+                onSelected: (channel) =>
+                    unawaited(linker.setChannel(birthdayId, channel)),
+              ),
+            ],
             if (showMessage || showCall) ...[
               const SizedBox(height: AppSpacing.sm),
               Padding(
@@ -229,10 +296,9 @@ class _LinkedCard extends ConsumerWidget {
                         style: AppTheme.tonalStyle(
                           Theme.of(context).colorScheme,
                         ),
-                        onPressed: () =>
-                            unawaited(linker.message(link.number, '')),
-                        icon: const Icon(Icons.sms_rounded),
-                        label: Text(l10n.contactMessage),
+                        onPressed: () => unawaited(linker.message(link)),
+                        icon: Icon(wishIcon(link)),
+                        label: Text(wishLabel(l10n, link)),
                       ),
                     if (showCall)
                       OutlinedButton.icon(

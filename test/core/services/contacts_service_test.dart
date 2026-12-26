@@ -77,6 +77,33 @@ void main() {
       },
     );
 
+    test('fetchNames reads names, fetchPhones one contact', () async {
+      final calls = <MethodCall>[];
+      mockChannel((call) async {
+        calls.add(call);
+        final lea = const Contact(
+          id: '7',
+          displayName: 'Léa Martin',
+          phones: [
+            Phone(number: '01', label: Label(PhoneLabel.homeFax)),
+            Phone(number: ' 06 ', label: Label(PhoneLabel.mobile)),
+            Phone(number: '02', isPrimary: true, label: Label(PhoneLabel.home)),
+          ],
+        ).toJson();
+        return call.method == 'crud.getAll' ? [lea] : lea;
+      });
+
+      expect(await const ContactsService().fetchNames(), [
+        (id: '7', name: 'Léa Martin'),
+      ]);
+      expect((calls.single.arguments as Map)['properties'], isEmpty);
+      expect(await const ContactsService().fetchPhones('7'), [
+        (number: '06', mobile: true, primary: false),
+        (number: '02', mobile: false, primary: true),
+      ]);
+      expect((calls.last.arguments as Map)['id'], '7');
+    });
+
     test('maps every permission status to an access', () async {
       const statuses = {
         'granted': ContactsAccess.granted,

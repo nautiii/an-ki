@@ -13,6 +13,7 @@ import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/birthday_wisher.dart';
 import 'package:an_ki/features/birthday/providers/contact_links.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
+import 'package:an_ki/features/birthday/widgets/wish_app_sheet.dart';
 import 'package:an_ki/features/birthday/widgets/wish_bubble.dart';
 import 'package:an_ki/features/birthday/widgets/wish_text.dart';
 import 'package:an_ki/l10n/app_localizations.dart';
@@ -22,13 +23,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Actions du héros le jour J, tant que l'anniversaire n'est pas souhaité :
 /// le message dans sa bulle ([WishBubble], qui ouvre les autres), puis
-/// « Souhaiter » qui l'envoie par la feuille de partage, ou « Déjà
+/// « Souhaiter » qui l'envoie par une app de messagerie, ou « Déjà
 /// souhaité » quand c'est fait autrement. Une fois le vœu fait, le héros
 /// les retire.
 ///
 /// Personne reliée à son contact (P5) : « Message » ouvre sa conversation
-/// SMS, texte prêt ; « Appeler » le composeur ; « Autre app » garde la
-/// feuille de partage (WhatsApp…).
+/// SMS (ou « WhatsApp » la sienne), texte prêt ; « Appeler » le composeur ;
+/// « Autre app » garde le choix de l'app.
 class WishActions extends ConsumerWidget {
   const WishActions({super.key, required this.birthday, required this.onColor});
 
@@ -66,10 +67,8 @@ class WishActions extends ConsumerWidget {
               backgroundColor: context.ankiColors.dayAccent,
               foregroundColor: context.ankiColors.onCelebrationAction,
             ),
-            icon: Icon(link == null ? Icons.send_rounded : Icons.sms_rounded),
-            label: Text(
-              link == null ? context.l10n.wish : context.l10n.contactMessage,
-            ),
+            icon: Icon(wishIcon(link)),
+            label: Text(wishLabel(context.l10n, link)),
           ),
         ),
         if (link != null) ...[
@@ -91,7 +90,7 @@ class WishActions extends ConsumerWidget {
                       context,
                       birthday,
                       origin: shareOriginOf(buttonContext),
-                      share: true,
+                      channel: WishChannel.otherApp,
                     ),
               style: TextButton.styleFrom(foregroundColor: onColor),
               child: Text(context.l10n.wishOtherApp),
@@ -123,6 +122,22 @@ class WishActions extends ConsumerWidget {
     );
   }
 }
+
+/// Icône du bouton qui envoie le vœu : la conversation de la personne reliée
+/// ([link]), sinon un envoi.
+IconData wishIcon(ContactLink? link) => switch (link?.channel) {
+  null || WishChannel.otherApp => Icons.send_rounded,
+  WishChannel.sms => Icons.sms_rounded,
+  WishChannel.whatsApp => Icons.chat_rounded,
+};
+
+/// Libellé du même bouton.
+String wishLabel(AppLocalizations l10n, ContactLink? link) =>
+    switch (link?.channel) {
+      null || WishChannel.otherApp => l10n.wish,
+      WishChannel.sms => l10n.contactMessage,
+      WishChannel.whatsApp => l10n.contactWhatsApp,
+    };
 
 /// « ✓ Souhaité » en menthe (accent de succès), dans une phrase ou une
 /// ligne, à la hauteur du texte : la carte du jour J sur l'accueil, l'en-tête
@@ -164,20 +179,21 @@ class WishedPill extends StatelessWidget {
 
 /// Souhaite [birthday] avec [message] prêt (modifiable dans l'app) : par
 /// défaut le premier vœu suggéré (le sien s'il en a un). Reliée à son
-/// contact, la personne reçoit un SMS (sa conversation s'ouvre) ; sinon, ou
-/// avec [share], la feuille de partage du système. L'app ouverte ou choisie
-/// le marque souhaité, avec « Annuler ». [origin] situe la feuille sur iPad.
+/// contact, sa conversation s'ouvre, par [channel] ou, à défaut, le canal
+/// choisi pour elle ; sinon, ou avec [WishChannel.otherApp], les apps de
+/// messagerie du téléphone ([WishAppSheet]). L'app ouverte ou choisie le marque souhaité, avec « Annuler ». [origin] situe la feuille sur iPad.
 Future<void> wishBirthday(
   BuildContext context,
   Birthday birthday, {
   Rect? origin,
   String? message,
-  bool share = false,
+  WishChannel? channel,
 }) async {
   // Tout est lu avant d'ouvrir la feuille : le contexte peut disparaître
   // pendant qu'elle est ouverte.
   final container = ProviderScope.containerOf(context, listen: false);
   final announcer = _WishAnnouncer.of(context, container);
+  final navigator = Navigator.of(context, rootNavigator: true);
   final today = container.read(todayProvider);
   final year = birthday.wishYear(today);
   final text =
@@ -193,9 +209,9 @@ Future<void> wishBirthday(
   // notification, l'app ne les a peut-être pas encore lues sur le téléphone.
   final linksAlive = container.listen(contactLinksProvider, (_, _) {});
   try {
-    final smsTo = share
+    final link = channel == WishChannel.otherApp
         ? null
-        : (await _contactLinks(container))[birthday.id]?.number;
+        : (await _contactLinks(container))[birthday.id];
     final wished = await container
         .read(birthdayWisherProvider.notifier)
         .wish(
@@ -203,7 +219,8 @@ Future<void> wishBirthday(
           year: year,
           message: text,
           origin: origin,
-          smsTo: smsTo,
+          to: channel == null ? link : link?.through(channel),
+          chooseApp: (apps) => WishAppSheet.show(navigator, apps),
         );
     if (wished) announcer.wished(birthday, year);
   } on WishFailure catch (failure) {

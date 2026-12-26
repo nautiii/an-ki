@@ -100,7 +100,11 @@ void main() {
 
       expect(find.text('Qui voulez-vous fêter ?'), findsOneWidget);
       expect(
-        find.text("L'import ne lit que les noms et les dates d'anniversaire."),
+        find.text(
+          "L'import ne lit que les noms et les dates d'anniversaire. Ensuite, "
+          'AnKi peut relier une personne ajoutée à la main à son contact du '
+          'même nom\u00a0; le numéro reste sur ce téléphone.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Prochain anniversaire'), findsNothing);

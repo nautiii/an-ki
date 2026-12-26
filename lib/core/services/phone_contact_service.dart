@@ -78,6 +78,17 @@ class PhoneContactService {
   Future<bool> sendSms(String number, String body) =>
       _open('sendSms', {'number': number, 'body': body});
 
+  /// Vrai quand WhatsApp est installé et que [number] a une forme
+  /// internationale, qu'il exige. Que la personne ait un compte ne se sait
+  /// pas : WhatsApp le dit lui-même.
+  Future<bool> reachesWhatsApp(String number) =>
+      _open('reachesWhatsApp', {'number': number});
+
+  /// Ouvre la conversation WhatsApp avec [number], [body] déjà écrit. Faux
+  /// quand WhatsApp ne peut pas la prendre en charge.
+  Future<bool> sendWhatsApp(String number, String body) =>
+      _open('sendWhatsApp', {'number': number, 'body': body});
+
   Future<bool> _open(String method, Map<String, String> arguments) async {
     try {
       return await _channel.invokeMethod<bool>(method, arguments) ?? false;

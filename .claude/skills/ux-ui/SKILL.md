@@ -75,8 +75,9 @@ terms: local = polish (spacing, color role, copy, a missing state, semantics); s
 pattern, flow or component, or a screen redesign (brief first); system = tokens/theme, navigation,
 identity, data model, auth, a new dependency (brief and explicit approval). Reading anything from
 the phone's contacts beyond names and birth dates (numbers, e-mails, photos) is a system change
-too, with its own brief: the import screen promises « AnKi ne lit que les noms et les dates
-d'anniversaire » (`contactsPrivacy`), and a faster flow is never worth breaking it silently.
+too, with its own brief: `contactsPrivacy` promises that the import reads only names and birth
+dates, and that a number is read only to link someone added by hand to their contact; a faster
+flow is never worth breaking it silently.
 
 Vague request (« améliore l'app », « c'est moche »)? Offer 3–5 options from the backlog ranked by
 impact on the core jobs, with effort, and ask where to start — or start with the P0 items if told

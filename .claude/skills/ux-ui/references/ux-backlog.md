@@ -37,7 +37,7 @@ quality tiers, Smart Reply, the Android 17 contact picker). Approved by the main
 |----|-----|------------|
 | P1 | See who's next | Home-screen widget (next birthdays, J-0 « Souhaiter »): needs its brief — `home_widget`, native Glance code |
 | P2 | See who's next | Cold start **4.1 s** (median of 5, profile build, emulator), over the < 2 s budget: measure on the phone, then profile the start |
-| P5 | Wish | « Autre app » in « Autres messages » and on the day-after card (a linked person gets those wishes by SMS only); a « Message » action on the J-0 notification; the Android 17 picker once the app targets API 37; WhatsApp (`wa.me`, E.164 numbers) |
+| P5 | Trust | `contactsPrivacy` under Settings › « Importer les contacts » too: access granted there also lets AnKi link someone added by hand, unsaid |
 | P9 | Capture | A suggestion when a phone contact gains a birthday — later, once access is granted |
 | — | Capture | Android 17 contact picker for a single add: check that a birthday can be requested; Play declaration for `READ_CONTACTS` (the bulk import justifies it) |
 
@@ -131,7 +131,7 @@ Decoupled from Livres (no ISBN, no edge `ideas -> books`), manual first. Left, i
 
 ## Suggested roadmap
 
-1. **P1** widget brief; **P5** follow-ups (« Autre app » everywhere first).
+1. **P1** widget brief.
 2. **B8** measure on the Honor, then step 2 with **B4** 1c; **D17** with iOS.
 3. **P2** cold start on the phone.
 4. **B10** lot 2; **B9-ext** release reminders once the dates are measured and B8 step 2 is in.

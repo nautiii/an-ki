@@ -23,6 +23,13 @@ class ImportedBirthday {
   });
 }
 
+/// Contact du répertoire, sans ses numéros : assez pour chercher un nom.
+typedef ContactName = ({String id, String name});
+
+/// Numéro d'un contact ; [mobile] d'après son libellé, [primary] quand la
+/// personne l'a choisi par défaut dans son répertoire.
+typedef ContactPhone = ({String number, bool mobile, bool primary});
+
 /// Accès en lecture au répertoire du téléphone.
 enum ContactsAccess {
   /// Accordé (ou limité aux contacts choisis, iOS 18).
@@ -60,6 +67,45 @@ class ContactsService {
     PermissionStatus.notDetermined => ContactsAccess.denied,
     PermissionStatus.permanentlyDenied ||
     PermissionStatus.restricted => ContactsAccess.blocked,
+  };
+
+  /// Noms de tous les contacts, rien d'autre.
+  Future<List<ContactName>> fetchNames() async => [
+    for (final contact in await FlutterContacts.getAll())
+      if ((contact.id, contact.displayName) case (final id?, final name?))
+        (id: id, name: name),
+  ];
+
+  /// Numéros du seul contact [id], fax et bipeurs écartés.
+  Future<List<ContactPhone>> fetchPhones(String id) async {
+    final contact = await FlutterContacts.get(
+      id,
+      properties: {ContactProperty.phone},
+    );
+    return [
+      for (final phone in contact?.phones ?? const <Phone>[])
+        if (phone.number.trim().isNotEmpty &&
+            !_unreachable.contains(phone.label.label))
+          (
+            number: phone.number.trim(),
+            mobile: _mobile.contains(phone.label.label),
+            primary: phone.isPrimary ?? false,
+          ),
+    ];
+  }
+
+  static const _mobile = {
+    PhoneLabel.mobile,
+    PhoneLabel.workMobile,
+    PhoneLabel.iPhone,
+  };
+
+  static const _unreachable = {
+    PhoneLabel.homeFax,
+    PhoneLabel.workFax,
+    PhoneLabel.otherFax,
+    PhoneLabel.pager,
+    PhoneLabel.workPager,
   };
 
   /// Renvoie tous les contacts qui exposent un événement d'anniversaire.

@@ -49,6 +49,16 @@ void main() {
     expect(channels.storage.keys, ['contact_links_u1']);
   });
 
+  test('keeps the WhatsApp channel, and reads older links as SMS', () async {
+    final onWhatsApp = _lea.through(WishChannel.whatsApp);
+    await repository.saveLinks('u1', {'b1': onWhatsApp});
+    expect(await repository.fetchLinks('u1'), {'b1': onWhatsApp});
+
+    channels.storage['contact_links_u1'] =
+        '{"b1":{"number":"06 11 11 11 11","name":"Léa Martin"}}';
+    expect(await repository.fetchLinks('u1'), {'b1': _lea});
+  });
+
   test('keeps each account apart on the same phone', () async {
     await repository.saveLinks('u1', const {'b1': _lea});
     await repository.saveLinks('u2', const {'b9': _hugo});

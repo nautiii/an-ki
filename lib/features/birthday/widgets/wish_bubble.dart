@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:an_ki/core/extensions/localization_extension.dart';
 import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
+import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/birthday_wisher.dart';
+import 'package:an_ki/features/birthday/providers/contact_links.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
 import 'package:an_ki/features/birthday/widgets/wish_message_section.dart';
 import 'package:an_ki/features/birthday/widgets/wish_text.dart';
@@ -92,9 +94,10 @@ class WishBubble extends ConsumerWidget {
   }
 }
 
-/// Les trois vœux suggérés : en toucher un l'envoie aussitôt par la feuille
-/// de partage ; en bas, écrire le sien (il passera ensuite en premier).
-class OtherWishesSheet extends ConsumerWidget {
+/// Les trois vœux suggérés : en toucher un l'envoie aussitôt, par le canal
+/// coché en tête pour une personne reliée à son contact, sinon par une app
+/// de messagerie ; en bas, écrire le sien (il passera ensuite en premier).
+class OtherWishesSheet extends ConsumerStatefulWidget {
   const OtherWishesSheet({
     super.key,
     required this.birthday,
@@ -104,8 +107,9 @@ class OtherWishesSheet extends ConsumerWidget {
 
   final Birthday birthday;
 
-  /// Envoie le message touché ; la feuille est déjà fermée.
-  final ValueChanged<String> onWish;
+  /// Envoie le message touché par le canal coché (null : personne non
+  /// reliée) ; la feuille est déjà fermée.
+  final void Function(String message, WishChannel? channel) onWish;
 
   /// Ouvre le message propre à la personne ; la feuille est déjà fermée.
   final VoidCallback onWrite;
@@ -128,13 +132,14 @@ class OtherWishesSheet extends ConsumerWidget {
       showDragHandle: true,
       builder: (sheetContext) => OtherWishesSheet(
         birthday: birthday,
-        onWish: (message) {
+        onWish: (message, channel) {
           Navigator.pop(sheetContext);
           unawaited(
             wishBirthday(
               sheetContext,
               birthday,
               message: message,
+              channel: channel,
               origin: origin,
             ),
           );
@@ -148,7 +153,19 @@ class OtherWishesSheet extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OtherWishesSheet> createState() => _OtherWishesSheetState();
+}
+
+class _OtherWishesSheetState extends ConsumerState<OtherWishesSheet> {
+  /// Canal touché dans cette feuille ; null tant que c'est celui de la
+  /// personne. Il ne vaut que pour cet envoi.
+  WishChannel? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final birthday = widget.birthday;
+    final link = ref.watch(contactLinkProvider(birthday.id));
+    final channel = link == null ? null : _picked ?? link.channel;
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -159,11 +176,12 @@ class OtherWishesSheet extends ConsumerWidget {
     );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
+      // `useSafeArea` laisse le bas à la feuille.
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
         0,
         AppSpacing.md,
-        AppSpacing.md,
+        AppSpacing.md + MediaQuery.paddingOf(context).bottom,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,6 +195,15 @@ class OtherWishesSheet extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
+          if (link != null && channel != null) ...[
+            WishChannelChips(
+              number: link.number,
+              selected: channel,
+              withOtherApp: true,
+              onSelected: (channel) => setState(() => _picked = channel),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
           for (final text in texts) ...[
             Card(
               margin: EdgeInsets.zero,
@@ -186,7 +213,7 @@ class OtherWishesSheet extends ConsumerWidget {
                 button: true,
                 hint: l10n.wish,
                 child: InkWell(
-                  onTap: () => onWish(text),
+                  onTap: () => widget.onWish(text, channel),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       minHeight: kMinInteractiveDimension,
@@ -206,7 +233,9 @@ class OtherWishesSheet extends ConsumerWidget {
                           const SizedBox(width: AppSpacing.sm),
                           ExcludeSemantics(
                             child: Icon(
-                              Icons.send_rounded,
+                              wishIcon(
+                                channel == null ? null : link?.through(channel),
+                              ),
                               color: scheme.primary,
                             ),
                           ),
@@ -223,13 +252,69 @@ class OtherWishesSheet extends ConsumerWidget {
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
-              onPressed: onWrite,
+              onPressed: widget.onWrite,
               icon: const Icon(Icons.edit_rounded),
               label: Text(l10n.wishWriteOwn(birthday.name)),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Par où part le vœu d'une personne reliée : SMS, WhatsApp quand il peut
+/// joindre [number] (ou qu'il est déjà choisi), et « Autre app »
+/// ([withOtherApp]).
+class WishChannelChips extends ConsumerWidget {
+  const WishChannelChips({
+    super.key,
+    required this.number,
+    required this.selected,
+    required this.onSelected,
+    this.withOtherApp = false,
+  });
+
+  final String number;
+  final WishChannel selected;
+  final ValueChanged<WishChannel> onSelected;
+  final bool withOtherApp;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final whatsApp =
+        selected == WishChannel.whatsApp ||
+        (ref.watch(whatsAppReachesProvider(number)).value ?? false);
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.contactWishThrough,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            for (final (channel, label) in [
+              (WishChannel.sms, l10n.contactSms),
+              if (whatsApp) (WishChannel.whatsApp, l10n.contactWhatsApp),
+              if (withOtherApp) (WishChannel.otherApp, l10n.wishOtherApp),
+            ])
+              ChoiceChip(
+                label: Text(label),
+                selected: channel == selected,
+                onSelected: (_) => onSelected(channel),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

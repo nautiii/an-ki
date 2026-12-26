@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:an_ki/core/providers/clock_provider.dart';
+import 'package:an_ki/core/services/contacts_service.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/contact_link_repository.dart';
@@ -27,24 +28,35 @@ const _link = ContactLink(number: '06 11 11 11 11', contactName: 'Léa M.');
 void main() {
   late FakeContactLinkRepository links;
   late FakePhoneContactService phone;
+  late FakeContactsService contacts;
 
   setUp(() {
     links = FakeContactLinkRepository();
     phone = FakePhoneContactService();
+    contacts = FakeContactsService();
   });
 
   Future<void> pump(
     WidgetTester tester, {
     Birthday birthday = _lea,
     DateTime? today,
+    ValueNotifier<bool>? shown,
   }) async {
     await tester.pumpHarness(
-      SingleChildScrollView(child: PersonContactSection(birthday: birthday)),
+      ValueListenableBuilder(
+        valueListenable: shown ?? ValueNotifier(true),
+        builder: (_, visible, _) => visible
+            ? SingleChildScrollView(
+                child: PersonContactSection(birthday: birthday),
+              )
+            : const SizedBox.shrink(),
+      ),
       overrides: [
         clockProvider.overrideWithValue(() => today ?? DateTime(2026, 6, 2)),
         currentUidProvider.overrideWithValue('u1'),
         contactLinkRepositoryProvider.overrideWithValue(links),
         phoneContactServiceProvider.overrideWithValue(phone),
+        contactsServiceProvider.overrideWithValue(contacts),
       ],
     );
     await tester.pump();
@@ -55,7 +67,10 @@ void main() {
 
     expect(find.text('Relier à un contact'), findsOneWidget);
     expect(
-      find.text('Vous choisissez un seul numéro. Il reste sur ce téléphone.'),
+      find.text(
+        'Choisissez un numéro, ou laissez AnKi chercher ce nom dans vos '
+        'contacts. Le numéro reste sur ce téléphone.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Appeler'), findsNothing);
@@ -84,6 +99,64 @@ void main() {
     await tester.pump();
     expect(phone.texts, [('06 11 11 11 11', '')]);
     expect(phone.dialed, ['06 11 11 11 11']);
+  });
+
+  testWidgets('links the contact of the same name by itself', (tester) async {
+    contacts.phones = {
+      'Léa Martin': [(number: '06 11 11 11 11', mobile: true, primary: false)],
+    };
+    await pump(tester);
+
+    await tester.tap(find.text('Relier automatiquement'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('06 11 11 11 11'), findsOneWidget);
+    expect(phone.picks, 0);
+  });
+
+  testWidgets('says when nobody has that name, or access is refused', (
+    tester,
+  ) async {
+    final shown = ValueNotifier(true);
+    addTearDown(shown.dispose);
+    await pump(tester, shown: shown);
+    await tester.tap(find.text('Relier automatiquement'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pas de contact sûr'), findsOneWidget);
+
+    contacts.access = ContactsAccess.blocked;
+    await tester.tap(find.text('Relier automatiquement'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("n'a pas accès"), findsOneWidget);
+    // Le message survit à la page, son action aussi.
+    shown.value = false;
+    await tester.pump();
+    await tester.tap(find.text('Ouvrir les réglages'));
+    expect(contacts.settingsOpened, 1);
+  });
+
+  testWidgets('wishes go through WhatsApp once chosen', (tester) async {
+    links.links['u1'] = {'lea': _link};
+    phone.whatsApp = true;
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Souhaiter par'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'WhatsApp'));
+    await tester.pumpAndSettle();
+    expect(links.links['u1']!['lea']!.channel, WishChannel.whatsApp);
+
+    await tester.tap(find.widgetWithIcon(FilledButton, Icons.chat_rounded));
+    await tester.pump();
+    expect(phone.whatsApps, [('06 11 11 11 11', '')]);
+  });
+
+  testWidgets('offers no channel without WhatsApp', (tester) async {
+    links.links['u1'] = {'lea': _link};
+    await pump(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ChoiceChip), findsNothing);
   });
 
   testWidgets('a closed picker leaves the person unlinked', (tester) async {
@@ -316,6 +389,7 @@ void main() {
         currentUidProvider.overrideWithValue('u1'),
         contactLinkRepositoryProvider.overrideWithValue(links),
         phoneContactServiceProvider.overrideWithValue(phone),
+        contactsServiceProvider.overrideWithValue(contacts),
       ],
     );
     await tester.pump();

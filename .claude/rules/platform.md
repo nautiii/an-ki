@@ -20,10 +20,11 @@ paths:
   is set to 37 by hand, which flutter_local_notifications 23 requires while Flutter still sets 36:
   back to `flutter.compileSdkVersion` once Flutter reaches 37. Core library desugaring stays on
   (flutter_local_notifications needs it).
-- `MainActivity` (a `FlutterFragmentActivity`, which `local_auth` needs) hosts four platform
-  channels: `an_ki/notification_permission` (`canAskAgain`), what flutter_local_notifications
+- `MainActivity` (a `FlutterFragmentActivity`, which `local_auth` needs) hosts five platform
+  channels: `an_ki/messaging_apps` (`MessagingAppsChannel.kt`: the installed messaging apps and a
+  text sent to one, read by `MessagingAppsService`, since `share_plus` can't filter its sheet); `an_ki/notification_permission` (`canAskAgain`), what flutter_local_notifications
   doesn't expose, read by `NotificationService` (`reminders.md`); `an_ki/phone_contact`
-  (`PhoneContactChannel.kt`: `pickPhone`, `dial`, `sendSms`, results through `onActivityResult`),
+  (`PhoneContactChannel.kt`: `pickPhone`, `dial`, `sendSms`, `reachesWhatsApp`, `sendWhatsApp`, results through `onActivityResult`),
   read by `PhoneContactService`, because no plugin returns a picked number without
   `READ_CONTACTS` (decision D16); and `an_ki/screen_awake` (`setAwake`: `FLAG_KEEP_SCREEN_ON`),
   read by `ScreenAwakeService`, which counts its holders, for the scanner: the dozen lines beat

@@ -8,6 +8,7 @@ import 'package:an_ki/core/theme/app_tokens.dart';
 import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthday_dates.dart';
+import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
 import 'package:an_ki/features/birthday/providers/birthday_wisher.dart';
 import 'package:an_ki/features/birthday/providers/contact_links.dart';
@@ -42,6 +43,31 @@ class BelatedWishes extends ConsumerWidget {
   }
 }
 
+/// « Autre app », à côté du canal de la personne reliée.
+class WishOtherAppButton extends ConsumerWidget {
+  const WishOtherAppButton({super.key, required this.birthday});
+
+  final Birthday birthday;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sharing = ref.watch(
+      birthdayWisherProvider.select((state) => state.isLoading),
+    );
+    return TextButton(
+      onPressed: sharing
+          ? null
+          : () => wishBirthday(
+              context,
+              birthday,
+              origin: shareOriginOf(context),
+              channel: WishChannel.otherApp,
+            ),
+      child: Text(context.l10n.wishOtherApp),
+    );
+  }
+}
+
 class _BelatedCard extends ConsumerWidget {
   const _BelatedCard({required this.birthday});
 
@@ -66,8 +92,8 @@ class _BelatedCard extends ConsumerWidget {
     final sharing = ref.watch(
       birthdayWisherProvider.select((state) => state.isLoading),
     );
-    // Reliée à son contact : le vœu part par SMS (P5).
-    final linked = ref.watch(contactLinkProvider(birthday.id)) != null;
+    // Reliée à son contact : le vœu part dans sa conversation (P5).
+    final link = ref.watch(contactLinkProvider(birthday.id));
     final picture = birthday.picture;
     // Né hier : pas de « 0 », comme sur le héros.
     final age = switch (birthday.reachedAge(ref.watch(todayProvider))) {
@@ -141,8 +167,8 @@ class _BelatedCard extends ConsumerWidget {
           padding: _wishPadding,
           minimumSize: const Size(64, kMinInteractiveDimension),
         ).merge(AppTheme.tonalStyle(colorScheme)),
-        icon: Icon(linked ? Icons.sms_rounded : Icons.send_rounded),
-        label: Text(linked ? context.l10n.contactMessage : context.l10n.wish),
+        icon: Icon(wishIcon(link)),
+        label: Text(wishLabel(context.l10n, link)),
       ),
     );
     final alreadyWished = IconButton(
@@ -150,6 +176,37 @@ class _BelatedCard extends ConsumerWidget {
       tooltip: context.l10n.alreadyWished,
       icon: const Icon(Icons.check_rounded),
     );
+    if (link != null) {
+      // Trois gestes : toujours sous le nom, qui garde la largeur.
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xs),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              identity,
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        wish,
+                        WishOtherAppButton(birthday: birthday),
+                      ],
+                    ),
+                  ),
+                  alreadyWished,
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xs),

@@ -613,7 +613,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addByHand => 'Add by hand';
 
   @override
-  String get contactsPrivacy => 'Importing only reads names and birthdays.';
+  String get contactsPrivacy =>
+      'Importing only reads names and birthdays. After that, AnKi can link someone you add by hand to your contact of the same name; the number stays on this phone.';
 
   @override
   String get bookTitle => 'Title';
@@ -1945,7 +1946,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactLinkPrivacy =>
-      'You pick one number. It stays on this phone.';
+      'Pick a number, or let AnKi look for this name in your contacts. The number stays on this phone.';
 
   @override
   String get contactLinkOnThisPhone => 'Number kept on this phone';
@@ -1979,6 +1980,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactAppUnavailable => 'No app on this phone to call or text.';
+
+  @override
+  String get contactSms => 'SMS';
+
+  @override
+  String get contactWhatsApp => 'WhatsApp';
+
+  @override
+  String get contactWishThrough => 'Send wishes by';
+
+  @override
+  String get contactLinkByName => 'Link automatically';
+
+  @override
+  String get contactLinkAccessDenied =>
+      'AnKi can\'t access your contacts. Pick the number yourself, or allow access in settings.';
+
+  @override
+  String get contactLinkNoMatch =>
+      'No clear match for this name. Pick the number yourself.';
+
+  @override
+  String get wishSendWith => 'Send with';
+
+  @override
+  String birthdayAddedLinked(String name) {
+    return '$name added to your birthdays, with your contact\'s number';
+  }
 
   @override
   String get wishOtherApp => 'Other app';

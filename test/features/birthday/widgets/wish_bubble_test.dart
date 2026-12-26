@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'package:an_ki/features/birthday/widgets/wish_app_sheet.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
+import 'package:an_ki/core/services/messaging_apps_service.dart';
+import 'package:an_ki/core/services/phone_contact_service.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
 import 'package:an_ki/features/birthday/data/share_service.dart';
 import 'package:an_ki/features/birthday/domain/birth_date.dart';
 import 'package:an_ki/features/birthday/domain/birthday.dart';
+import 'package:an_ki/features/birthday/domain/contact_link.dart';
 import 'package:an_ki/features/birthday/domain/wish_suggestions.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_wish.dart';
 import 'package:an_ki/features/birthday/widgets/wish_bubble.dart';
@@ -16,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/fake_providers.dart';
+import '../../../support/network_image_mock.dart';
 import '../../../support/test_harness.dart';
 
 void main() {
@@ -35,10 +40,16 @@ void main() {
 
   late RecordingBirthdayRepository repository;
   late FakeShareService share;
+  late FakeContactLinkRepository links;
+  late FakePhoneContactService phone;
+  late FakeMessagingAppsService messaging;
 
   setUp(() {
     repository = RecordingBirthdayRepository();
     share = FakeShareService();
+    links = FakeContactLinkRepository();
+    phone = FakePhoneContactService();
+    messaging = FakeMessagingAppsService();
   });
 
   /// Les actions du héros ; [shown] à faux les retire (minuit, vœu fait
@@ -56,9 +67,9 @@ void main() {
           currentUidProvider.overrideWithValue('fake-uid'),
           birthdayRepositoryProvider.overrideWithValue(repository),
           shareServiceProvider.overrideWithValue(share),
-          contactLinkRepositoryProvider.overrideWithValue(
-            FakeContactLinkRepository(),
-          ),
+          contactLinkRepositoryProvider.overrideWithValue(links),
+          phoneContactServiceProvider.overrideWithValue(phone),
+          messagingAppsServiceProvider.overrideWithValue(messaging),
         ],
       );
 
@@ -104,6 +115,122 @@ void main() {
     expect(share.shared, [texts[2]]);
     expect(repository.wished, [('lea', 2026)]);
     expect(find.text('Léa Martin a reçu vos vœux'), findsOneWidget);
+  });
+
+  group('messaging apps', () {
+    setUp(
+      () => messaging.apps = [
+        for (final name in ['WhatsApp', 'Messenger'])
+          MessagingApp(target: name, name: name, icon: transparentPng),
+      ],
+    );
+
+    testWidgets(
+      '« Souhaiter » offers them only, and sends by the one touched',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        await pumpActions(tester);
+
+        await tester.tap(find.text('Souhaiter'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Envoyer avec'), findsOneWidget);
+        expect(find.byType(ListTile), findsNWidgets(2));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+        await tester.tap(find.text('Messenger'));
+        await tester.pumpAndSettle();
+
+        expect(messaging.sent, [('Messenger', texts.first)]);
+        expect(share.shared, isEmpty);
+        expect(repository.wished, [('lea', 2026)]);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('fits a small screen at 200 %, above the system bar', (
+      tester,
+    ) async {
+      // Le harnais fixe sa taille d'écran : celle-ci vient après.
+      await tester.pumpHarness(const SizedBox.shrink());
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(360, 640)
+        ..padding = const FakeViewPadding(bottom: 48)
+        ..viewPadding = const FakeViewPadding(bottom: 48);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      unawaited(
+        WishAppSheet.show(
+          tester.state<NavigatorState>(find.byType(Navigator).first),
+          messaging.apps,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getBottomLeft(find.byType(ListTile).last).dy,
+        lessThanOrEqualTo(640 - 48),
+      );
+    });
+
+    testWidgets('closing the sheet wishes nothing, and it opens again', (
+      tester,
+    ) async {
+      await pumpActions(tester);
+
+      await tester.tap(find.text('Souhaiter'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(repository.wished, isEmpty);
+
+      await tester.tap(find.text('Souhaiter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Envoyer avec'), findsOneWidget);
+    });
+
+    testWidgets('a linked person picks the channel in the sheet', (
+      tester,
+    ) async {
+      links.links['fake-uid'] = {
+        'lea': const ContactLink(number: '0611111111', contactName: 'Léa'),
+      };
+      phone.whatsApp = true;
+      await pumpActions(tester);
+      await tester.pumpAndSettle();
+
+      Future<void> send(String channel) async {
+        await tester.tap(bubble);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ChoiceChip, channel));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(texts[2]));
+        await tester.pumpAndSettle();
+      }
+
+      await send('SMS');
+      expect(phone.texts, [('0611111111', texts[2])]);
+
+      await send('WhatsApp');
+      expect(phone.whatsApps, [('0611111111', texts[2])]);
+      // Pour cet envoi seulement.
+      expect(links.links['fake-uid']!['lea']!.channel, WishChannel.sms);
+
+      await send('Autre app');
+      expect(find.text('Envoyer avec'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a person linked to nobody sees no channel', (tester) async {
+    await pumpActions(tester);
+    await tester.tap(bubble);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ChoiceChip), findsNothing);
   });
 
   testWidgets('still shares once the bubble is gone', (tester) async {

@@ -1,3 +1,13 @@
+/// Par où part un vœu.
+enum WishChannel {
+  sms,
+  whatsApp,
+
+  /// Une app de messagerie choisie au moment de l'envoi ; jamais le réglage
+  /// d'une liaison.
+  otherApp,
+}
+
 /// Liaison d'une personne à un numéro de son répertoire (P5), choisie par
 /// l'utilisateur dans le sélecteur du système. Elle ne vit que sur ce
 /// téléphone : ni Firestore ni les autres appareils ne la connaissent.
@@ -8,15 +18,24 @@ class const ContactLink({
   /// Nom du contact dans le répertoire, qui peut différer de celui de la
   /// fiche ; vide s'il n'en a pas.
   required final String contactName,
+
+  /// Conversation qu'ouvre le vœu : SMS, ou WhatsApp si l'utilisateur l'a
+  /// choisi pour cette personne.
+  final WishChannel channel = WishChannel.sms,
 }) {
+  /// La même liaison, le vœu passant par [channel].
+  ContactLink through(WishChannel channel) =>
+      ContactLink(number: number, contactName: contactName, channel: channel);
+
   @override
   bool operator ==(Object other) =>
       other is ContactLink &&
       other.number == number &&
-      other.contactName == contactName;
+      other.contactName == contactName &&
+      other.channel == channel;
 
   @override
-  int get hashCode => Object.hash(number, contactName);
+  int get hashCode => Object.hash(number, contactName, channel);
 }
 
 /// Liaisons du compte qui reprend un invité, sur ce même téléphone : celles

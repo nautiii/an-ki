@@ -6,9 +6,12 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.telephony.PhoneNumberUtils
+import android.telephony.TelephonyManager
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.Locale
 
 /**
  * Lien d'une personne à un numéro de son répertoire (P5), sans
@@ -44,6 +47,20 @@ class PhoneContactChannel(
                 val intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
                     .putExtra("sms_body", call.argument<String>("body") ?: "")
                 result.success(start(intent))
+            }
+            "reachesWhatsApp" -> {
+                val number = call.argument<String>("number")
+                    ?: return result.error("bad_args", "number is required", null)
+                val intent = whatsAppIntent(number, "")
+                result.success(
+                    intent != null && intent.resolveActivity(activity.packageManager) != null,
+                )
+            }
+            "sendWhatsApp" -> {
+                val number = call.argument<String>("number")
+                    ?: return result.error("bad_args", "number is required", null)
+                val intent = whatsAppIntent(number, call.argument<String>("body") ?: "")
+                result.success(intent != null && start(intent))
             }
             else -> result.notImplemented()
         }
@@ -109,6 +126,27 @@ class PhoneContactChannel(
                 mapOf("number" to number, "name" to cursor.getString(1).orEmpty())
             }
 
+    /**
+     * Conversation WhatsApp avec [number], [body] déjà écrit (`wa.me`) ; null
+     * quand le numéro n'a pas de forme internationale. Adressée à WhatsApp
+     * seul : le numéro ne passe jamais par un navigateur.
+     */
+    private fun whatsAppIntent(number: String, body: String): Intent? {
+        val digits = PhoneNumberUtils.formatNumberToE164(number, countryIso())
+            ?.removePrefix("+")
+            ?: return null
+        val uri = Uri.Builder().scheme("https").authority("wa.me").appendPath(digits)
+        if (body.isNotEmpty()) uri.appendQueryParameter("text", body)
+        return Intent(Intent.ACTION_VIEW, uri.build()).setPackage(WHATSAPP)
+    }
+
+    /** Pays des numéros sans indicatif : la SIM, sinon la région du téléphone. */
+    private fun countryIso(): String {
+        val sim = activity.getSystemService(TelephonyManager::class.java)?.simCountryIso
+        return (if (sim.isNullOrEmpty()) Locale.getDefault().country else sim)
+            .uppercase(Locale.ROOT)
+    }
+
     /** Ouvre [intent] ; faux quand aucune app ne le prend en charge. */
     private fun start(intent: Intent): Boolean =
         try {
@@ -127,5 +165,6 @@ class PhoneContactChannel(
     private companion object {
         const val CHANNEL = "an_ki/phone_contact"
         const val PICK_PHONE_REQUEST = 0x5050
+        const val WHATSAPP = "com.whatsapp"
     }
 }

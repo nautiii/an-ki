@@ -1046,10 +1046,10 @@ abstract class AppLocalizations {
   /// **'Ajouter à la main'**
   String get addByHand;
 
-  /// Sous l'invitation à importer : ce que lit l'import dans le répertoire ; la liaison d'une personne a sa phrase à elle (contactLinkPrivacy)
+  /// Sous l'invitation à importer : ce qu'AnKi lit dans le répertoire, l'import puis la liaison automatique ; la page d'une personne a sa phrase à elle (contactLinkPrivacy)
   ///
   /// In fr, this message translates to:
-  /// **'L\'import ne lit que les noms et les dates d\'anniversaire.'**
+  /// **'L\'import ne lit que les noms et les dates d\'anniversaire. Ensuite, AnKi peut relier une personne ajoutée à la main à son contact du même nom ; le numéro reste sur ce téléphone.'**
   String get contactsPrivacy;
 
   /// No description provided for @bookTitle.
@@ -2813,7 +2813,7 @@ abstract class AppLocalizations {
   /// Sous « Relier à un contact » : ce qu'AnKi reçoit et où il le garde
   ///
   /// In fr, this message translates to:
-  /// **'Vous choisissez un seul numéro. Il reste sur ce téléphone.'**
+  /// **'Choisissez un numéro, ou laissez AnKi chercher ce nom dans vos contacts. Le numéro reste sur ce téléphone.'**
   String get contactLinkPrivacy;
 
   /// Page personne, reliée : sous le numéro, la liaison n'existe que sur cet appareil
@@ -2876,7 +2876,55 @@ abstract class AppLocalizations {
   /// **'Aucune app pour appeler ou écrire sur ce téléphone.'**
   String get contactAppUnavailable;
 
-  /// Jour J, personne reliée à son contact : envoie le vœu par la feuille de partage plutôt que par SMS
+  /// Canal d'un vœu : SMS
+  ///
+  /// In fr, this message translates to:
+  /// **'SMS'**
+  String get contactSms;
+
+  /// Canal d'un vœu, et bouton qui ouvre la conversation WhatsApp de la personne reliée
+  ///
+  /// In fr, this message translates to:
+  /// **'WhatsApp'**
+  String get contactWhatsApp;
+
+  /// Page d'une personne reliée : par où partent ses vœux (SMS, WhatsApp)
+  ///
+  /// In fr, this message translates to:
+  /// **'Souhaiter par'**
+  String get contactWishThrough;
+
+  /// Bouton : cherche dans les contacts le même nom et relie la personne à son numéro
+  ///
+  /// In fr, this message translates to:
+  /// **'Relier automatiquement'**
+  String get contactLinkByName;
+
+  /// Snackbar : l'accès aux contacts est refusé
+  ///
+  /// In fr, this message translates to:
+  /// **'AnKi n\'a pas accès à vos contacts. Choisissez le numéro vous-même, ou autorisez l\'accès dans les réglages.'**
+  String get contactLinkAccessDenied;
+
+  /// Snackbar : aucun contact sûr à ce nom
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de contact sûr à ce nom. Choisissez le numéro vous-même.'**
+  String get contactLinkNoMatch;
+
+  /// Titre de la feuille des apps de messagerie pour envoyer un vœu
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer avec'**
+  String get wishSendWith;
+
+  /// Snackbar après une saisie à la main, la personne reliée d'elle-même à son contact ; sans accord en genre
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} est dans vos anniversaires, avec le numéro de votre contact'**
+  String birthdayAddedLinked(String name);
+
+  /// Jour J, personne reliée à son contact : envoie le vœu par une app de messagerie choisie plutôt que par le canal de la personne
   ///
   /// In fr, this message translates to:
   /// **'Autre app'**

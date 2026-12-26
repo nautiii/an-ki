@@ -8,6 +8,13 @@ enum ContactLinkFailure implements Exception {
   /// La liaison n'a pas pu être lue, enregistrée ou effacée sur ce téléphone.
   storageFailed,
 
-  /// Aucune app ne compose le numéro, ou n'envoie de SMS.
+  /// Aucune app ne compose le numéro, ou n'envoie de message.
   appUnavailable,
+
+  /// L'accès aux contacts est refusé : rien à chercher.
+  accessDenied,
+
+  /// Aucun contact ne porte ce nom avec un numéro, ou plusieurs sans qu'on
+  /// sache lequel choisir.
+  noMatch,
 }

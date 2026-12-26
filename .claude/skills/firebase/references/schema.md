@@ -193,7 +193,7 @@ Rules of the run:
   step, not done) and, after a takeover, the guest's empty anonymous Auth user.
 
 Not in Firestore on purpose: a person's link to a phone contact (P5) lives on the phone only,
-`flutter_secure_storage` key `contact_links_<uid>` (JSON `{birthday id: {number, name}}`), read
+`flutter_secure_storage` key `contact_links_<uid>` (JSON `{birthday id: {number, name, channel?}}`, `channel` only for `whatsapp`), read
 and written by `ContactLinkRepository`. Another device, or this one after a reinstall, shows the
 person unlinked. Deleting a birthday forgets its link; a guest takeover moves the links (§10).
 

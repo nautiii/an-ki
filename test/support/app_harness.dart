@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:an_ki/core/services/messaging_apps_service.dart';
 import 'package:an_ki/core/services/network_status_service.dart';
 import 'package:an_ki/features/finances/data/finance_key_store.dart';
 import 'package:an_ki/features/finances/data/finance_repository.dart';
@@ -147,7 +148,7 @@ extension AppTesterExt on WidgetTester {
   /// données factices (le carnet [birthdays], vide par défaut, ou le dépôt
   /// [birthdayRepository]), des notifications, des raccourcis du lanceur, un
   /// partage, un répertoire et des réglages d'appareil simulés
-  /// ([notifications], [shortcuts], [share], [contacts], [deviceSettings]).
+  /// ([notifications], [shortcuts], [share], [messaging], [contacts], [deviceSettings]).
   /// [overrides] s'ajoutent à ceux du harnais, pour des providers qu'il ne
   /// remplace pas déjà (le registre des modules, par exemple). [profile] est
   /// le profil stocké du compte (par défaut [testProfile]) : ses choix de
@@ -165,6 +166,7 @@ extension AppTesterExt on WidgetTester {
     SilentNotificationService? notifications,
     FakeAppShortcutService? shortcuts,
     FakeShareService? share,
+    FakeMessagingAppsService? messaging,
     FakeContactsService? contacts,
     FakeDeviceSettings? deviceSettings,
     Locale deviceLocale = const Locale('fr', 'FR'),
@@ -210,6 +212,9 @@ extension AppTesterExt on WidgetTester {
             FakeContactLinkRepository(),
           ),
           shareServiceProvider.overrideWithValue(share ?? FakeShareService()),
+          messagingAppsServiceProvider.overrideWithValue(
+            messaging ?? FakeMessagingAppsService(),
+          ),
           contactsServiceProvider.overrideWithValue(
             contacts ?? FakeContactsService(),
           ),

@@ -8,12 +8,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Liaisons aux contacts (P5), rangées sur ce téléphone seulement : dans le
 /// stockage chiffré de l'appareil, une entrée par compte (`contact_links_<uid>`,
-/// un JSON `{id de fiche: {number, name}}`). Aucune donnée ne part vers
+/// un JSON `{id de fiche: {number, name, channel?}}`). Aucune donnée ne part vers
 /// Firestore ; un autre compte sur le même téléphone ne lit pas celles-ci.
 class ContactLinkRepository {
   const ContactLinkRepository(this._storage);
 
   final FlutterSecureStorage _storage;
+
+  static const _whatsApp = 'whatsapp';
 
   static String _key(String uid) => 'contact_links_$uid';
 
@@ -51,7 +53,11 @@ class ContactLinkRepository {
         key: _key(uid),
         value: jsonEncode({
           for (final MapEntry(:key, :value) in links.entries)
-            key: {'number': value.number, 'name': value.contactName},
+            key: {
+              'number': value.number,
+              'name': value.contactName,
+              if (value.channel == WishChannel.whatsApp) 'channel': _whatsApp,
+            },
         }),
       ),
     );
@@ -76,7 +82,13 @@ class ContactLinkRepository {
     final number = value['number'];
     if (number is! String || number.trim().isEmpty) return null;
     final name = value['name'];
-    return ContactLink(number: number, contactName: name is String ? name : '');
+    return ContactLink(
+      number: number,
+      contactName: name is String ? name : '',
+      channel: value['channel'] == _whatsApp
+          ? WishChannel.whatsApp
+          : WishChannel.sms,
+    );
   }
 }
 

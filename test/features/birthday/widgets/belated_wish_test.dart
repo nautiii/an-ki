@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:an_ki/core/providers/clock_provider.dart';
 import 'package:an_ki/core/routing/app_routes.dart';
+import 'package:an_ki/core/services/messaging_apps_service.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
 import 'package:an_ki/core/theme/themes.dart';
 import 'package:an_ki/features/auth/providers/session_providers.dart';
@@ -94,6 +95,9 @@ void main() {
         shareServiceProvider.overrideWithValue(share),
         contactLinkRepositoryProvider.overrideWithValue(links),
         phoneContactServiceProvider.overrideWithValue(phone),
+        messagingAppsServiceProvider.overrideWithValue(
+          FakeMessagingAppsService(),
+        ),
       ],
       routes: {
         for (final birthday in birthdays)
@@ -117,6 +121,23 @@ void main() {
 
     expect(phone.texts.single.$1, '0611111111');
     expect(share.shared, isEmpty);
+    expect(repository.wished, [('nina', 2026)]);
+  });
+
+  testWidgets('a linked person can still be wished by another app', (
+    tester,
+  ) async {
+    links.links['fake-uid'] = {
+      'nina': const ContactLink(number: '0611111111', contactName: 'Nina'),
+    };
+    await pumpBelated(tester, [bornOn(12, 31)], width: 240);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Autre app'));
+    await tester.pump();
+
+    expect(phone.texts, isEmpty);
+    expect(share.shared, hasLength(1));
     expect(repository.wished, [('nina', 2026)]);
   });
 

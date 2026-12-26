@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:an_ki/core/services/messaging_apps_service.dart';
 import 'package:an_ki/core/common/orbit_countdown.dart';
 import 'package:an_ki/core/common/skeleton_box.dart';
 import 'package:an_ki/core/providers/clock_provider.dart';
@@ -119,6 +120,9 @@ void main() {
           ),
         ),
         shareServiceProvider.overrideWithValue(share),
+        messagingAppsServiceProvider.overrideWithValue(
+          FakeMessagingAppsService(),
+        ),
         contactLinkRepositoryProvider.overrideWithValue(
           FakeContactLinkRepository(links: {'fake-uid': links})
             ..pendingFetch = pendingLinks,

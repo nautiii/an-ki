@@ -10,6 +10,7 @@ import 'package:an_ki/features/birthday/domain/birthday.dart';
 import 'package:an_ki/features/birthday/domain/birthdays_added.dart';
 import 'package:an_ki/features/birthday/providers/birthday_additions.dart';
 import 'package:an_ki/features/birthday/providers/birthday_provider.dart';
+import 'package:an_ki/features/birthday/providers/contact_auto_link.dart';
 import 'package:an_ki/features/birthday/widgets/birthday_deletion.dart';
 import 'package:an_ki/features/reminders/domain/reminder_offer.dart';
 import 'package:an_ki/features/reminders/providers/reminder_permission.dart';
@@ -48,6 +49,10 @@ class _ReminderPromptState extends ConsumerState<ReminderPrompt> {
   /// pas, le message le fait.
   BirthdaysAdded? _toAnnounce;
 
+  /// Ajout dont le message est affiché en ce moment.
+  BirthdaysAdded? _shown;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _message;
+
   /// Proposition qu'un ajout dit par la feuille restée ouverte (« Ajouter et
   /// continuer ») a rendue due : le prochain ajout feuille fermée la fait.
   ReminderOffer? _dueOffer;
@@ -61,6 +66,14 @@ class _ReminderPromptState extends ConsumerState<ReminderPrompt> {
     ref.listenManual(reminderPermissionProvider, (_, _) {});
     ref.listenManual(birthdayAdditionsProvider, (_, added) {
       if (added != null) _onAdded(added);
+    });
+    // La recherche du contact finit après le message de l'ajout : elle le
+    // complète tant qu'il est affiché, sans jamais fermer un autre message
+    // (« Annuler » d'une suppression, par exemple). Un ajout annoncé par une
+    // feuille est relié sans un mot : sa page le montre.
+    ref.listenManual(contactAutoLinksProvider, (_, added) {
+      if (added == null || added != _shown) return;
+      _announce(added, linked: true);
     });
     ref.listenManual(birthdaysProvider, fireImmediately: true, (_, next) {
       if (next case AsyncData(:final value)) _onBirthdays(value);
@@ -136,12 +149,15 @@ class _ReminderPromptState extends ConsumerState<ReminderPrompt> {
   }
 
   /// Une saisie à la main se nomme et propose « Voir », qui ouvre la page de
-  /// la personne ; un import se compte.
-  void _announce(BirthdaysAdded added) {
+  /// la personne ; un import se compte. [linked] : reliée d'elle-même à son
+  /// contact.
+  void _announce(BirthdaysAdded added, {bool linked = false}) {
     final l10n = context.l10n;
     final snackBar = switch (added) {
       BirthdaysAdded(imported: false, :final name?, :final id?) => SnackBar(
-        content: Text(l10n.birthdayAdded(name)),
+        content: Text(
+          linked ? l10n.birthdayAddedLinked(name) : l10n.birthdayAdded(name),
+        ),
         // Depuis Flutter 3.44, une snackbar avec action reste sinon ouverte.
         persist: false,
         // TalkBack actif : deux fois plus de temps pour atteindre « Voir ».
@@ -162,9 +178,14 @@ class _ReminderPromptState extends ConsumerState<ReminderPrompt> {
     };
     // Le dernier ajout remplace le message du précédent au lieu d'attendre
     // derrière lui : plusieurs saisies de suite ne font pas de file.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(snackBar);
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final message = _message = messenger.showSnackBar(snackBar);
+    _shown = added;
+    unawaited(
+      message.closed.then((_) {
+        if (_message == message) _shown = _message = null;
+      }),
+    );
   }
 
   @override

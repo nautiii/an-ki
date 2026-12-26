@@ -5,6 +5,7 @@ import 'package:an_ki/core/services/biometric_service.dart';
 import 'package:an_ki/core/services/contacts_service.dart';
 import 'package:an_ki/core/services/device_settings.dart';
 import 'package:an_ki/core/services/network_status_service.dart';
+import 'package:an_ki/core/services/messaging_apps_service.dart';
 import 'package:an_ki/core/services/phone_contact_service.dart';
 import 'package:an_ki/features/auth/data/auth_repository.dart';
 import 'package:an_ki/features/birthday/data/birthday_repository.dart';
@@ -1187,6 +1188,26 @@ class FakeShareService extends Fake implements ShareService {
   }
 }
 
+/// Apps de messagerie du téléphone : aucune par défaut (le vœu passe alors
+/// par [FakeShareService]) ; relève les textes envoyés à chacune.
+class FakeMessagingAppsService extends Fake implements MessagingAppsService {
+  FakeMessagingAppsService({this.apps = const [], this.opens = true});
+
+  List<MessagingApp> apps;
+  bool opens;
+
+  final sent = <(String, String)>[];
+
+  @override
+  Future<List<MessagingApp>> installed(List<String> packages) async => apps;
+
+  @override
+  Future<bool> send(MessagingApp app, String text) async {
+    sent.add((app.name, text));
+    return opens;
+  }
+}
+
 /// Service biométrique en mémoire : capteur [available] ou non, jeton et
 /// compte enregistrés sur l'appareil, empreinte acceptée si [authenticates].
 class FakeBiometricService extends Fake implements BiometricService {
@@ -1335,6 +1356,25 @@ class FakeContactsService extends Fake implements ContactsService {
   @override
   Future<void> openAppSettings() async => settingsOpened++;
 
+  /// Contacts cherchés par nom : nom → numéros ; le nom sert d'id.
+  Map<String, List<ContactPhone>> phones = {};
+
+  /// Contacts dont les numéros ont été lus.
+  final phonesRead = <String>[];
+
+  @override
+  Future<List<ContactName>> fetchNames() async {
+    await pendingRead?.future;
+    if (failure case final error?) throw error;
+    return [for (final name in phones.keys) (id: name, name: name)];
+  }
+
+  @override
+  Future<List<ContactPhone>> fetchPhones(String id) async {
+    phonesRead.add(id);
+    return phones[id]!;
+  }
+
   @override
   Future<List<ImportedBirthday>> fetchBirthdays() async {
     reads++;
@@ -1354,6 +1394,7 @@ List<Object> get defaultTestOverrides => [
   authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
   biometricServiceProvider.overrideWithValue(FakeBiometricService()),
   shareServiceProvider.overrideWithValue(FakeShareService()),
+  messagingAppsServiceProvider.overrideWithValue(FakeMessagingAppsService()),
   contactLinkRepositoryProvider.overrideWithValue(FakeContactLinkRepository()),
   phoneContactServiceProvider.overrideWithValue(FakePhoneContactService()),
   networkStatusServiceProvider.overrideWithValue(FakeNetworkStatusService()),
@@ -1807,6 +1848,19 @@ class FakePhoneContactService extends Fake implements PhoneContactService {
   int picks = 0;
   final dialed = <String>[];
   final texts = <(String, String)>[];
+
+  /// WhatsApp joint tous les numéros, ou aucun (par défaut).
+  bool whatsApp = false;
+  final whatsApps = <(String, String)>[];
+
+  @override
+  Future<bool> reachesWhatsApp(String number) async => whatsApp;
+
+  @override
+  Future<bool> sendWhatsApp(String number, String body) async {
+    if (whatsApp) whatsApps.add((number, body));
+    return whatsApp;
+  }
 
   @override
   Future<PickedPhone?> pickPhone() async {
